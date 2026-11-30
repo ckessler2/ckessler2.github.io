@@ -14,16 +14,17 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
   - Attacks with PGD/APGD (`src/attack/`), re-checked in onnxruntime-web.
   - tf.js and onnxruntime come from jsDelivr (`src/lib/cdn.js`) and run in a worker.
   - Benchmarks are VNN-COMP sets (`src/spec/benchmark.js`).
-- **Verify**: one Docker image (`ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11)
+- **easyNNV** (formerly Verify): one Docker image (`ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11)
   that serves the whole page and runs Vehicle and Marabou for it, like JupyterLab.
   - `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. The app prints
     `http://127.0.0.1:8765/#/verify?token=<one-time key>`; the tab keeps the key.
   - The app marks `index.html` with `data-app="1"` and rewrites jsDelivr URLs to `/vendor/npm/…`.
     tf.js 4.22.0, onnxruntime-web 1.20.1 and MathJax 3.2.2 are bundled from `npm pack`; keep them
     in step with `src/lib/cdn.js` (the smoke test checks).
-  - In the app the Verify tab is the editor (`src/pages/vehicle-page.js`). On the public site it
-    is a landing page with a Windows/Linux quick start (`src/pages/verify-landing-page.js`,
-    labelled "Get started"). Estimate works in both.
+  - In the app there are no tabs: the editor (`src/pages/vehicle-page.js`), and Method via the
+    status menu. On the public site the easyNNV tab is a landing page with a Windows/Linux quick
+    start and a command builder (`src/pages/verify-landing-page.js`, "Get started"). Estimate is
+    a separate tool, on the public site only.
   - Browser side: `src/vehicle/runner-client.js` (`IN_APP`, `START_COMMAND`, key, heartbeat,
     beacon, Stop easyNNV), `src/vehicle/output.js` (parses Vehicle's text output),
     `src/vehicle/examples.js`, `src/vehicle/counterexample.js`.

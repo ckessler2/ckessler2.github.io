@@ -1,25 +1,21 @@
-# easyNNV
+# Estimate and easyNNV
 
-*Neural network verification from your browser.*
+This folder holds two separate tools that share one page:
 
-The page has two tools:
+- **Estimate**: quick robustness bounds for ONNX networks, computed entirely
+  in the browser, with no setup. Described below.
+- **easyNNV**: a web frontend for verifying
+  [Vehicle](https://vehicle-lang.readthedocs.io/) specifications, in Docker.
+  See [below](#easynnv).
 
-- **Estimate** (working): quick verification estimates that run entirely in
-  the browser, with no setup. Described below.
-- **Verify**: complete verification of
-  [Vehicle](https://vehicle-lang.readthedocs.io/) specifications with
-  Marabou, in an app that runs in Docker on your own machine (one container
-  serves the page and runs the tools, like JupyterLab). On the public site,
-  Verify is a landing page with the quick start. See [Verify](#verify).
-
-The nav has a tab per tool, **Estimate** and **Verify**; the active
-tool's sub-tabs follow it on the same line (Estimate: Run, Method, Results;
-Verify: Get started on the public site or Run in the app, then Method). Older links (`#/check`, `#/method`, `#/results`, `#/rapid…`, `#/vehicle…`)
-still work.
+On the public site the nav has a tab per tool, easyNNV first; the active
+tool's sub-tabs follow it (easyNNV: Get started, Method; Estimate: Run,
+Method, Results). The easyNNV app itself has no tabs. Older links (`#/check`, `#/method`,
+`#/results`, `#/rapid…`, `#/vehicle…`) still work.
 
 ## Estimate
 
-A static, client-side tool that checks the robustness of ONNX networks: ε-ball
+A static, client-side tool, separate from easyNNV, that checks the robustness of ONNX networks: ε-ball
 robustness of classifiers, and published-style regression properties (an
 input box and an unsafe condition on the outputs). For each point or property
 it either **certifies** it with CROWN (a bound propagation method), finds a
@@ -39,7 +35,7 @@ network (as in VNN-COMP), with a float32 safety margin; it is not a
 floating-point-sound proof. Certification has no branch and bound, so it
 fails at larger ε, and the attack can miss counterexamples (a counterexample,
 when found, is a concrete input re-checked with onnxruntime). Only a complete
-verifier decides every point.
+verifier decides every point; for that, use easyNNV.
 
 Regression around points comes in two attack-only modes: standard robustness
 (outputs move by at most δ within ε) and Lipschitz robustness (output change
@@ -175,22 +171,23 @@ src/
   spec/      points.js (CSV mode), vnnlib.js (VNNLIB properties), benchmark.js (built-in benchmarks)
   check/     ort-check.js (onnxruntime-web forward pass + self-test)
   worker/    attack-worker.js (owns tf, ort, the model and its layer chain)
-  vehicle/   runner-client.js (Verify: key, heartbeat, streaming a job), output.js,
+  vehicle/   runner-client.js (easyNNV: key, heartbeat, streaming a job), output.js,
              examples.js, counterexample.js
   app/, components/, pages/   UI (same structure and styles as ../plate-model)
-runner/      Verify's app (Python server, Dockerfile, smoke test, parser check, example)
+runner/      easyNNV's app (Python server, Dockerfile, smoke test, parser check, example)
 tests/       node:test suites; helpers/ (ONNX writer, seeded toy classifier,
              exact branch and bound); benchmarks/ (crown.js, attack-variants.js, triage.js)
 ```
 
-## Verify
+## easyNNV
 
 Vehicle and Marabou do all the work; easyNNV only makes them easier to run.
-Verify is an **app in one Docker image**
+easyNNV is an **app in one Docker image**
 (`ghcr.io/ckessler2/easynnv-runner`): a small Python server that serves this
 page (with its libraries bundled, so nothing comes from a CDN) and runs
-`vehicle verify` for it. The public site's Verify tab explains it and gives
-the quick start for Windows and Linux:
+`vehicle verify` for it. The public site's easyNNV tab explains it and gives
+the quick start for Windows and Linux, with settings that build the start
+command (memory, CPUs, port, image version, update check, sudo on Linux):
 
 1. Install Docker (Docker Desktop on Windows and macOS, Docker Engine on Linux).
 2. Run the start command:
@@ -290,7 +287,7 @@ the app (they would still need the key).
 
 ### Security: known limits
 
-The Verify **Method** tab describes the security measures in full.
+The easyNNV **Method** tab describes the security measures in full.
 These limits are known and accepted for now:
 
 - **Outbound network.** The container can make outbound connections;

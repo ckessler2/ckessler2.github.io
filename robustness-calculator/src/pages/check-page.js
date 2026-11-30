@@ -402,7 +402,7 @@ function renderBenchmarkSource(ctx, s) {
   out.push(
     fieldRow({
       label: "Benchmark",
-      info: infoTip("Published VNN-COMP instances with known verdicts. The network and property files are fetched from the competition's GitHub repositories."),
+      info: infoTip("Published VNN-COMP instances with known verdicts, fetched from the competition's GitHub repositories."),
       stacked: true,
       control: selectInput({
         name: "benchmark",
@@ -439,7 +439,7 @@ function renderFileSource(ctx, s) {
     fieldRow({
       label: "Model",
       className: "rf-filefield",
-      info: infoTip("An ONNX network (.onnx, or .onnx.gz). Feed-forward ReLU networks can also be certified with CROWN."),
+      info: infoTip("An ONNX network (.onnx or .onnx.gz). Feed-forward ReLU networks can also be certified."),
       stacked: true,
       control: [
         filePicker({
@@ -473,8 +473,7 @@ function renderFileSource(ctx, s) {
       fieldRow({
         label: "Properties (.vnnlib)",
         className: "rf-filefield",
-        info: infoTip("VNNLIB files: an input box and an unsafe output condition. Each file is checked separately."),
-        hint: "One or more files.",
+        info: infoTip("Each file gives an input box and an unsafe output condition, and is checked separately."),
         stacked: true,
         control: [
           filePicker({
@@ -507,7 +506,7 @@ function renderFileSource(ctx, s) {
     fieldRow({
       label: "Points (.csv)",
       className: "rf-filefield",
-      info: infoTip("Comma-separated, in the model's own input units (after any normalisation). A non-numeric first row is treated as a header; lines starting with # are skipped."),
+      info: infoTip("Comma-separated, in the model's input units. A non-numeric first row is a header; lines starting with # are skipped."),
       hint: s.pointsSettings.task === "classification" ? "One row per point: inputs, then label." : "One row per point: the inputs.",
       stacked: true,
       control: [
@@ -542,10 +541,10 @@ function renderSetup(ctx) {
       label: "Property",
       info: infoTip(
         [
-          "Classification robustness: the predicted class does not change anywhere within ε of each point.",
-          "Standard robustness (δ, Casadio et al., 2022): within ε of each point, no output moves by more than δ. Attack only: it can find violations, not prove their absence.",
-          "Lipschitz robustness (L): within ε of each point, output change ≤ L × input change. Attack only.",
-          "Output constraints: each VNNLIB file gives an input box and unsafe output conditions; no input in the box may reach them.",
+          "Classification: the predicted class does not change within ε of each point.",
+          "Standard robustness (δ, Casadio et al., 2022): within ε, no output moves by more than δ. Attack only: finds violations, cannot prove their absence.",
+          "Lipschitz robustness (L): within ε, output change ≤ L × input change. Attack only.",
+          "Output constraints: no input in a VNNLIB input box may reach its unsafe output conditions.",
         ],
         { href: METHOD },
       ),
@@ -592,8 +591,8 @@ function renderSetup(ctx) {
     params.append(
       fieldRow({
         label: "ε",
-        info: infoTip("L∞ radius: every input may move by at most ε (then clipped to the input range, if set).", { href: METHOD }),
-        hint: "In the model's input units: normalised too if normalisation happens outside the ONNX file.",
+        info: infoTip("L∞ radius: each input moves by at most ε (then clipped, if set).", { href: METHOD }),
+        hint: "In the model's input units (normalised, if normalisation is outside the ONNX file).",
         control: numberInput({ name: "epsilon", value: ps.epsilon, min: 0, onChange: set("epsilon") }),
       }),
     );
@@ -601,7 +600,7 @@ function renderSetup(ctx) {
       params.append(
         fieldRow({
           label: "δ",
-          info: infoTip("Allowed change of any output (L∞). Blank: just report the largest change found."),
+          info: infoTip("Allowed change of any output (L∞). Blank: report the largest change found."),
           control: numberInput({ name: "delta", value: ps.delta, min: 0, onChange: set("delta") }),
         }),
       );
@@ -610,7 +609,7 @@ function renderSetup(ctx) {
       params.append(
         fieldRow({
           label: "L",
-          info: infoTip("Allowed local Lipschitz constant (L∞ in, L∞ out). Blank: just report the largest found."),
+          info: infoTip("Allowed local Lipschitz constant (L∞ in, L∞ out). Blank: report the largest found."),
           control: numberInput({ name: "lipschitz", value: ps.lipschitz, min: 0, onChange: set("lipschitz") }),
         }),
       );
@@ -675,7 +674,7 @@ function renderAdvanced(ctx) {
         label: "Certify with CROWN",
         checked: a.certify !== false,
         onChange: (v) => setA("certify")(v),
-        info: infoTip("Certifies points robust (or properties safe) with CROWN bounds before attacking: float64 bounds plus a float32 safety margin, not a floating-point-sound proof. Off: attack only, so results are upper bounds.", { href: METHOD, align: "end" }),
+        info: infoTip("CROWN certifies points robust (or properties safe) before the attack: float64 bounds with a float32 safety margin, not a floating-point-sound proof. Off: attack only, so results are upper bounds.", { href: METHOD, align: "end" }),
       }),
     );
     if (s.mode === "points" && task === "classification") {
@@ -687,7 +686,7 @@ function renderAdvanced(ctx) {
             state.patch("pointsSettings", { searchEpsilon: v });
             rerender();
           },
-          info: infoTip("Bisects ε for every point: the largest ε CROWN still certifies, and the smallest ε at which the attack finds a counterexample.", { align: "end" }),
+          info: infoTip("Bisects ε per point: the largest ε CROWN certifies, and the smallest ε the attack breaks.", { align: "end" }),
         }),
       );
       if (ps.searchEpsilon) {
@@ -709,7 +708,7 @@ function renderAdvanced(ctx) {
       subhead("Input range"),
       fieldRow({
         label: "Clip to",
-        info: infoTip("Perturbed inputs are clipped to [min, max], e.g. 0 to 1 for pixels. One value for all features, or one per feature (comma-separated). Blank: unbounded.", { align: "end" }),
+        info: infoTip("Clip perturbed inputs to [min, max], e.g. 0 to 1 for pixels: one value, or one per feature (comma-separated). Blank: unbounded.", { align: "end" }),
         control: pair,
         className: "rf-wide",
       }),
@@ -748,7 +747,7 @@ function renderAdvanced(ctx) {
       }),
     );
   }
-  attack.append(fieldRow({ label: "Seed", info: infoTip("The same seed and settings give the same attack (bit for bit on the CPU backend)."), control: numberInput({ name: "seed", value: a.seed, integer: true, min: 0, onChange: setA("seed") }) }));
+  attack.append(fieldRow({ label: "Seed", info: infoTip("Same seed and settings, same attack (bit for bit on the CPU backend)."), control: numberInput({ name: "seed", value: a.seed, integer: true, min: 0, onChange: setA("seed") }) }));
   body.append(attack);
 
   const compute = el("div", "rapid-group");
@@ -769,7 +768,7 @@ function renderAdvanced(ctx) {
     }),
     fieldRow({
       label: "Self-test samples",
-      info: infoTip("Random inputs on which the tf.js translation of the model is compared with onnxruntime-web before the run."),
+      info: infoTip("Random inputs for comparing the tf.js translation with onnxruntime-web before the run."),
       control: numberInput({ name: "selfTestSamples", value: a.selfTestSamples, integer: true, min: 1, onChange: setA("selfTestSamples") }),
     }),
   );
@@ -911,7 +910,7 @@ function headline(result, an) {
       main,
       sub: [`${an.counts.counterexample} unsafe`, `${an.counts.unknown} unknown`, time].join(" · "),
       info: [
-        "The lower count is properties certified safe by CROWN; the higher count adds every property the attack could not break. The true number lies in between, up to the float32 caveat on the Method page.",
+        "Lower count: certified safe by CROWN. Higher count: adds every property the attack could not break. The true number lies in between (see the float32 caveat on the Method page).",
         disclaimerFor(result),
       ],
     };
@@ -925,7 +924,7 @@ function headline(result, an) {
       at: `at ε = ${eps}`,
       sub: `${n} points · ${time}`,
       info: [
-        "Lower end: points certified by CROWN. Upper end: points the attack could not break. The true robust accuracy lies in between, up to the float32 caveat on the Method page.",
+        "Lower end: certified by CROWN. Upper end: not broken by the attack. The true value lies in between (see the float32 caveat on the Method page).",
         disclaimerFor(result),
       ],
     };
@@ -938,14 +937,14 @@ function headline(result, an) {
       main: `No violation found for ${sm.passCount} of ${n} points`,
       at: `at ε = ${eps}, ${lip ? "L" : "δ"} = ${formatNumber(limit, 3)}`,
       sub: `${n} points · ${time}`,
-      info: ["The attack found no input breaking the bound at these points, which is not a proof; a violation is a concrete input.", disclaimerFor(result)],
+      info: ["The attack found no input breaking the bound at these points. Not a proof; a violation is a concrete input.", disclaimerFor(result)],
     };
   }
   return {
     main: lip ? `Lipschitz constant ≥ ${formatNumber(sm.maxValue, 4)}` : `Output change ≥ ${formatNumber(sm.maxValue, 4)}`,
     at: `at ε = ${eps}`,
     sub: `largest over ${n} points · ${time}`,
-    info: [lip ? "An empirical lower bound on the local Lipschitz constant (L∞ in, L∞ out): the true constant is at least this large." : "The largest output change (L∞) the attack found within ε: the true worst case is at least this large.", disclaimerFor(result)],
+    info: [lip ? "An empirical lower bound on the local Lipschitz constant (L∞ in, L∞ out)." : "The largest output change (L∞) found within ε; the true worst case is at least this.", disclaimerFor(result)],
   };
 }
 
@@ -957,7 +956,7 @@ function alerts(result, an) {
       el(
         "p",
         "rapid-alert is-error",
-        `${an.conflicts.length} ${an.conflicts.length === 1 ? "result contradicts" : "results contradict"} a published verdict (${which}). This indicates a bug or a mismatch in the input box: please report it.`,
+        `${an.conflicts.length} ${an.conflicts.length === 1 ? "result contradicts" : "results contradict"} a published verdict (${which}): a bug or an input-box mismatch. Please report it.`,
       ),
     );
   }
@@ -982,7 +981,7 @@ function infoNotes(result, an) {
   if (result.extraColumns > 0) out.push(`${result.extraColumns} extra CSV column(s) after the inputs${result.task === "classification" ? " and label" : ""} were ignored.`);
   if (an.decidedUndecided) out.push(`Decided ${an.decidedUndecided} case(s) that no published verifier solved.`);
   const spurious = result.rows.reduce((acc, r) => acc + (r.spurious ?? 0), 0);
-  if (spurious) out.push(`${spurious} attack candidate(s) did not hold up when re-checked with onnxruntime-web and were discarded.`);
+  if (spurious) out.push(`${spurious} attack candidate(s) failed the onnxruntime-web re-check and were discarded.`);
   if (result.summary.certification === "off" && (result.task === "classification" || result.mode === "properties")) out.push("Certification was turned off: results are upper bounds.");
   return out;
 }
@@ -1011,7 +1010,7 @@ function renderResults(ctx) {
     panel.append(
       emptyState({
         title: "Check a network's robustness",
-        text: s.run.status === "running" ? "Running… results appear here when it finishes." : isReady(s) && !setupErrors(s).length ? "Ready. Press Run; results appear here." : "Pick a benchmark or open your own model, then Run.",
+        text: s.run.status === "running" ? "Running…" : isReady(s) && !setupErrors(s).length ? "Ready to run." : "Pick a benchmark or open a model, then Run.",
         actions,
       }),
     );
@@ -1297,7 +1296,7 @@ function reproView(result) {
   const text = JSON.stringify(repro, jsonReplacer, 2);
   const row = el("div", "button-row");
   row.append(copyButton(() => text, "Copy"));
-  return [el("p", "section-note", "Everything needed to repeat this run. The full report (Export) also holds every per-point value."), el("pre", "mono rapid-repro", text), row];
+  return [el("p", "section-note", "Everything needed to repeat this run. Export also has every per-point value."), el("pre", "mono rapid-repro", text), row];
 }
 
 function exportMenu(result, an) {

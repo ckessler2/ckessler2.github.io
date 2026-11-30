@@ -79,8 +79,7 @@ const TASKS = {
     task: "classification",
     words: { setting: "ε", units: "Images", unit: "images", safe: "robust", unsafe: "not robust" },
     notes: [
-      [el("strong", "", "Where it struggles: "), "at larger ε (especially 2022 mnist_fc at ε = 0.05), certification covers very few images, so the range stays wide."],
-      [el("strong", "", "Attack limits: "), "it misses 5 of 150 published non-robust images, so the upper bound can be too high in a few cases (for example CORA CIFAR-10 trades)."],
+      [el("strong", "", "Where it struggles: "), "larger ε (few images certified) and a few missed counterexamples (for example CORA CIFAR-10 trades)."],
     ],
   },
   properties: {
@@ -90,8 +89,7 @@ const TASKS = {
     words: { setting: "Case", units: "Properties", unit: "properties", safe: "safe", unsafe: "unsafe" },
     notes: [
       [el("strong", "", "Fully decided: "), "many Collins cases and all included nn4sys cases."],
-      [el("strong", "", "Where it struggles: "), "some larger-input cases (especially reach_prob_density and the larger Collins window-40 cases) remain unknown."],
-      [el("strong", "", "Scope: "), "the six largest nn4sys properties are omitted as too large for a fast in-browser check."],
+      [el("strong", "", "Where it struggles: "), "reach_prob_density and the larger Collins window-40 cases stay partly unknown."],
     ],
   },
 };
@@ -123,14 +121,14 @@ function taskPanel(key) {
       value: `${t.cases} / ${t.cases}`,
       unit: "cases",
       sub: `0 contradictions in ${t.instances} ${words.unit}`,
-      help: `A soundness sanity check, not a measure of accuracy: no ${words.unit === "images" ? "image" : "property"} certified here is published as ${words.unsafe}, and no counterexample found here is for one published as ${words.safe}. Unknown answers never contradict.`,
+      help: `A soundness sanity check, not a measure of accuracy: no ${words.unit === "images" ? "image" : "property"} certified here is published ${words.unsafe}, and no counterexample is for one published ${words.safe}. Unknown never contradicts.`,
     }),
     tile({
       label: "Range equals published",
       value: `${t.exact} / ${t.cases}`,
       unit: "cases",
       sub: `${pct(t.exact, t.cases)} %`,
-      help: "The tool's aggregate range equals the published value (or the published range, where verifiers left instances undecided). This compares the aggregate ranges, not the verdicts of individual points.",
+      help: "The aggregate range equals the published value (or range, where verifiers were undecided). Ranges are compared, not individual verdicts.",
     }),
     tile({
       label: `Recovered: ${words.safe}`,
@@ -161,7 +159,7 @@ function taskPanel(key) {
   });
   const barsNote = el("p", "docs-figure-note", "No decided instance contradicts its published verdict. ");
   barsNote.append(
-    info(`The same ${t.instances} ${words.unit}, judged by this tool and by the published competition verifiers. Unknown means undecided. This tool leaves more instances unknown; none of the ones it decides contradicts a published verdict.`),
+    info(`The same ${t.instances} ${words.unit}, judged by this tool and by the competition verifiers. This tool leaves more unknown.`),
   );
 
   const tableRows = rows.map((r) => {
@@ -178,7 +176,7 @@ function taskPanel(key) {
   left.append(tiles, bars, barsNote, bullets(notes));
   const right = el("div", "docs-results-col");
   const tableHead = el("h3", "docs-h3", `Per benchmark case (${t.cases} cases, ${t.instances} ${words.unit}) `);
-  tableHead.append(info("Each row is one benchmark at one ε or variant. “equal”: the tool's range equals the published one; “contains”: it is wider but contains it. Both compare aggregate ranges, not individual verdicts."));
+  tableHead.append(info("One row per benchmark and ε or variant. “equal”: same range as published; “contains”: wider, but contains it. Ranges are compared, not individual verdicts."));
   right.append(tableHead, tableNode);
 
   const panel = el("div", "docs-results-panel");
@@ -197,26 +195,25 @@ export function renderResultsPage() {
   const instances = c.instances + r.instances;
 
   card.append(
-    pageTitle("Results", "Estimate against the published verdicts of the VNN-COMP complete verifiers, on the built-in benchmarks."),
+    pageTitle("Results", "Estimate against published VNN-COMP verdicts, on the built-in benchmarks."),
     inShort(
       bullets([
         [
           el("strong", "", "No contradiction with published verdicts. "),
-          `Across ${instances} instances in ${cases} benchmark cases, nothing Estimate certifies is published unsafe and no counterexample it finds is published safe. `,
-          info("A soundness sanity check, not a measure of accuracy: unknown answers never contradict."),
+          `In ${instances} instances (${cases} cases), nothing certified is published unsafe and no counterexample is published safe. `,
+          info("A soundness sanity check, not a measure of accuracy: unknown never contradicts."),
         ],
         [
           el("strong", "", `Range equals published in ${c.exact + r.exact} of ${cases} cases `),
-          `(classification ${c.exact}/${c.cases}, regression ${r.exact}/${r.cases}), often in seconds to about a minute. Elsewhere the range is wider but contains the published answer.`,
+          `(classification ${c.exact}/${c.cases}, regression ${r.exact}/${r.cases}). Elsewhere it is wider but contains the published answer.`,
         ],
         [
           el("strong", "", "Recovers most verdicts. "),
-          `${pct(c.tool.certified + r.tool.certified, c.published.certified + r.published.certified)} % of published robust or safe instances are certified; ${pct(c.tool.counterexample + r.tool.counterexample, c.published.counterexample + r.published.counterexample)} % of published not-robust or unsafe ones get a counterexample.`,
+          `${pct(c.tool.certified + r.tool.certified, c.published.certified + r.published.certified)} % of published robust or safe instances are certified; ${pct(c.tool.counterexample + r.tool.counterexample, c.published.counterexample + r.published.counterexample)} % of published non-robust or unsafe ones get a counterexample.`,
         ],
-        [el("strong", "", "The gaps "), "are certification at larger ε and on large regression boxes, and a few counterexamples the attack misses."],
         [
           el("strong", "", "Chosen benchmarks. "),
-          "Only benchmarks whose operators the tool supports (fully connected and convolutional ReLU networks) and that fit in a browser; the malbeware CNNs and the six largest nn4sys properties were left out. Expect less on other networks.",
+          "Supported, browser-sized ReLU networks only; the malbeware CNNs and the six largest nn4sys properties are left out. Expect less on other networks.",
         ],
       ]),
     ),
@@ -225,7 +222,7 @@ export function renderResultsPage() {
   const intro = el("div", "docs-results-intro");
   const switcher = el("div", "docs-results-switch");
   const meta = el("p", "docs-results-meta", "Default settings: APGD, seed 0, CPU backend ");
-  meta.append(info("The page defaults to WebGL, which may find slightly different counterexamples; certification is unchanged. Rerun with node tests/benchmarks/crown.js."));
+  meta.append(info("The page defaults to WebGL, which may find slightly different counterexamples; certification is unchanged. Most runs take seconds to about a minute."));
   intro.append(switcher, meta);
 
   let panel = taskPanel(activeTask);
@@ -252,20 +249,19 @@ export function renderResultsPage() {
   const gaps = el("section");
   gaps.append(
     el("h2", "", "Where the gaps come from"),
-    p("Built for fast checks in the browser, the tool leaves some cases uncertain, for three reasons:"),
     bullets([
-      [el("strong", "", "Certification (lower bound): "), "on harder cases, especially 2022 mnist_fc 6×256 at ε = 0.05, few robust images are certified, so the lower bound can sit far below the published value."],
-      [el("strong", "", "Attack (upper bound): "), "it misses 5 of 150 published non-robust classification images, which can leave the upper bound too high in a few cases."],
-      [el("strong", "", "Undecided cases: "), `where the published complete verifiers were undecided, this tool usually is too (${c.published.unknown} classification images).`],
+      [el("strong", "", "Certification (lower bound): "), "on harder cases, such as 2022 mnist_fc 6×256 at ε = 0.05, few robust images are certified."],
+      [el("strong", "", "Attack (upper bound): "), "it misses 5 of 150 published non-robust classification images."],
+      [el("strong", "", "Undecided cases: "), `where the published verifiers were undecided, this tool usually is too (${c.published.unknown} classification images).`],
     ]),
   );
   const other = el("section");
   other.append(
     el("h2", "", "Other checks"),
     bullets([
-      [el("strong", "", "Toy network with exact ground truth: "), "the attack finds every non-robust point, and certification never certifies a non-robust case."],
-      [el("strong", "", "Model translation: "), "the ONNX-to-tf.js translation is cross-checked against onnxruntime-web on ACAS Xu and the benchmark networks."],
-      ["Rerun all of this with ", code("node tests/benchmarks/crown.js"), " and ", code("npm test"), "."],
+      [el("strong", "", "Toy network with exact ground truth: "), "the attack finds every non-robust point; certification never certifies a non-robust one."],
+      [el("strong", "", "Model translation: "), "checked against onnxruntime-web on ACAS Xu and the benchmark networks."],
+      ["Rerun: ", code("node tests/benchmarks/crown.js"), ", ", code("npm test"), "."],
     ]),
   );
   closing.append(gaps, other);

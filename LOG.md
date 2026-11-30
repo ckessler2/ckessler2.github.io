@@ -55,3 +55,23 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   - Windows and macOS testing;
   - a screenshot on the landing page;
   - whether the app should keep running across reloads longer than 10 s.
+
+## 2026-11-30, later (Claude)
+- **Owner's requests:**
+  - rename Verify to easyNNV, and treat Estimate as a separate tool;
+  - no tabs in the app;
+  - much shorter text;
+  - settings in the landing page's step 2 to build the command.
+- **Implemented:**
+  - `src/app/router.js`: the app has no tabs; github.io has easyNNV and Estimate, easyNNV first.
+  - `src/components/nav.js`.
+  - `src/pages/verify-landing-page.js`: 824 → 291 words, ⓘ for detail, and a command builder (memory,
+    CPUs, port, version, updates, sudo).
+  - `src/vehicle/runner-client.js`: `buildCommand`.
+  - `src/pages/vehicle-method-page.js`: rewritten, 2163 → 862 words.
+  - `vehicle-page.js` strings, example details, and the server's start message.
+  - By a sub-agent: Estimate's `method-page.js`, `results-page.js` and `check-page.js` about 30%
+    shorter, with the easyNNV name removed from Estimate.
+  - READMEs updated.
+- **Proposed names** (not decided): Dashboard, Garage, Test Drive, Chauffeur, Carport.
+

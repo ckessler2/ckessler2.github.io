@@ -6,11 +6,13 @@ Colin Kessler's personal academic site, served by GitHub Pages at https://ckessl
 Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages.
 Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 
-- **Estimate:** in-browser bounds on robust accuracy for ONNX models.
-- **Verify:** an app in one Docker image (`robustness-calculator/runner/`, image
-  `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by `.github/workflows/runner-image.yml`). It
-  serves the page and runs Vehicle and Marabou, like JupyterLab. On github.io, Verify is a landing
-  page with the quick start.
+- **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
+  (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
+  `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
+  JupyterLab. The app has no tabs. On github.io, easyNNV is a landing page with the quick start and
+  a command builder.
+- **Estimate:** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
+  models.
 
 **People:** Colin Kessler (owner). Claude sessions work on branches named `claude/…`.
 
@@ -21,7 +23,9 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   Reproducibility comes from revision tags and run records.
 - **Minimal UI with details on demand:** ⓘ popovers and disclosures. Keep the look; Method pages
   are structured, not collapsed.
-- **Short names:** easyNNV, Estimate, Verify.
+- **Names:** easyNNV is the Vehicle frontend, and may be renamed (a Vehicle pun). Estimate is
+  separate, not part of easyNNV. Internal route keys stay `verify` and `verify-method`.
+- **Text:** keep it short; secondary detail goes behind ⓘ.
 - **Later, only when asked:** Train (property-driven training) and VNNLIB verifiers.
 - **The app lives and dies with its tab:** beacon on close, heartbeat every 5 s, 120 s idle stop,
   Stop easyNNV button.
@@ -45,7 +49,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   - `cd robustness-calculator && npm test` (39 tests).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner:test .`,
-    then `python3 runner/smoke_test.py easynnv-runner:test` (33 checks), then
+    then `python3 runner/smoke_test.py easynnv-runner:test` (39 checks), then
     `node runner/check_parser.mjs <output>`.
 - **Cloud sandbox notes:**
   - Start Docker with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
@@ -59,35 +63,39 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 
 **Settled (2026-11-30):**
 
-- **Verify reworked into a self-contained app,** at the owner's request: one container serves the
-  page (libraries bundled, works offline) and runs Vehicle and Marabou.
-  - The user runs one command and opens the printed link (one-time key).
-  - No more Connect runner, cross-site requests, browser permission prompts or shared-origin risk.
-  - It stops when the tab closes.
-- **On github.io,** Verify's first tab is a landing page ("Get started", Windows/Linux quick
-  start); Estimate is unchanged.
-- **Tested:**
-  - smoke test, 39 checks;
-  - parser check;
-  - 39 unit tests;
-  - browser tests of the app with all CDNs blocked: tiny example, Fashion-MNIST counterexample
-    check, Estimate benchmark, MathJax, reload, no key, Stop, closing the tab;
-  - the landing page at 1280 and 375 px.
+- **easyNNV is a self-contained app:** one container serves the page (libraries bundled, works
+  offline) and runs Vehicle and Marabou. The user runs one command and opens the printed link
+  (one-time key). It stops when the tab closes.
+- **Renamed:** "Verify" is now easyNNV.
+  - In the app there are no tabs; Method is reached via the status menu, with a back link.
+  - On github.io the tools are easyNNV (Get started, Method) and Estimate (Run, Method, Results);
+    easyNNV is the default.
+- **Command builder:** the landing page's step 2 builds the command from memory, CPUs, port,
+  version, an update check, and sudo on Linux. Settings are kept in localStorage.
+- **Shorter text:**
+  - easyNNV landing page: 824 → 291 words;
+  - easyNNV Method page: 2163 → 862 words;
+  - Estimate Method and Results pages: about 30% shorter.
+- **Tested:** 39 smoke checks, the parser check, 39 unit tests, and browser checks of the app and
+  site at 1280 and 375 px.
 
 **Open, waiting on the owner:**
 
-- the design questions listed in `LOG.md` (2026-11-30);
-- testing on Windows and macOS (only Linux and Chromium were tested here).
+- a new name for easyNNV (Vehicle pun);
+- the image name;
+- Windows and macOS testing;
+- the other design questions in `LOG.md`.
 
-**Backlog:** see `STATE.md`, which also has the app's security model, CI details, example timings
-and hard-won facts.
+**Backlog:** see `STATE.md`, which also has the security model, CI details, example timings and
+hard-won facts.
 
 **Key files:**
 
 - `robustness-calculator/README.md`
 - `robustness-calculator/runner/server.py`
 - `robustness-calculator/runner/Dockerfile`
-- `robustness-calculator/src/vehicle/runner-client.js`
+- `robustness-calculator/src/vehicle/runner-client.js` (`buildCommand`)
+- `robustness-calculator/src/app/router.js`
 - `robustness-calculator/src/pages/vehicle-page.js`
 - `robustness-calculator/src/pages/verify-landing-page.js`
 - `STATE.md`
