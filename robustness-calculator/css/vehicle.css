@@ -857,6 +857,19 @@ details.vw-row[open] > summary .vw-row-head::after {
   margin-top: 6px;
 }
 
+.page-card p.cmd-note,
+p.cmd-note {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel-alt);
+  font-size: var(--font-size-small);
+}
+
+.cmd-note[hidden] {
+  display: none;
+}
+
 .cmd-settings {
   display: flex;
   flex-wrap: wrap;

@@ -61,6 +61,11 @@ class OnnxShapes(unittest.TestCase):
         result = "sat\nsat\nacasXu_X real [1, 1, 1, 5]\n1\n2\n3\n4\n5\n"
         self.assertEqual(adapter.remove_batch_dimension(result, shapes), "sat\nacasXu_X real [5]\n1\n2\n3\n4\n5\n")
 
+    def test_matrix_shape_has_no_spaces(self):
+        # Vehicle splits "NAME TYPE [SHAPE]" on spaces, so [3, 3] would not parse.
+        result = "sat\ng_X real [1, 1, 3, 3]\n" + "1\n" * 9
+        self.assertTrue(adapter.remove_batch_dimension(result, {"g_X": ([3, 3], [1, 1, 3, 3])}).startswith("sat\ng_X real [3,3]\n"))
+
     def test_image(self):
         # A 28x28 image for a network that takes [1, 1, 28, 28]: row-major indices carry over.
         query = "(declare-network c\n  (declare-input c_X Real [28, 28])\n)\n(assert (<= c_X[2, 3] 1.0))\n"

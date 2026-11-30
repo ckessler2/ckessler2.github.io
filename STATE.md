@@ -43,7 +43,9 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
   - `X-EasyNNV-Tab` header on every request.
   - Headers must not be repeated; chunked bodies are refused; JSON only; every error reply
     closes the connection.
-  - Solver options only from an allowlist (`MARABOU_OPTIONS`), sent as one `--solver-args`.
+  - Solvers only from `SOLVERS` (α,β-CROWN only if `/opt/abcrown/vehicle-abcrown` exists), and
+    their options only from that solver's allowlist (`MARABOU_OPTIONS`, `ABCROWN_OPTIONS`), sent
+    as one `--solver-args`.
 - **Static files:** any other GET is a file under `/app/site` or `/app/vendor`, by file type, with
   path traversal checked and the Host checked (tested in the smoke test).
 - **Limits:** 32 connections and a 20 s socket timeout.
@@ -56,13 +58,16 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
 
 - Runs daily, on push to main (the path filter covers `robustness-calculator/**` except `.md`)
   and on pull requests.
-- Builds with context `robustness-calculator/`, then:
-  1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed;
-  2. runs the smoke test and the parser check;
+- A matrix over the two variants (`--target marabou|abcrown`, `fail-fast: false`). Builds with
+  context `robustness-calculator/`, then:
+  1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed (and, for
+     abcrown, α,β-CROWN's newest commit; it reports the image size);
+  2. runs the adapter unit tests, the smoke test (`smoke_test.py candidate VARIANT`) and the
+     parser check (for each solver);
   3. fingerprints the image, which includes the site files.
 - Publishes only on main, and only if the contents changed. Tags: `c-<hash>`, the revision
-  `YYYY-MM-DD-<sha7>`, the date, and `latest`.
-- A failed scheduled build opens an issue.
+  `YYYY-MM-DD-<sha7>`, the date, and `latest`; the abcrown variant appends `-abcrown` to each.
+- A failed scheduled build opens an issue per variant.
 - The image build has a `vendor` stage (`node:22-slim`, `npm pack`). The smoke test needs
   `node` on the host to list the bundled libraries.
 
@@ -77,6 +82,23 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
     `propertyPlan` and moved queries under `partitions`, each with its `queryAddress`; the
     server reads either. The smoke test's "plans are read" check and `check_parser.mjs` catch
     the next change.
+- **α,β-CROWN** (`runner/vehicle-abcrown`, the image's `abcrown` variant):
+  - Vehicle 0.30 drives any non-Marabou solver by running `SOLVER QUERY --network NAME=FILE`
+    (after `--name` and `--version`), reading sat/unsat/timeout and then `NAME real [SHAPE]`
+    blocks. α,β-CROWN reads VNN-LIB 2.0 and writes that same block format.
+  - Its VNN-LIB 2.0 parser (the `vnnlib` package) rejects Vehicle's `Real` (wants `real`), and it
+    wants each tensor in the ONNX file's own shape with a batch dimension of 1 (ACAS Xu
+    `[1, 1, 1, 5]`, MNIST `[1, 1, 28, 28]`); the adapter rewrites the query and maps
+    counterexamples back. It repeats `sat` in its results file.
+  - It needs `--config` even with every option on the command line.
+  - Its default branching heuristic (kfsb) fails on a MatMul without a bias (our example
+    network, Keras exports); the adapter reruns such a query with `--branching_method intercept`.
+  - On small networks it is slower than Marabou: PyTorch starts for every query (a few seconds),
+    and BaB on the CPU is slow; e.g. ACAS Xu 1_8 took 35 s (Marabou 5 s), and the trained 1_8
+    network timed out on 2 of 4 properties at 360 s per query (Marabou: 18 s, all 4 hold).
+  - `download.pytorch.org` and Debian's mirror are blocked in the cloud sandbox: build the
+    abcrown target locally with `--build-arg TORCH_INDEX=https://pypi.org/simple` (a CUDA PyTorch,
+    about 9 GB, which fills the sandbox's disk; prune the build cache afterwards), or test in CI.
 - **The official GUI:** `vehicle-lang/vehicle-specification-editor` (PyQt6, `pip install
   vehicle-gui`) is the Vehicle team's own GUI. It uses the JSON events.
 - **maraboupy 2.0.0** (April 2024, still the latest) has wheels only for x86 Linux and Intel

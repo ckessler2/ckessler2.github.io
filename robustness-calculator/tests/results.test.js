@@ -58,3 +58,18 @@ test("verdicts name the solver that decided them", () => {
   assert.equal(jobResults(job(undefined)).properties[0].message, "Marabou proved no counterexample exists");
   assert.equal(jobResults(job("alpha-beta-CROWN")).properties[0].message, "α,β-CROWN proved no counterexample exists");
 });
+
+test("a solver timeout leaves the property undecided as a timeout", () => {
+  const address = { propertyName: "p", propertyIndices: [] };
+  const query = { property: address, queryID: 1 };
+  const r = jobResults({
+    solver: "alpha-beta-CROWN",
+    status: "done",
+    output: "",
+    plans: { p: { tree: { kind: "query", negated: true, ids: [1] }, queries: 1 } },
+    events: [{ tag: "VerificationStart" }, { tag: "PropertyStart", contents: address }, { tag: "QueryError", contents: [query, "Verification timed out"] }],
+    assignments: {},
+  });
+  assert.equal(r.properties[0].verdict, "timeout");
+  assert.equal(r.properties[0].message, "Verification timed out");
+});

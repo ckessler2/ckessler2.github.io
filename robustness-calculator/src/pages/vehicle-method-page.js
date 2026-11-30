@@ -138,7 +138,7 @@ export function renderVehicleMethodPage() {
         table(
           ["", "Marabou version", "Marabou + α,β-CROWN version"],
           [
-            ["Download", "650 MB", "ABC_SIZE (adds PyTorch)"],
+            ["Download", "650 MB", "About 3 GB (adds PyTorch)"],
             ["Memory", "4 GB is enough for the examples", "8 GB or more"],
             ["Solvers", "Marabou", "Marabou and α,β-CROWN; choose per run"],
           ],
@@ -150,9 +150,14 @@ export function renderVehicleMethodPage() {
           ],
           [
             link("https://github.com/Verified-Intelligence/alpha-beta-CROWN", "α,β-CROWN"),
-            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards; easyNNV runs it on the CPU, which is slower but still often faster than Marabou on larger networks. Each query first spends a few seconds loading PyTorch.",
+            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards; easyNNV runs it on the CPU. Each query first starts PyTorch (a few seconds), so on small networks Marabou is faster: on the tutorial's ACAS Xu 35 s against 5 s, and on MNIST (2 images) 140 s against 38 s, with the same verdicts. Try it on larger networks, or where Marabou times out.",
           ],
         ]),
+        subhead(
+          "α,β-CROWN and ONNX files",
+          info("Its ONNX reader is stricter than Marabou's. Before each query easyNNV gives it a copy of the network with SAME padding written out and fixed batch sizes in reshapes made flexible (same function), and switches its settings where its defaults are known to fail (matrix mode for convolutions; another branching heuristic for layers without a bias)."),
+        ),
+        p("Some networks still need changes it cannot make; such a query reports α,β-CROWN's error, and Marabou may still work."),
         subhead("Solver options"),
         defs([
           ["Threads", ["Marabou's ", code("--num-workers"), "."]],

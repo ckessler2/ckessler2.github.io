@@ -11,8 +11,10 @@ const STORE = "easynnv-command";
 // The image's variants (runner/Dockerfile) and their download sizes.
 const VARIANTS = [
   ["marabou", "Marabou (650 MB)"],
-  ["abcrown", "Marabou + α,β-CROWN (ABC_SIZE)"],
+  ["abcrown", "Marabou + α,β-CROWN (about 3 GB)"],
 ];
+const ABCROWN_NOTE =
+  "α,β-CROWN version: about 3 GB to download, needs 8 GB of memory, and runs α,β-CROWN on the CPU. Marabou is included; pick the solver per run.";
 
 const external = (href, text) => {
   const a = link(href, text);
@@ -37,7 +39,7 @@ function saveSettings(settings) {
   }
 }
 
-/** The start command with its settings: memory, CPUs, port, version, updates, sudo (Linux only). */
+/** The start command with its settings: solvers, memory, CPUs, port, version, updates, sudo (Linux only). */
 function commandBuilder(os) {
   const settings = loadSettings();
   const box = el("div", "cmd-builder");
@@ -46,8 +48,10 @@ function commandBuilder(os) {
   const line = el("div", "vw-command landing-command");
   line.append(text, copyButton(() => text.textContent));
 
+  const note = el("p", "cmd-note", ABCROWN_NOTE);
   const update = () => {
     text.textContent = buildCommand({ ...settings, sudo: os === "Linux" && settings.sudo });
+    note.hidden = settings.variant !== "abcrown";
     saveSettings(settings);
   };
   const field = (label, control, help) => {
@@ -58,6 +62,7 @@ function commandBuilder(os) {
   };
   const select = (key, options, format) => {
     const node = document.createElement("select");
+    node.dataset.key = key;
     for (const value of options) {
       const option = el("option", "", format(value));
       option.value = String(value);
@@ -105,12 +110,16 @@ function commandBuilder(os) {
   }
   variant.addEventListener("change", () => {
     settings.variant = variant.value;
+    if (settings.variant === "abcrown" && settings.memory < 8) {
+      settings.memory = 8; // PyTorch needs room; the note says so
+      form.querySelector("select[data-key=memory]").value = "8";
+    }
     update();
   });
   field(
     "Solvers",
     variant,
-    "Marabou: exact and light; best for small networks. α,β-CROWN: often much faster on larger networks (it runs on the CPU here), but a far larger download, and it needs more memory (8 GB or more). The α,β-CROWN version includes Marabou too; you choose per run.",
+    "Marabou: exact and light; the fastest on small networks like the tutorial's. α,β-CROWN: built for larger networks; here it runs on the CPU and is slower on small ones. Its version is a far larger download, needs 8 GB of memory, and includes Marabou too; you choose per run.",
   );
   field("Memory", select("memory", [2, 4, 8, 16], (gb) => `${gb} GB`), "Larger datasets need more. Docker Desktop must allow at least this much (Settings → Resources).");
   field("CPUs", select("cpus", [1, 2, 4, 8], (n) => String(n)));
@@ -128,7 +137,7 @@ function commandBuilder(os) {
   if (os === "Linux") field("sudo", toggle("sudo"), "Needed unless your user is in the docker group.");
 
   update();
-  box.append(form, line);
+  box.append(form, note, line);
   return box;
 }
 

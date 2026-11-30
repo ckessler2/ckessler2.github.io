@@ -12,8 +12,14 @@ writes its results in that format, with differences this adapter bridges:
     and f_X[i] (a leading 1 is added if the file has no batch dimension, and Vehicle's shape with a
     leading 1 is used if the sizes differ);
   - its counterexample uses those shapes, and repeats the word sat.
-Its default branching heuristic cannot handle some layers (a MatMul without a bias, common in
-Keras exports); if it stops on one, the query is run again with the intercept heuristic.
+Its ONNX converter cannot read auto_pad=SAME_UPPER / SAME_LOWER padding, and its batched search
+breaks on a Reshape to a fixed batch size of 1 (both common in older ONNX files, e.g. the ONNX
+zoo's MNIST); the adapter gives it a copy of the network with the padding written out and such
+reshapes keeping the batch size (0 in ONNX), which computes the same function.
+Some of its defaults fail on some networks; when its log shows one of those failures, the query
+is run again with the setting that avoids it (FALLBACKS): the intercept branching heuristic (for
+a MatMul without a bias, common in Keras exports), or the matrix convolution mode (its default
+"patches" mode fails on convolutional networks given as VNN-LIB 2.0).
 Its log goes to stderr, which Vehicle shows only if a query fails.
 """
 
@@ -23,6 +29,11 @@ import subprocess
 import sys
 import tempfile
 
+# (what its log shows when a default fails, the option to retry with)
+FALLBACKS = [
+    (("heuristics/", "NotImplementedError"), ["--branching_method", "intercept"]),
+    (("auto_LiRPA/patches.py",), ["--conv_mode", "matrix"]),
+]
 HOME = "/opt/abcrown"
 PYTHON = f"{HOME}/venv/bin/python"
 SCRIPT = f"{HOME}/src/complete_verifier/abcrown.py"
@@ -48,6 +59,72 @@ def onnx_shapes(path):
         return dims(inputs[0]), dims(graph.output[0])
     except Exception:  # noqa: BLE001 - fall back to a leading 1
         return None
+
+
+def batchable_copy(path, out):
+    """A copy of the ONNX file at out that alpha-beta-CROWN can read and batch (see the top);
+    path itself if it needs no change or cannot be read."""
+    try:
+        import math
+
+        import onnx
+        import onnx.numpy_helper
+        from onnx import helper, shape_inference
+
+        model = onnx.load(path, load_external_data=False)
+        changed = False
+        # Reshape(x, [1, ...]) of an activation: keep x's batch size instead.
+        weights_by_name = {t.name: t for t in model.graph.initializer}
+        for node in model.graph.node:
+            if node.op_type != "Reshape" or len(node.input) < 2 or node.input[0] in weights_by_name:
+                continue
+            target = weights_by_name.get(node.input[1])
+            if target is None or any(a.name == "allowzero" and a.i for a in node.attribute):
+                continue
+            values = onnx.numpy_helper.to_array(target).copy()
+            if values.ndim == 1 and len(values) > 1 and values[0] == 1:
+                values[0] = 0
+                target.CopyFrom(onnx.numpy_helper.from_array(values, target.name))
+                changed = True
+        same = [n for n in model.graph.node if n.op_type in ("Conv", "MaxPool", "AveragePool")
+                and any(a.name == "auto_pad" and a.s in (b"SAME_UPPER", b"SAME_LOWER") for a in n.attribute)]
+        if not same and not changed:
+            return path
+        inferred = shape_inference.infer_shapes(model).graph
+        shapes = {v.name: [d.dim_value for d in v.type.tensor_type.shape.dim]
+                  for v in [*inferred.value_info, *inferred.input, *inferred.output]}
+        weights = {t.name: list(t.dims) for t in model.graph.initializer}
+        for node in same:
+            attrs = {a.name: helper.get_attribute_value(a) for a in node.attribute}
+            spatial = shapes.get(node.input[0], [])[2:]
+            kernel = attrs.get("kernel_shape") or weights.get(node.input[1] if len(node.input) > 1 else "", [])[2:]
+            if not spatial or not all(spatial) or len(kernel) != len(spatial):
+                return path  # unknown shapes: leave it to alpha-beta-CROWN
+            strides = attrs.get("strides", [1] * len(spatial))
+            dilations = attrs.get("dilations", [1] * len(spatial))
+            begins, ends = [], []
+            for size, k, s, d in zip(spatial, kernel, strides, dilations):
+                total = max((math.ceil(size / s) - 1) * s + (k - 1) * d + 1 - size, 0)
+                small, large = total // 2, total - total // 2
+                upper = attrs["auto_pad"] == b"SAME_UPPER"
+                begins.append(small if upper else large)
+                ends.append(large if upper else small)
+            kept = [a for a in node.attribute if a.name not in ("auto_pad", "pads")]
+            del node.attribute[:]
+            node.attribute.extend([*kept, helper.make_attribute("pads", begins + ends)])
+        onnx.save(model, out)
+        return out
+    except Exception:  # noqa: BLE001 - alpha-beta-CROWN will report what it cannot read
+        return path
+
+
+def has_convolution(path):
+    try:
+        import onnx
+
+        return any(n.op_type == "Conv" for n in onnx.load(path, load_external_data=False).graph.node)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def product(dims):
@@ -122,7 +199,8 @@ def remove_batch_dimension(result, shapes):
             continue
         parts = line.split(None, 2)
         if len(parts) == 3 and parts[0] in shapes and parts[2].startswith("["):
-            line = f"{parts[0]} {parts[1]} [{', '.join(map(str, shapes[parts[0]][0]))}]"
+            # No spaces in the shape: Vehicle splits the line on them.
+            line = f"{parts[0]} {parts[1]} [{','.join(map(str, shapes[parts[0]][0]))}]"
         out.append(line)
     return "\n".join(out) + "\n"
 
@@ -177,20 +255,23 @@ def main(argv):
     if not networks:
         print("no --network given", file=sys.stderr)
         return 2
-    # One network: its path. Several: alpha-beta-CROWN's named mapping, [('f', 'f.onnx'), ...].
-    onnx = networks[0][1] if len(networks) == 1 else repr(networks)
-
     with tempfile.TemporaryDirectory(prefix="abcrown-") as work:
         with open(query, encoding="utf-8") as handle:
             text, shapes = add_batch_dimension(handle.read(), {n: onnx_shapes(p) or (None, None) for n, p in networks})
+        networks = [(n, batchable_copy(p, os.path.join(work, f"network-{i}.onnx"))) for i, (n, p) in enumerate(networks)]
+        # One network: its path. Several: alpha-beta-CROWN's named mapping, [('f', 'f.onnx'), ...].
+        onnx = networks[0][1] if len(networks) == 1 else repr(networks)
         rewritten = os.path.join(work, "query.vnnlib")
         with open(rewritten, "w", encoding="utf-8") as handle:
             handle.write(text)
+        if "--conv_mode" not in extra and any(has_convolution(p) for _, p in networks):
+            extra = [*extra, "--conv_mode", "matrix"]  # the default fails here (see FALLBACKS)
         result, log = run(work, onnx, rewritten, extra)
-        if result is None and "heuristics/" in log and "NotImplementedError" in log and "--branching_method" not in extra:
-            print("alpha-beta-CROWN's default branching cannot handle a layer here; running again with "
-                  "--branching_method intercept.", file=sys.stderr)
-            result, log = run(work, onnx, rewritten, [*extra, "--branching_method", "intercept"])
+        for signs, option in FALLBACKS:
+            if result is None and all(sign in log for sign in signs) and option[0] not in extra:
+                print(f"alpha-beta-CROWN's default failed here; running again with {' '.join(option)}.", file=sys.stderr)
+                extra = [*extra, *option]
+                result, log = run(work, onnx, rewritten, extra)
         sys.stderr.write(log)
         if result is None:
             print("alpha-beta-CROWN stopped without a result; see its log above.", file=sys.stderr)

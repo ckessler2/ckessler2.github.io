@@ -98,7 +98,8 @@ export function jobResults(job) {
   }
   for (const p of props.values()) {
     if (p.verdict === "running" && p.errors.length && !(job?.status === "running")) {
-      p.verdict = "unknown";
+      // A solver that ran out of time (e.g. its per-query limit) leaves the property undecided.
+      p.verdict = p.errors.every((e) => /timed out|timeout/i.test(e)) ? "timeout" : "unknown";
       p.message = p.errors[0].split("\n")[0];
     }
     const saved = job?.assignments?.[p.name];

@@ -212,9 +212,11 @@ from the Vehicle team's TextMate grammar, MIT). The app runs `vehicle --json ver
 saved counterexamples (`src/vehicle/results.js`): a progress bar, and a
 **Queries** view of each property's and/or tree of solver queries, coloured as
 they are solved, with each query's file (**Compile** shows them without
-solving, via `vehicle compile queries`). The **Solver** menu passes Marabou
-options (threads, per-query time limit, split and conquer, bound tightening,
-seed) as `--solver-args`. Results: one row per property; matrix-valued counterexamples (e.g. an image
+solving, via `vehicle compile queries`). The **Solver** menu picks the
+backend and passes its options as `--solver-args`: Marabou (threads, per-query
+time limit, split and conquer, bound tightening, seed) or, in the image's
+larger `abcrown` version, [α,β-CROWN](https://github.com/Verified-Intelligence/alpha-beta-CROWN)
+on the CPU (per-query time limit, seed). Results: one row per property; matrix-valued counterexamples (e.g. an image
 perturbation) are drawn next to the dataset image, and **Check with the
 network** confirms them with onnxruntime. **Run record** (under Full output)
 downloads a JSON file with the inputs' SHA-256 hashes, the image revision and
@@ -258,18 +260,23 @@ The **Method** tab explains the design and the security measures in full.
 | File | What it is |
 | --- | --- |
 | `server.py` | The app's HTTP server (standard library only): serves the page and its bundled libraries (rewriting jsDelivr URLs to `/vendor/`), makes the one-time key and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
-| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. Build context is `robustness-calculator/` |
-| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, and that the app stops itself |
-| `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output |
+| `Dockerfile` | Two targets. `marabou`: `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. `abcrown`: the same plus α,β-CROWN's newest commit in its own virtual environment under `/opt/abcrown`, with CPU-only PyTorch (`TORCH_INDEX`). Build context is `robustness-calculator/` |
+| `vehicle-abcrown` | The adapter Vehicle calls as a VNN-LIB solver: answers `--name`/`--version`, rewrites each query into the shapes α,β-CROWN reads (the ONNX file's own input and output shapes), runs it on the CPU, and passes back sat/unsat/timeout and the counterexample in Vehicle's shapes |
+| `test_adapter.py` | Unit tests for the adapter's rewriting |
+| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, and that the app stops itself. `smoke_test.py IMAGE abcrown` also verifies and compiles the example with α,β-CROWN |
+| `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output (for either solver) |
 | `example/` | `spec.vcl` (one true property, one false) and its 2-input ReLU network `model.onnx` (made by `make-model.js`) |
 
-`../.github/workflows/runner-image.yml` rebuilds the image daily with the
-newest packages, checks that the newest PyPI releases were really installed,
-runs the smoke test and the parser check, and publishes
-`ghcr.io/ckessler2/easynnv-runner` only if they pass and the contents changed.
-Each published image is tagged `latest`, with the date, with a content hash and
-with its revision (`YYYY-MM-DD-<commit>`, which `/status` and the run record
-report). A failed scheduled build opens an issue.
+`../.github/workflows/runner-image.yml` rebuilds both versions daily with the
+newest packages, checks that the newest PyPI releases (and α,β-CROWN's newest
+commit) were really installed, runs the adapter tests, the smoke test and the
+parser check, and publishes `ghcr.io/ckessler2/easynnv-runner` only if they
+pass and the contents changed. Each published image is tagged `latest`, with
+the date, with a content hash and with its revision (`YYYY-MM-DD-<commit>`,
+which `/status` and the run record report); the α,β-CROWN version carries the
+same tags with `-abcrown` appended. The two are built separately, so a broken
+α,β-CROWN never holds back the Marabou version. A failed scheduled build opens
+an issue.
 
 The app stops itself when its page goes: a closed tab stops a running job
 within about 4 seconds; the app stops 10 seconds after the last tab closes, 2
@@ -280,8 +287,12 @@ To build and test it locally (needs Docker):
 
 ```sh
 cd robustness-calculator
-docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner .
-python3 runner/smoke_test.py easynnv-runner
+docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t easynnv-runner .
+python3 runner/smoke_test.py easynnv-runner marabou
+# the α,β-CROWN version (much larger):
+docker build --platform linux/amd64 --target abcrown -f runner/Dockerfile -t easynnv-runner:abcrown .
+python3 runner/smoke_test.py easynnv-runner:abcrown abcrown
+python3 runner/test_adapter.py
 ```
 
 To try changes to the page in the app without rebuilding, mount the folder
@@ -319,10 +330,8 @@ from the container removed both.
 3. **Done:** one container serves the page and runs the tools (no runner to
    connect, no cross-site requests). Still to test: Docker Desktop on Windows
    and macOS, and Firefox and Safari as the app's browser.
-4. VNNLib verifiers: Vehicle can compile specifications to VNNLib queries, so
-   verifiers such as
-   [α,β-CROWN](https://github.com/Verified-Intelligence/alpha-beta-CROWN) can
-   be added to the solver list.
+4. **Done:** α,β-CROWN as a second solver, in a larger version of the image
+   (CPU only). Other VNN-LIB 2.0 verifiers could be added the same way.
 5. **Done:** verdict rows, counterexamples drawn and checked with the network,
    run records. Still to do: a better editor (Vehicle includes a language
    server), and reading `vehicle --json` events instead of the text output.

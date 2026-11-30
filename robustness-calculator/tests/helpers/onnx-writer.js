@@ -46,6 +46,7 @@ function attribute(name, value) {
   if (typeof value === "number" && Number.isInteger(value)) return [...str(1, name), ...int(3, value), ...int(20, 2)];
   if (typeof value === "number") return [...str(1, name), ...f32(2, value), ...int(20, 1)];
   if (Array.isArray(value)) return [...str(1, name), ...len(8, value.flatMap((v) => varint(v))), ...int(20, 7)];
+  if (value && value.string !== undefined) return [...str(1, name), ...str(4, value.string), ...int(20, 3)];
   if (value && value.tensor) return [...str(1, name), ...len(5, value.tensor), ...int(20, 4)];
   throw new Error(`Unsupported test attribute ${name}`);
 }

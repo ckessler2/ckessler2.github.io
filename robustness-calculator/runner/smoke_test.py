@@ -182,6 +182,22 @@ try:
         check("alpha-beta-CROWN: Marabou-only options are refused",
               request("/verify", {**abc, "solverOptions": {"workers": 2}})[0] == 400)
 
+    # A small convolutional network in the style of older ONNX files (SAME padding, a Reshape to a
+    # fixed batch size; example/make-model.js), with every solver this image has.
+    conv = {
+        "specification": open(os.path.join(HERE, "example", "conv.vcl")).read(),
+        "networks": {"g": {"data": base64.b64encode(open(os.path.join(HERE, "example", "conv.onnx"), "rb").read()).decode()}},
+        "timeout": 300,
+    }
+    for solver in expected:
+        status, body = request("/verify", {**conv, "solver": solver})
+        events = [json.loads(line) for line in body.splitlines() if line]
+        finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
+                    for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
+        check(f"{solver}: convolutional example (one proved, one refuted with a counterexample)",
+              status == 200 and finished == {"belowTwentySix": True, "belowTwenty": False}
+              and any(e["type"] == "assignments" and e.get("property") == "belowTwenty" for e in events), body[-3000:])
+
     # The page served by the runner itself (the fallback for browsers that block the public site).
     def get(path, host=f"127.0.0.1:{PORT}"):
         conn = __import__("http.client").client.HTTPConnection("127.0.0.1", int(PORT), timeout=10)

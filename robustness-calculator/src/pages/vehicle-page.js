@@ -42,7 +42,7 @@ const SOLVERS = {
   "alpha-beta-CROWN": {
     label: "α,β-CROWN",
     about:
-      "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), here on the CPU. Often much faster on larger networks; each query first spends a few seconds loading PyTorch.",
+      "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), here on the CPU. Each query first starts PyTorch (a few seconds), so on small networks, like the tutorial's, Marabou is faster. Worth trying on larger networks, or where Marabou times out.",
     executable: "/opt/abcrown/vehicle-abcrown",
     defaults: { queryTimeout: 360, seed: 100 },
     flags: { queryTimeout: "--timeout", seed: "--seed" },
