@@ -44,3 +44,17 @@ test("results from Vehicle's JSON events: verdicts, progress and query statuses"
   assert.deepEqual(r.progress, { done: 2, total: 4 }); // a decided property counts in full
   assert.deepEqual(r.queries, { "p!0": { 1: "sat" }, "p!1": { 1: "running" } });
 });
+
+test("verdicts name the solver that decided them", () => {
+  const address = { propertyName: "p", propertyIndices: [] };
+  const job = (solver) => ({
+    solver,
+    status: "done",
+    output: "",
+    plans: { p: { tree: { kind: "query", negated: true, ids: [1] }, queries: 1 } },
+    events: [{ tag: "VerificationStart" }, { tag: "PropertyFinish", contents: [address, true] }],
+    assignments: {},
+  });
+  assert.equal(jobResults(job(undefined)).properties[0].message, "Marabou proved no counterexample exists");
+  assert.equal(jobResults(job("alpha-beta-CROWN")).properties[0].message, "α,β-CROWN proved no counterexample exists");
+});

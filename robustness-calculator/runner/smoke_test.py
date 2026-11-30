@@ -1,8 +1,10 @@
-"""Smoke test for the runner image: python3 smoke_test.py IMAGE
+"""Smoke test for the runner image: python3 smoke_test.py IMAGE [marabou|abcrown]
 
 Starts the image the way the Quick start tells users to (hardened, port on 127.0.0.1 only), reads
 the one-time key from the link it prints, then checks the example verification, the page and its
-bundled libraries, the request checks, and that the app stops itself.
+bundled libraries, the request checks, and that the app stops itself. The second argument is the
+image's variant (runner/Dockerfile): with abcrown, the example is also verified and compiled with
+alpha-beta-CROWN; with marabou, the image must refuse it.
 The daily image build publishes an image only if this passes.
 """
 
@@ -20,6 +22,9 @@ import urllib.error
 import urllib.request
 
 IMAGE = sys.argv[1]
+VARIANT = sys.argv[2] if len(sys.argv) > 2 else "marabou"
+if VARIANT not in ("marabou", "abcrown"):
+    raise SystemExit("the variant is marabou or abcrown")
 PORT = "8765"
 URL = f"http://127.0.0.1:{PORT}"
 ORIGIN = f"http://127.0.0.1:{PORT}"  # the app's own page
@@ -145,6 +150,37 @@ try:
     check("compile returns plans and query files", status == 200 and "1" in queries.get("belowOneAndAHalf", {})
           and any(e["type"] == "plan" for e in compiled), body[:2000])
     check("solver options are checked", request("/verify", {**job, "solverOptions": {"dump": "/x"}})[0] == 400)
+
+    # The solvers this variant offers.
+    info = json.loads(request("/status")[1])
+    expected = ["Marabou", "alpha-beta-CROWN"] if VARIANT == "abcrown" else ["Marabou"]
+    check(f"offers {', '.join(expected)}", info["solvers"] == expected, str(info["solvers"]))
+    check("reports its variant", info["versions"].get("variant") == VARIANT, str(info["versions"].get("variant")))
+    abc = {**job, "solver": "alpha-beta-CROWN", "solverOptions": {"queryTimeout": 60}}
+    if VARIANT == "marabou":
+        check("refuses alpha-beta-CROWN", request("/verify", abc)[0] == 400)
+    else:
+        check("reports alpha-beta-CROWN's version", re.fullmatch(r"[0-9.]+", info["versions"].get("abcrown", "")) is not None,
+              str(info["versions"].get("abcrown")))
+        status, body = request("/verify", abc)
+        events = [json.loads(line) for line in body.splitlines() if line]
+        check("alpha-beta-CROWN: verify finishes", status == 200 and events[-1].get("outcome") == "finished", body[-3000:])
+        finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
+                    for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
+        check("alpha-beta-CROWN: true property is proved", finished.get("belowTwoAndAHalf") is True, body[-3000:])
+        check("alpha-beta-CROWN: false property is refuted", finished.get("belowOneAndAHalf") is False, body[-3000:])
+        saved = next((e for e in events if e["type"] == "assignments" and e.get("property") == "belowOneAndAHalf"), None)
+        check("alpha-beta-CROWN: the counterexample is sent", saved is not None, body[-3000:])
+        if os.environ.get("EASYNNV_SMOKE_OUTPUT_ABCROWN"):
+            with open(os.environ["EASYNNV_SMOKE_OUTPUT_ABCROWN"], "w") as handle:
+                handle.write(body)
+        status, body = request("/compile", abc)
+        compiled = [json.loads(line) for line in body.splitlines() if line]
+        queries = next((e["files"] for e in compiled if e["type"] == "queries"), {})
+        check("alpha-beta-CROWN: compile gives VNN-LIB queries",
+              status == 200 and "vnnlib-version" in queries.get("belowOneAndAHalf", {}).get("1", ""), body[:2000])
+        check("alpha-beta-CROWN: Marabou-only options are refused",
+              request("/verify", {**abc, "solverOptions": {"workers": 2}})[0] == 400)
 
     # The page served by the runner itself (the fallback for browsers that block the public site).
     def get(path, host=f"127.0.0.1:{PORT}"):

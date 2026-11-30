@@ -60,7 +60,7 @@ MAX_CONNECTIONS = 32
 SOCKET_TIMEOUT = 20  # seconds a connection may stall while sending a request or receiving output
 KEEPALIVE = 2.0  # seconds between keep-alive events while a job runs
 IN_CONTAINER = os.environ.get("EASYNNV_CONTAINER") == "1"  # set by the image; enables full clean-up
-SOLVERS = {"Marabou": "Marabou"}  # name in requests -> executable; VNNLib solvers go here later
+ABCROWN = "/opt/abcrown/vehicle-abcrown"  # only in the image's abcrown variant (see the Dockerfile)
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']{0,63}")
 EXTENSION = re.compile(r"[a-z0-9]{1,8}")
@@ -99,6 +99,15 @@ def check_token(value):
     return bool(TOKEN_SHA256) and hmac.compare_digest(hashlib.sha256(value.encode()).hexdigest(), TOKEN_SHA256)
 
 
+def abcrown_version():
+    """alpha-beta-CROWN's version and commit, if this image has it (see the Dockerfile)."""
+    try:
+        with open("/opt/abcrown/version", encoding="utf-8") as v, open("/opt/abcrown/commit", encoding="utf-8") as c:
+            return {"abcrown": v.read().strip(), "abcrownCommit": c.read().strip()}
+    except OSError:
+        return {}
+
+
 def versions():
     def run(*args):
         try:
@@ -115,6 +124,8 @@ def versions():
     return {
         "vehicle": run("vehicle", "--version"),
         "maraboupy": package("maraboupy"),
+        **abcrown_version(),
+        "variant": os.environ.get("EASYNNV_VARIANT", "marabou"),
         "python": platform.python_version(),
         "image": os.environ.get("EASYNNV_IMAGE_REVISION", "unknown"),
         "packages": packages(),
@@ -123,11 +134,14 @@ def versions():
 
 def packages():
     """Every installed package and version (pip freeze at build time), for reproducible records."""
-    try:
-        with open("/app/packages.txt") as handle:
-            return [line.strip() for line in handle if "==" in line]
-    except OSError:
-        return []
+    found = []
+    for path, prefix in (("/app/packages.txt", ""), ("/opt/abcrown/packages.txt", "alpha-beta-CROWN: ")):
+        try:
+            with open(path) as handle:
+                found += [prefix + line.strip() for line in handle if "==" in line]
+        except OSError:
+            pass
+    return found
 
 
 VERSIONS = versions()
@@ -166,16 +180,30 @@ class JobError(ValueError):
 
 
 # Marabou options a job may set (name -> (flag, check)); anything else is refused.
+def _int(low, high):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and low <= v <= high
+
+
 MARABOU_OPTIONS = {
-    "workers": ("--num-workers", lambda v: isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 64),
-    "queryTimeout": ("--timeout", lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 86400),
-    "seed": ("--seed", lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 2**31),
+    "workers": ("--num-workers", _int(1, 64)),
+    "queryTimeout": ("--timeout", _int(0, 86400)),
+    "seed": ("--seed", _int(0, 2**31)),
     "tightening": ("--tightening-strategy", lambda v: v in ("deeppoly", "sbt", "none")),
     "snc": ("--snc", lambda v: isinstance(v, bool)),
 }
+ABCROWN_OPTIONS = {
+    "queryTimeout": ("--timeout", _int(1, 86400)),
+    "seed": ("--seed", _int(0, 2**31)),
+}
+
+# Name in requests -> how Vehicle runs it: executable, query format (for Compile), allowed options.
+# Only the solvers this image has are offered.
+SOLVERS = {"Marabou": {"executable": "Marabou", "format": "MarabouQueries", "options": MARABOU_OPTIONS}}
+if os.access(ABCROWN, os.X_OK):
+    SOLVERS["alpha-beta-CROWN"] = {"executable": ABCROWN, "format": "VNNLibQueries", "options": ABCROWN_OPTIONS}
 
 
-def solver_args(options):
+def solver_args(options, allowed=MARABOU_OPTIONS):
     """Validated solver options as one --solver-args string ("" if none)."""
     if options is None:
         return ""
@@ -183,9 +211,9 @@ def solver_args(options):
         raise JobError("solverOptions must be an object")
     parts = []
     for name, value in options.items():
-        if name not in MARABOU_OPTIONS or not MARABOU_OPTIONS[name][1](value):
+        if name not in allowed or not allowed[name][1](value):
             raise JobError(f"invalid solver option {name}")
-        flag = MARABOU_OPTIONS[name][0]
+        flag = allowed[name][0]
         if isinstance(value, bool):
             if value:
                 parts.append(flag)
@@ -209,12 +237,12 @@ def build_command(job, folder, mode="verify"):
     with open(os.path.join(folder, "spec.vcl"), "w", encoding="utf-8") as f:
         f.write(spec)
     if mode == "compile":
-        args = ["vehicle", "compile", "queries", "--format", "MarabouQueries", "--specification", "spec.vcl",
-                "--output", "cache"]
+        args = ["vehicle", "compile", "queries", "--format", SOLVERS[solver]["format"], "--specification",
+                "spec.vcl", "--output", "cache"]
     else:
-        args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver],
+        args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver]["executable"],
                 "--cache", "cache"]
-        extra = solver_args(job.get("solverOptions"))
+        extra = solver_args(job.get("solverOptions"), SOLVERS[solver]["options"])
         if extra:
             args.extend(["--solver-args", extra])
 
@@ -784,7 +812,10 @@ def main():
     link = f"http://127.0.0.1:{HOST_PORT}/#/verify?token={key}"
     del key
     threading.Thread(target=watchdog, daemon=True).start()
-    print(f"easyNNV is ready (Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}). Open:\n\n"
+    tools = f"Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}"
+    if "abcrown" in VERSIONS:
+        tools += f", alpha-beta-CROWN {VERSIONS['abcrown']}"
+    print(f"easyNNV is ready ({tools}). Open:\n\n"
           f"    {link}\n\nThe link holds a one-time key. easyNNV stops when you close its tab, or press Ctrl+C.",
           flush=True)
     del link

@@ -1,0 +1,203 @@
+#!/opt/abcrown/venv/bin/python -I
+"""Lets Vehicle use alpha-beta-CROWN as a solver (Vehicle's VNN-LIB solver protocol).
+
+Vehicle calls:  vehicle-abcrown --name | --version
+                vehicle-abcrown QUERY --network NAME=FILE [...] [alpha-beta-CROWN options]
+and reads one line, sat / unsat / timeout, from stdout; after sat, the counterexample as blocks of
+"NAME real [SHAPE]" followed by one value per line. alpha-beta-CROWN reads VNN-LIB 2.0 queries and
+writes its results in that format, with differences this adapter bridges:
+  - its parser wants the element type in lower case (real, not Vehicle's Real);
+  - it wants each network's inputs and outputs declared with the ONNX file's own shape, batch
+    dimension included: f_X real [1, 1, 1, 5] and f_X[0, 0, 0, i], where Vehicle writes f_X real [5]
+    and f_X[i] (a leading 1 is added if the file has no batch dimension, and Vehicle's shape with a
+    leading 1 is used if the sizes differ);
+  - its counterexample uses those shapes, and repeats the word sat.
+Its default branching heuristic cannot handle some layers (a MatMul without a bias, common in
+Keras exports); if it stops on one, the query is run again with the intercept heuristic.
+Its log goes to stderr, which Vehicle shows only if a query fails.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+HOME = "/opt/abcrown"
+PYTHON = f"{HOME}/venv/bin/python"
+SCRIPT = f"{HOME}/src/complete_verifier/abcrown.py"
+NAME = "alpha-beta-CROWN"
+DECLARATION = re.compile(r"\(declare-(input|output)\s+(\S+)\s+(\S+)\s+\[([^\]]*)\]\s*\)")
+
+
+def version():
+    # The package's own version (pyproject.toml), e.g. 0.8.0; Vehicle needs digits and dots.
+    with open(f"{HOME}/version", encoding="utf-8") as handle:
+        return handle.read().strip()
+
+
+def onnx_shapes(path):
+    """The ONNX file's (input shape, output shape), unknown dimensions as 1; None if unreadable."""
+    try:
+        import onnx  # in alpha-beta-CROWN's environment
+
+        graph = onnx.load(path, load_external_data=False).graph
+        weights = {t.name for t in graph.initializer}
+        inputs = [i for i in graph.input if i.name not in weights]
+        dims = lambda v: [d.dim_value or 1 for d in v.type.tensor_type.shape.dim]  # noqa: E731
+        return dims(inputs[0]), dims(graph.output[0])
+    except Exception:  # noqa: BLE001 - fall back to a leading 1
+        return None
+
+
+def product(dims):
+    result = 1
+    for d in dims:
+        result *= d
+    return result
+
+
+def reindex(index, source, target):
+    """Index into a tensor of shape source -> the same element in shape target (row-major)."""
+    flat = 0
+    for i, d in zip(index, source):
+        flat = flat * d + i
+    out = []
+    for d in reversed(target):
+        out.append(flat % d)
+        flat //= d
+    return list(reversed(out))
+
+
+def add_batch_dimension(text, networks=None):
+    """Vehicle's VNN-LIB 2.0 query in the form alpha-beta-CROWN reads.
+    networks: {network name: (input shape, output shape)} from the ONNX files.
+    Returns (text, {tensor name: (Vehicle's shape, the shape declared now)})."""
+    networks = networks or {}
+    shapes = {}
+    current = None
+
+    def declaration(match):
+        kind, name, element, dims = match.groups()
+        source = [int(d) for d in dims.replace(",", " ").split()]
+        onnx_shape = networks.get(current, (None, None))[0 if kind == "input" else 1]
+        if onnx_shape and product(onnx_shape) == product(source):
+            target = onnx_shape if onnx_shape[0] == 1 and len(onnx_shape) > 1 else [1, *onnx_shape]
+        else:
+            target = [1, *source]
+        shapes[name] = (source, target)
+        return f"(declare-{kind} {name} {element.lower()} [{', '.join(map(str, target))}])"
+
+    lines = []
+    for line in text.splitlines():
+        network = re.search(r"\(declare-network\s+(\S+)", line)
+        if network:
+            current = network.group(1)
+        if DECLARATION.search(line):
+            line = DECLARATION.sub(declaration, line)
+        lines.append(line)
+
+    def reference(match):
+        name, index = match.group(1), match.group(2)
+        source, target = shapes[name]
+        values = [int(i) for i in index.replace(",", " ").split()] if index is not None else []
+        return f"{name}[{', '.join(map(str, reindex(values, source, target)))}]"
+
+    if shapes:
+        names = "|".join(sorted(map(re.escape, shapes), key=len, reverse=True))
+        pattern = re.compile(rf"(?<![\w.])({names})(?:\[([^\]]*)\]|(?![\w.\[]))")
+        lines = [line if DECLARATION.search(line) else pattern.sub(reference, line) for line in lines]
+    return "\n".join(lines) + "\n", shapes
+
+
+def remove_batch_dimension(result, shapes):
+    """alpha-beta-CROWN's results file as Vehicle reads it: Vehicle's own shapes (values are in the
+    same row-major order), and sat only once."""
+    lines = [line.strip() for line in result.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    out = [lines[0]]
+    for line in lines[1:]:
+        if line in ("sat", "unsat", "timeout"):
+            continue
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[0] in shapes and parts[2].startswith("["):
+            line = f"{parts[0]} {parts[1]} [{', '.join(map(str, shapes[parts[0]][0]))}]"
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def run(work, onnx, query, extra):
+    """One alpha-beta-CROWN run. Returns (results text or None, its log)."""
+    results = os.path.join(work, "results.txt")
+    if os.path.exists(results):
+        os.remove(results)
+    # It needs a config file even when every option is on the command line.
+    config = os.path.join(work, "config.yaml")
+    with open(config, "w", encoding="utf-8") as handle:
+        handle.write("general:\n  device: cpu\n")
+    command = [
+        PYTHON, SCRIPT,
+        "--config", config,
+        "--device", "cpu",
+        "--onnx_path", onnx,
+        "--vnnlib_path", query,
+        "--results_file", results,
+        "--save_adv_example",
+        "--cex_path", os.path.join(work, "cex.txt"),
+        *extra,
+    ]
+    done = subprocess.run(command, cwd=work, capture_output=True, text=True, check=False)
+    log = done.stdout + done.stderr
+    if not os.path.exists(results):
+        return None, log
+    with open(results, encoding="utf-8") as handle:
+        return handle.read(), log
+
+
+def main(argv):
+    if argv == ["--name"]:
+        print(NAME)
+        return 0
+    if argv == ["--version"]:
+        print(version())
+        return 0
+    if not argv or argv[0].startswith("-"):
+        print("usage: vehicle-abcrown QUERY --network NAME=FILE [...] [alpha-beta-CROWN options]", file=sys.stderr)
+        return 2
+    query, rest = os.path.abspath(argv[0]), argv[1:]
+    networks, extra = [], []
+    while rest:
+        if rest[0] == "--network" and len(rest) > 1:
+            name, _, path = rest[1].partition("=")
+            networks.append((name, os.path.abspath(path)))
+            rest = rest[2:]
+        else:
+            extra.append(rest.pop(0))
+    if not networks:
+        print("no --network given", file=sys.stderr)
+        return 2
+    # One network: its path. Several: alpha-beta-CROWN's named mapping, [('f', 'f.onnx'), ...].
+    onnx = networks[0][1] if len(networks) == 1 else repr(networks)
+
+    with tempfile.TemporaryDirectory(prefix="abcrown-") as work:
+        with open(query, encoding="utf-8") as handle:
+            text, shapes = add_batch_dimension(handle.read(), {n: onnx_shapes(p) or (None, None) for n, p in networks})
+        rewritten = os.path.join(work, "query.vnnlib")
+        with open(rewritten, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        result, log = run(work, onnx, rewritten, extra)
+        if result is None and "heuristics/" in log and "NotImplementedError" in log and "--branching_method" not in extra:
+            print("alpha-beta-CROWN's default branching cannot handle a layer here; running again with "
+                  "--branching_method intercept.", file=sys.stderr)
+            result, log = run(work, onnx, rewritten, [*extra, "--branching_method", "intercept"])
+        sys.stderr.write(log)
+        if result is None:
+            print("alpha-beta-CROWN stopped without a result; see its log above.", file=sys.stderr)
+            return 1
+        sys.stdout.write(remove_batch_dimension(result, shapes))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

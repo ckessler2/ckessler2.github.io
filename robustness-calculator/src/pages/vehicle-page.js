@@ -7,9 +7,9 @@ import {
   stopApp,
   runJob,
   cancelJob,
-  IMAGE,
   IN_APP,
-  START_COMMAND,
+  buildCommand,
+  imageRef,
 } from "../vehicle/runner-client.js";
 import { displayText, verdictLabel } from "../vehicle/output.js";
 import { jobResults } from "../vehicle/results.js";
@@ -28,9 +28,32 @@ import { asMatrix, confirmCounterexample, datasetMatrix, drawMatrix, parseIdx } 
 // and the result pane in place (current.refresh), so the editor keeps focus and selection.
 
 const METHOD = "#/verify-method";
-const SOLVER_DEFAULTS = { workers: 1, queryTimeout: 0, snc: false, seed: 1, tightening: "deeppoly" };
-// Marabou's command-line flags for those options (the server checks them again).
-const SOLVER_FLAGS = { workers: "--num-workers", queryTimeout: "--timeout", snc: "--snc", seed: "--seed", tightening: "--tightening-strategy" };
+// The backends Vehicle can drive here: what each is, its options' defaults and its command-line
+// flags (the server checks them again, runner/server.py). An image has Marabou, and alpha-beta-CROWN
+// only in its larger variant (runner/Dockerfile).
+const SOLVERS = {
+  Marabou: {
+    label: "Marabou",
+    about: "Exact (SMT-based) and light. Strong on small networks; can be slow on large ones.",
+    executable: "Marabou",
+    defaults: { workers: 1, queryTimeout: 0, snc: false, seed: 1, tightening: "deeppoly" },
+    flags: { workers: "--num-workers", queryTimeout: "--timeout", snc: "--snc", seed: "--seed", tightening: "--tightening-strategy" },
+  },
+  "alpha-beta-CROWN": {
+    label: "α,β-CROWN",
+    about:
+      "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), here on the CPU. Often much faster on larger networks; each query first spends a few seconds loading PyTorch.",
+    executable: "/opt/abcrown/vehicle-abcrown",
+    defaults: { queryTimeout: 360, seed: 100 },
+    flags: { queryTimeout: "--timeout", seed: "--seed" },
+  },
+};
+const solverInfo = (name) => SOLVERS[name] ?? SOLVERS.Marabou;
+/** The current backend's options that differ from its defaults (only these are sent). */
+const changedOptions = () => {
+  const { defaults } = solverInfo(form.solver);
+  return Object.fromEntries(Object.entries(form.solverOptions[form.solver] ?? {}).filter(([k, v]) => defaults[k] !== v));
+};
 
 const form = {
   specification: "",
@@ -39,7 +62,7 @@ const form = {
   parameters: {}, // name -> text
   timeout: 600,
   solver: "Marabou",
-  solverOptions: { ...SOLVER_DEFAULTS }, // Marabou options (only changed ones are sent)
+  solverOptions: Object.fromEntries(Object.entries(SOLVERS).map(([n, s]) => [n, { ...s.defaults }])), // per backend
   skip: new Set(), // declared properties not to verify (empty: verify all)
   exampleLoaded: false,
   loading: null, // title of the example being fetched
@@ -116,7 +139,7 @@ function verify(mode = "verify") {
   view.pane = mode === "compile" ? "queries" : "results";
   view.queryProperty = null;
   view.queryOpen = null;
-  const changed = Object.fromEntries(Object.entries(form.solverOptions).filter(([k, v]) => SOLVER_DEFAULTS[k] !== v));
+  const changed = changedOptions();
   const pick = (all, names) => Object.fromEntries(names.map((n) => [n, all[n]]));
   const job = {
     specification: form.specification,
@@ -311,7 +334,9 @@ function buildToolbar() {
   const solverPanel = el("div", "vw-solver-panel");
   const solverMenu = popover(solverButton, solverPanel);
   function renderSolverPanel() {
-    const o = form.solverOptions;
+    const available = runner.info?.solvers ?? ["Marabou"];
+    if (!available.includes(form.solver)) form.solver = "Marabou";
+    const o = form.solverOptions[form.solver];
     const row = (label, control, help) => {
       const wrap = el("label", "vw-solver-row");
       wrap.append(el("span", "", label), control);
@@ -333,47 +358,70 @@ function buildToolbar() {
       return input;
     };
     const backend = document.createElement("select");
-    for (const name of runner.info?.solvers ?? ["Marabou"]) {
-      const option = el("option", "", name);
+    for (const [name, solver] of Object.entries(SOLVERS)) {
+      const has = available.includes(name);
+      const option = el("option", "", has ? solver.label : `${solver.label} (not in this version)`);
+      option.value = name;
+      option.disabled = !has;
       option.selected = name === form.solver;
       backend.append(option);
     }
     backend.addEventListener("change", () => {
       form.solver = backend.value;
-      update();
-    });
-    const snc = document.createElement("input");
-    snc.type = "checkbox";
-    snc.checked = o.snc;
-    snc.addEventListener("change", () => {
-      o.snc = snc.checked;
-      update();
-    });
-    const tightening = document.createElement("select");
-    for (const name of ["deeppoly", "sbt", "none"]) {
-      const option = el("option", "", name);
-      option.selected = name === o.tightening;
-      tightening.append(option);
-    }
-    tightening.addEventListener("change", () => {
-      o.tightening = tightening.value;
+      renderSolverPanel();
       update();
     });
     const reset = el("button", "vw-link-button", "Defaults");
     reset.type = "button";
     reset.addEventListener("click", () => {
-      form.solverOptions = { ...SOLVER_DEFAULTS };
+      form.solverOptions[form.solver] = { ...solverInfo(form.solver).defaults };
       renderSolverPanel();
       update();
     });
+    const rows = [];
+    if (form.solver === "Marabou") {
+      const snc = document.createElement("input");
+      snc.type = "checkbox";
+      snc.checked = o.snc;
+      snc.addEventListener("change", () => {
+        o.snc = snc.checked;
+        update();
+      });
+      const tightening = document.createElement("select");
+      for (const name of ["deeppoly", "sbt", "none"]) {
+        const option = el("option", "", name);
+        option.selected = name === o.tightening;
+        tightening.append(option);
+      }
+      tightening.addEventListener("change", () => {
+        o.tightening = tightening.value;
+        update();
+      });
+      rows.push(
+        row("Threads", number("workers", 1, 64), "Marabou's --num-workers."),
+        row("Query time limit (s)", number("queryTimeout", 0, 86400), "Per query; 0 for none. The run's own time limit still applies."),
+        row("Split and conquer", snc, "Marabou's --snc mode: splits the input region, often faster on hard queries."),
+        row("Bound tightening", tightening, "deeppoly (default), sbt (symbolic), or none."),
+        row("Seed", number("seed", 0, 2 ** 31), "Marabou's random seed."),
+      );
+    } else {
+      rows.push(
+        row("Query time limit (s)", number("queryTimeout", 1, 86400), "Per query (its --timeout; default 360). The run's own time limit still applies."),
+        row("Seed", number("seed", 0, 2 ** 31), "α,β-CROWN's random seed (for its attacks)."),
+      );
+    }
+    const missing = Object.keys(SOLVERS).some((n) => !available.includes(n));
     solverPanel.replaceChildren(
       el("p", "vw-panel-title", "Solver"),
-      row("Backend", backend, "Vehicle runs Marabou, or any solver that speaks VNN-LIB 2.0; this image includes Marabou."),
-      row("Threads", number("workers", 1, 64), "Marabou's --num-workers."),
-      row("Query time limit (s)", number("queryTimeout", 0, 86400), "Per query; 0 for none. The run's own time limit still applies."),
-      row("Split and conquer", snc, "Marabou's --snc mode: splits the input region, often faster on hard queries."),
-      row("Bound tightening", tightening, "deeppoly (default), sbt (symbolic), or none."),
-      row("Seed", number("seed", 0, 2 ** 31), "Marabou's random seed."),
+      row(
+        "Backend",
+        backend,
+        missing
+          ? "This version has Marabou only. For α,β-CROWN, start easyNNV's α,β-CROWN version (Get started, Solvers): a larger download."
+          : "Vehicle compiles each property into queries, and the backend solves them.",
+      ),
+      el("p", "vw-solver-about", solverInfo(form.solver).about),
+      ...rows,
       reset,
     );
   }
@@ -593,8 +641,9 @@ function buildToolbar() {
 
     compile.disabled = !canVerify(found);
     compile.hidden = running;
-    const changed = Object.entries(form.solverOptions).filter(([k, v]) => SOLVER_DEFAULTS[k] !== v).length;
-    solverButton.textContent = changed ? `${form.solver} · ${changed} option${changed > 1 ? "s" : ""}` : form.solver;
+    const changed = Object.keys(changedOptions()).length;
+    const solverLabel = solverInfo(form.solver).label;
+    solverButton.textContent = changed ? `${solverLabel} · ${changed} option${changed > 1 ? "s" : ""}` : solverLabel;
     solverButton.setAttribute("aria-label", `Solver: ${solverButton.textContent}`);
 
     updatePill();
@@ -611,7 +660,8 @@ function renderAppState() {
   const c = runner.connection;
   const restart = () => {
     const line = el("div", "vw-command");
-    line.append(el("code", "vw-command-text", START_COMMAND), copyButton(() => START_COMMAND));
+    const command = buildCommand({ variant: runner.info?.versions?.variant });
+    line.append(el("code", "vw-command-text", command), copyButton(() => command));
     return line;
   };
   if (c === "connecting") {
@@ -969,16 +1019,18 @@ async function runRecord() {
   const networks = await files(run.job.networks, "onnx");
   const datasets = await files(run.job.datasets, "idx");
   const published = /^\d{4}-\d{2}-\d{2}-[0-9a-f]{7}$/.test(versions.image ?? "");
-  const image = published ? `${IMAGE}:${versions.image}` : IMAGE;
+  const variant = versions.variant ?? "marabou";
+  const image = imageRef(published ? versions.image : "latest", variant);
+  const solver = solverInfo(run.job.solver);
   const args = [
-    "verify --solver Marabou -s spec.vcl",
+    `verify --solver ${solver.executable} -s spec.vcl`,
     ...Object.entries(networks).map(([n, f]) => `-n ${n}:${f.file}`),
     ...Object.entries(datasets).map(([n, f]) => `-d ${n}:${f.file}`),
     ...Object.entries(run.job.parameters).map(([n, v]) => `-p ${n}:${v}`),
     ...run.job.properties.map((p) => `-y ${p}`),
   ];
   const solverArgs = Object.entries(run.job.solverOptions ?? {})
-    .map(([k, v]) => SOLVER_FLAGS[k] && (typeof v === "boolean" ? (v ? SOLVER_FLAGS[k] : "") : `${SOLVER_FLAGS[k]} ${v}`))
+    .map(([k, v]) => solver.flags[k] && (typeof v === "boolean" ? (v ? solver.flags[k] : "") : `${solver.flags[k]} ${v}`))
     .filter(Boolean)
     .join(" ");
   if (solverArgs) args.push(`--solver-args "${solverArgs}"`);
@@ -996,6 +1048,8 @@ async function runRecord() {
       pinned: published,
       vehicle: versions.vehicle,
       maraboupy: versions.maraboupy,
+      variant,
+      ...(versions.abcrown ? { abcrown: versions.abcrown, abcrownCommit: versions.abcrownCommit } : {}),
       python: versions.python,
       packages: versions.packages ?? [],
       limits: { ...(run.limits ?? {}), timeoutSeconds: run.job.timeout },

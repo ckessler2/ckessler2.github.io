@@ -1,0 +1,36 @@
+// The command that starts easyNNV (the landing page's command builder, and the restart hint in the
+// app). Kept free of browser APIs so the unit tests can load it.
+
+export const IMAGE = "ghcr.io/ckessler2/easynnv-runner";
+export const COMMAND_DEFAULTS = { variant: "marabou", memory: 4, cpus: 2, port: 8765, version: "latest", pull: true, sudo: false };
+
+/**
+ * The image's two variants (runner/Dockerfile): marabou (the default) and abcrown, which adds
+ * alpha-beta-CROWN. abcrown images carry the same tags with "-abcrown" appended (latest-abcrown,
+ * 2026-11-30-abc1234-abcrown).
+ */
+export function imageRef(version = "latest", variant = "marabou") {
+  const v = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(version ?? "") ? version.replace(/-abcrown$/, "") : "latest";
+  if (variant === "abcrown") return `${IMAGE}:${v}-abcrown`;
+  return v === "latest" ? IMAGE : `${IMAGE}:${v}`;
+}
+
+/** The start command for the given settings (see COMMAND_DEFAULTS); the landing page builds it. */
+export function buildCommand(settings = {}) {
+  const o = { ...COMMAND_DEFAULTS, ...settings };
+  const port = Number.isInteger(o.port) && o.port >= 1024 && o.port <= 65535 ? o.port : 8765;
+  return [
+    o.sudo ? "sudo docker run" : "docker run",
+    "--rm --init",
+    o.pull ? "--pull=always" : "",
+    "--platform=linux/amd64",
+    `-p 127.0.0.1:${port}:8765`,
+    port !== 8765 ? `-e EASYNNV_HOST_PORT=${port}` : "",
+    `--read-only --tmpfs /tmp:size=${Math.max(2, Math.floor(o.memory / 2))}g`,
+    "--cap-drop=ALL --security-opt=no-new-privileges",
+    `--memory=${o.memory}g --cpus=${o.cpus} --pids-limit=256`,
+    imageRef(o.version, o.variant),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}

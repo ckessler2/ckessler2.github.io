@@ -1,0 +1,101 @@
+"""Unit tests for runner/vehicle-abcrown's rewriting: python3 runner/test_adapter.py
+(The smoke test runs it for real inside the image.)"""
+
+import importlib.machinery
+import importlib.util
+import os
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+loader = importlib.machinery.SourceFileLoader("adapter", os.path.join(HERE, "vehicle-abcrown"))
+spec = importlib.util.spec_from_loader("adapter", loader)
+adapter = importlib.util.module_from_spec(spec)
+loader.exec_module(adapter)
+
+QUERY = """(vnnlib-version <2.0>)
+(declare-network f
+  (declare-input f_X Real [2, 3])
+  (declare-output f_Y Real [])
+)
+(assert (> f_Y 2.5))
+(assert (and (<= 0.0 f_X[0, 1]) (<= f_X[1, 2] 1.0)))
+(assert (<= f_X2[0] 1.0))
+"""
+
+
+class AddBatchDimension(unittest.TestCase):
+    def setUp(self):
+        self.text, self.shapes = adapter.add_batch_dimension(QUERY)
+
+    def test_declarations(self):
+        self.assertIn("(declare-input f_X real [1, 2, 3])", self.text)
+        self.assertIn("(declare-output f_Y real [1])", self.text)
+        self.assertEqual(self.shapes, {"f_X": ([2, 3], [1, 2, 3]), "f_Y": ([], [1])})
+
+    def test_references(self):
+        self.assertIn("(<= 0.0 f_X[0, 0, 1])", self.text)
+        self.assertIn("(<= f_X[0, 1, 2] 1.0)", self.text)
+        self.assertIn("(> f_Y[0] 2.5)", self.text)
+
+    def test_other_names_untouched(self):
+        self.assertIn("(<= f_X2[0] 1.0)", self.text)
+        self.assertIn("(vnnlib-version <2.0>)", self.text)
+
+
+class OnnxShapes(unittest.TestCase):
+    """The network's own shapes, e.g. ACAS Xu's input [1, 1, 1, 5] where Vehicle declares [5]."""
+
+    def test_acas_xu(self):
+        query = """(declare-network acasXu
+  (declare-input acasXu_X Real [5])
+  (declare-output acasXu_Y Real [5])
+)
+(assert (> acasXu_Y[0] 3.99))
+(assert (and (<= 0.6 acasXu_X[0]) (<= acasXu_X[4] -0.45)))
+"""
+        text, shapes = adapter.add_batch_dimension(query, {"acasXu": ([1, 1, 1, 5], [1, 5])})
+        self.assertIn("(declare-input acasXu_X real [1, 1, 1, 5])", text)
+        self.assertIn("(declare-output acasXu_Y real [1, 5])", text)
+        self.assertIn("(<= acasXu_X[0, 0, 0, 4] -0.45)", text)
+        self.assertIn("(> acasXu_Y[0, 0] 3.99)", text)
+        result = "sat\nsat\nacasXu_X real [1, 1, 1, 5]\n1\n2\n3\n4\n5\n"
+        self.assertEqual(adapter.remove_batch_dimension(result, shapes), "sat\nacasXu_X real [5]\n1\n2\n3\n4\n5\n")
+
+    def test_image(self):
+        # A 28x28 image for a network that takes [1, 1, 28, 28]: row-major indices carry over.
+        query = "(declare-network c\n  (declare-input c_X Real [28, 28])\n)\n(assert (<= c_X[2, 3] 1.0))\n"
+        text, _ = adapter.add_batch_dimension(query, {"c": ([1, 1, 28, 28], [1, 10])})
+        self.assertIn("(<= c_X[0, 0, 2, 3] 1.0)", text)
+
+    def test_no_batch_dimension_in_file(self):
+        # The smoke test's network takes [2]: alpha-beta-CROWN still needs [1, 2].
+        query = "(declare-network f\n  (declare-input f_X Real [2])\n)\n(assert (<= f_X[1] 1.0))\n"
+        text, _ = adapter.add_batch_dimension(query, {"f": ([2], [1])})
+        self.assertIn("(declare-input f_X real [1, 2])", text)
+        self.assertIn("(<= f_X[0, 1] 1.0)", text)
+
+    def test_mismatched_sizes_fall_back(self):
+        query = "(declare-network g\n  (declare-input g_X Real [3])\n)\n(assert (<= g_X[2] 1.0))\n"
+        text, _ = adapter.add_batch_dimension(query, {"g": ([1, 4], [1, 1])})
+        self.assertIn("(declare-input g_X real [1, 3])", text)
+        self.assertIn("(<= g_X[0, 2] 1.0)", text)
+
+
+class RemoveBatchDimension(unittest.TestCase):
+    SHAPES = {"f_X": ([2], [1, 2]), "f_Y": ([1], [1, 1])}
+
+    def test_counterexample(self):
+        result = "sat\nsat\nf_X real [1, 2]\n0.5\n1\nf_Y real [1, 1]\n3\n"
+        self.assertEqual(adapter.remove_batch_dimension(result, self.SHAPES),
+                         "sat\nf_X real [2]\n0.5\n1\nf_Y real [1]\n3\n")
+
+    def test_scalar(self):
+        self.assertEqual(adapter.remove_batch_dimension("sat\ny real [1]\n2\n", {"y": ([], [1])}), "sat\ny real []\n2\n")
+
+    def test_unsat_and_timeout(self):
+        self.assertEqual(adapter.remove_batch_dimension("unsat\n", {}), "unsat\n")
+        self.assertEqual(adapter.remove_batch_dimension("timeout", {}), "timeout\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8,6 +8,11 @@ import { docsPage, bullets } from "../components/docs-layout.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const STORE = "easynnv-command";
+// The image's variants (runner/Dockerfile) and their download sizes.
+const VARIANTS = [
+  ["marabou", "Marabou (650 MB)"],
+  ["abcrown", "Marabou + α,β-CROWN (ABC_SIZE)"],
+];
 
 const external = (href, text) => {
   const a = link(href, text);
@@ -91,6 +96,22 @@ function commandBuilder(os) {
     return node;
   };
 
+  const variant = document.createElement("select");
+  for (const [value, text] of VARIANTS) {
+    const option = el("option", "", text);
+    option.value = value;
+    option.selected = settings.variant === value;
+    variant.append(option);
+  }
+  variant.addEventListener("change", () => {
+    settings.variant = variant.value;
+    update();
+  });
+  field(
+    "Solvers",
+    variant,
+    "Marabou: exact and light; best for small networks. α,β-CROWN: often much faster on larger networks (it runs on the CPU here), but a far larger download, and it needs more memory (8 GB or more). The α,β-CROWN version includes Marabou too; you choose per run.",
+  );
   field("Memory", select("memory", [2, 4, 8, 16], (gb) => `${gb} GB`), "Larger datasets need more. Docker Desktop must allow at least this much (Settings → Resources).");
   field("CPUs", select("cpus", [1, 2, 4, 8], (n) => String(n)));
   field(
@@ -132,7 +153,7 @@ function steps(os) {
     [
       install,
       [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", commandBuilder(os)],
-      ["Open the generated link ", info("It holds a one-time key, made when easyNNV starts. The first start downloads 650 MB.")],
+      ["Open the generated link ", info("It holds a one-time key, made when easyNNV starts. The first start downloads the size shown above.")],
       "Close the tab to stop.",
     ],
     { ordered: true, className: "docs-steps" },

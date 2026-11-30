@@ -1,6 +1,6 @@
 import { el, code, link } from "../components/prose.js";
 import { info } from "../components/ui.js";
-import { docsPage, pageTitle, defs, bullets, subhead, callout, p } from "../components/docs-layout.js";
+import { docsPage, pageTitle, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
 import { START_COMMAND } from "../vehicle/runner-client.js";
 
 // easyNNV Method page: using it, reading the results, how it works, security, reference.
@@ -31,7 +31,7 @@ export function renderVehicleMethodPage() {
           ["Inputs", "Networks, datasets and parameters the specification declares; choose properties and a time limit."],
           ["Results", "One row per property, a progress bar, and Vehicle's full output."],
           ["Queries", "Compile to see each property's solver queries as a tree, coloured live as they are solved."],
-          ["Solvers", "Marabou, with its main options (threads, time limits, split and conquer)."],
+          ["Solvers", "Marabou, or α,β-CROWN in the larger version, each with its main options."],
           ["Counterexamples", "Images are drawn and re-checked with the network."],
           ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
         ]),
@@ -110,7 +110,7 @@ export function renderVehicleMethodPage() {
       body: [
         subhead("One container"),
         p(
-          "The Docker image holds Vehicle, Marabou, this page with its libraries, and a small Python server. The server serves the page and runs Vehicle for it at ",
+          "The Docker image holds Vehicle, Marabou (and α,β-CROWN in the larger version), this page with its libraries, and a small Python server. The server serves the page and runs Vehicle for it at ",
           code("http://127.0.0.1:8765"),
           ", like JupyterLab. Nothing is loaded from elsewhere, so it works offline.",
         ),
@@ -132,24 +132,46 @@ export function renderVehicleMethodPage() {
         ),
         subhead(
           "Solvers",
-          info("Vehicle drives Marabou, and any solver that implements VNN-LIB 2.0 (it calls them with --name and --version). The image includes Marabou only; others can be added to the server's solver list."),
+          info("Vehicle drives Marabou directly, and any other solver through VNN-LIB 2.0 queries. easyNNV runs α,β-CROWN through a small adapter (runner/vehicle-abcrown)."),
+        ),
+        p("easyNNV comes in two versions; pick one under Solvers in the start command. Both are free and open source."),
+        table(
+          ["", "Marabou version", "Marabou + α,β-CROWN version"],
+          [
+            ["Download", "650 MB", "ABC_SIZE (adds PyTorch)"],
+            ["Memory", "4 GB is enough for the examples", "8 GB or more"],
+            ["Solvers", "Marabou", "Marabou and α,β-CROWN; choose per run"],
+          ],
         ),
         defs([
+          [
+            link("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"),
+            "An exact (SMT-based) verifier. Light; strong on small networks, slower on large ones.",
+          ],
+          [
+            link("https://github.com/Verified-Intelligence/alpha-beta-CROWN", "α,β-CROWN"),
+            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards; easyNNV runs it on the CPU, which is slower but still often faster than Marabou on larger networks. Each query first spends a few seconds loading PyTorch.",
+          ],
+        ]),
+        subhead("Solver options"),
+        defs([
           ["Threads", ["Marabou's ", code("--num-workers"), "."]],
-          ["Query time limit", ["Per query (", code("--timeout"), "); the run's own limit still applies."]],
-          ["Split and conquer", [code("--snc"), ": splits the input region; often faster on hard queries."]],
-          ["Bound tightening", [code("--tightening-strategy"), ": deeppoly (default), sbt or none."]],
-          ["Seed", [code("--seed"), "."]],
+          ["Query time limit", ["Per query (", code("--timeout"), "); the run's own limit still applies. α,β-CROWN's default is 360 s."]],
+          ["Split and conquer", ["Marabou's ", code("--snc"), ": splits the input region; often faster on hard queries."]],
+          ["Bound tightening", ["Marabou's ", code("--tightening-strategy"), ": deeppoly (default), sbt or none."]],
+          ["Seed", [code("--seed"), " (both solvers)."]],
         ]),
         subhead(
           "Versions",
           info("Marabou's latest release (2.0.0, April 2024) is x86-only for Python 3.8–3.11, so the image is x86 on Python 3.11; Apple Silicon runs it emulated, several times slower."),
         ),
         p(
-          "Unpinned: the image is rebuilt daily with the newest Vehicle and Marabou, and published only if its tests pass. ",
+          "Unpinned: the image is rebuilt daily with the newest Vehicle, Marabou and α,β-CROWN (its latest code; it pins its own PyTorch), and published only if its tests pass. ",
           code("--pull=always"),
           " fetches it at each start. Each image is tagged with its revision (e.g. ",
           code("2026-11-30-abc1234"),
+          "; the α,β-CROWN version adds ",
+          code("-abcrown"),
           "), which run records name.",
         ),
       ],
@@ -175,7 +197,7 @@ export function renderVehicleMethodPage() {
           ["Strict parsing", "JSON jobs only; repeated headers and chunked bodies refused; a refused request closes its connection."],
           ["Connections", "At most 32, each closed after 20 s without progress."],
         ]),
-        subhead("Untrusted files", info("Vehicle and Marabou parse the files you give them. If a file came from someone else, the container is the wall.")),
+        subhead("Untrusted files", info("Vehicle and the solvers parse the files you give them. If a file came from someone else, the container is the wall.")),
         defs([
           ["No mounts", "Files are sent to the server, kept in a temporary folder and deleted after each run."],
           ["Locked down", "Unprivileged user, read-only filesystem, no Linux privileges, capped resources."],
@@ -192,7 +214,7 @@ export function renderVehicleMethodPage() {
         subhead("Known limits"),
         defs([
           ["Internet", ["The container may make outbound connections (Docker's default).", decision("accepted; blocking needs a longer command.")]],
-          ["New releases", ["New Vehicle and Marabou releases arrive within a day, after automated tests only.", decision("no waiting period.")]],
+          ["New releases", ["New Vehicle and Marabou releases, and α,β-CROWN's latest code, arrive within a day, after automated tests only.", decision("no waiting period.")]],
           ["The printed key", "Visible to anyone who can read the terminal or Docker's logs; they can already control Docker."],
         ]),
       ],

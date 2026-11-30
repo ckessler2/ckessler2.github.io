@@ -53,7 +53,10 @@ export function assignmentValue(name, bytes) {
  *   queries: { key: { id: status } },  // running | sat | unsat | error
  * }
  */
+const SOLVER_NAMES = { "alpha-beta-CROWN": "α,β-CROWN" };
+
 export function jobResults(job) {
+  const solver = SOLVER_NAMES[job?.solver] ?? job?.solver ?? "Marabou";
   const text = parseVehicleOutput(job?.output ?? "");
   const events = job?.events ?? [];
   const plans = job?.plans ?? {};
@@ -86,11 +89,11 @@ export function jobResults(job) {
       p.verdict = c[1] ? "proved" : "false";
       p.message = c[1]
         ? negated
-          ? "Marabou proved no counterexample exists"
-          : "Marabou found a witness"
+          ? `${solver} proved no counterexample exists`
+          : `${solver} found a witness`
         : negated
-          ? "Marabou found a counterexample"
-          : "Marabou proved no witness exists";
+          ? `${solver} found a counterexample`
+          : `${solver} proved no witness exists`;
     }
   }
   for (const p of props.values()) {

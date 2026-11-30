@@ -1047,6 +1047,15 @@ details.vw-row[open] > summary .vw-row-head::after {
 .vw-solver-panel {
   display: grid;
   gap: 6px;
+  max-width: 340px;
+}
+
+.page-card p.vw-solver-about,
+p.vw-solver-about {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
 }
 
 .vw-solver-row {

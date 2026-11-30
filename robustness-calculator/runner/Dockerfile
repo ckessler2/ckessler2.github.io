@@ -1,6 +1,10 @@
 # easyNNV app image: the newest Vehicle and Marabou, server.py, the easyNNV page and the browser
-# libraries it uses, so `docker run` gives the whole app at http://127.0.0.1:8765. Rebuilt daily by .github/workflows/runner-image.yml, which publishes it only if smoke_test.py passes.
-# Build context: the robustness-calculator folder (docker build -f runner/Dockerfile .).
+# libraries it uses, so `docker run` gives the whole app at http://127.0.0.1:8765. Rebuilt daily by
+# .github/workflows/runner-image.yml, which publishes it only if smoke_test.py passes.
+# Two variants (docker build --target):
+#   marabou  Vehicle and Marabou (the default, smaller download);
+#   abcrown  the same plus alpha-beta-CROWN on the CPU, with PyTorch (a much larger download).
+# Build context: the robustness-calculator folder (docker build --target marabou -f runner/Dockerfile .).
 # Vehicle publishes builds for Linux, macOS and Windows, but Marabou (maraboupy 2.0.0) only for x86
 # Linux and Intel macOS, on Python 3.8-3.11; so the image is linux/amd64 (Apple Silicon Macs run it
 # under emulation, slower) on Python 3.11 (Vehicle needs >= 3.10).
@@ -19,7 +23,7 @@ RUN npm pack --silent @tensorflow/tfjs@4.22.0 onnxruntime-web@1.20.1 mathjax@3.2
        x/onnxruntime-web-1.20.1.tgz/package/dist/ort-wasm-simd-threaded.wasm $n/onnxruntime-web@1.20.1/dist/ \
  && cp -r x/mathjax-3.2.2.tgz/package/es5/. $n/mathjax@3.2.2/es5/
 
-FROM python:3.11-slim
+FROM python:3.11-slim AS marabou
 
 # Pre-built packages only, so no package's install scripts run. No versions pinned: always the newest.
 # --no-deps: vehicle-lang declares black, pytest and pre-commit (and their dependencies) as
@@ -44,7 +48,32 @@ LABEL org.opencontainers.image.source="https://github.com/ckessler2/ckessler2.gi
       org.opencontainers.image.licenses="MIT"
 
 ARG REVISION=local
-ENV EASYNNV_IMAGE_REVISION=$REVISION EASYNNV_CONTAINER=1 HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV EASYNNV_IMAGE_REVISION=$REVISION EASYNNV_VARIANT=marabou EASYNNV_CONTAINER=1 HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001
 EXPOSE 8765
 ENTRYPOINT ["python", "-I", "/app/server.py"]
+
+
+# alpha-beta-CROWN (https://github.com/Verified-Intelligence/alpha-beta-CROWN, BSD-3), newest
+# commit, in its own virtual environment so its pinned PyTorch never meets Vehicle's packages.
+# PyTorch comes from its CPU-only index: the default build adds several GB of GPU libraries.
+# Built in the full python image, which has git (for its auto_LiRPA submodule and its onnx2pytorch
+# fork) and the same Python at the same path; only /opt/abcrown is copied into the app image.
+FROM python:3.11 AS abcrown-build
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
+RUN git clone --depth 1 --recurse-submodules --shallow-submodules \
+      https://github.com/Verified-Intelligence/alpha-beta-CROWN.git /opt/abcrown/src \
+ && cd /opt/abcrown/src \
+ && git rev-parse HEAD > /opt/abcrown/commit \
+ && sed -n 's/^version = "\([0-9.]*\)"/\1/p' pyproject.toml > /opt/abcrown/version \
+ && torch="$(sed -n 's/^ *"torch==\([0-9.]*\)",.*/\1/p' pyproject.toml | head -1)" \
+ && python -m venv /opt/abcrown/venv \
+ && /opt/abcrown/venv/bin/pip install --no-cache-dir --index-url "$TORCH_INDEX" "torch==$torch" torchvision \
+ && /opt/abcrown/venv/bin/pip install --no-cache-dir /opt/abcrown/src \
+ && /opt/abcrown/venv/bin/pip freeze > /opt/abcrown/packages.txt \
+ && rm -rf /opt/abcrown/src/.git /opt/abcrown/src/auto_LiRPA/.git
+
+FROM marabou AS abcrown
+COPY --from=abcrown-build /opt/abcrown /opt/abcrown
+COPY runner/vehicle-abcrown /opt/abcrown/vehicle-abcrown
+ENV EASYNNV_VARIANT=abcrown

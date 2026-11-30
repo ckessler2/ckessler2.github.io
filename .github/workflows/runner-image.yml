@@ -1,5 +1,7 @@
 # Builds the easyNNV runner image with the newest Vehicle and Marabou, smoke-tests it, and
 # publishes it to ghcr.io/ckessler2/easynnv-runner. Runs daily, so the image tracks new releases.
+# Two variants (runner/Dockerfile targets), built and published independently: marabou (tags
+# latest, REVISION, …) and abcrown, which adds alpha-beta-CROWN (the same tags + "-abcrown").
 # An image is published only if the smoke test passes and something changed (base image,
 # any installed package version, or the runner's own files), so users don't re-download daily.
 # Each published image is also tagged with its revision (date-commit), which /status reports, so a
@@ -27,10 +29,20 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # a broken alpha-beta-CROWN must not stop the Marabou image
+      matrix:
+        variant: [marabou, abcrown]
+    env:
+      VARIANT: ${{ matrix.variant }}
+      SUFFIX: ${{ matrix.variant == 'abcrown' && '-abcrown' || '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
           persist-credentials: false  # nothing later needs git credentials
+
+      - name: Adapter unit tests
+        run: python3 robustness-calculator/runner/test_adapter.py
 
       - name: Build with the newest packages
         working-directory: robustness-calculator
@@ -38,7 +50,7 @@ jobs:
           revision="$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
           echo "REVISION=$revision" >> "$GITHUB_ENV"
           docker pull python:3.11-slim  # also recorded in the fingerprint below
-          docker build --pull --no-cache --platform linux/amd64 \
+          docker build --pull --no-cache --platform linux/amd64 --target "$VARIANT" \
             --build-arg REVISION="$revision" -f runner/Dockerfile -t candidate .
 
       - name: Check the newest releases were installed
@@ -51,14 +63,26 @@ jobs:
             # otherwise be skipped silently in favour of an older one.
             [ "$installed" = "$newest" ] || { echo "::error::$package $newest has no build for this image; $installed was installed"; exit 1; }
           done
+          if [ "$VARIANT" = abcrown ]; then
+            newest="$(git ls-remote https://github.com/Verified-Intelligence/alpha-beta-CROWN.git HEAD | cut -f1)"
+            installed="$(docker run --rm --entrypoint cat candidate /opt/abcrown/commit)"
+            echo "alpha-beta-CROWN: installed $installed, newest $newest"
+            [ "$installed" = "$newest" ] || { echo "::error::alpha-beta-CROWN is not at its newest commit"; exit 1; }
+            docker image ls candidate --format 'Image size: {{.Size}}' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Smoke test
         env:
           EASYNNV_SMOKE_OUTPUT: ${{ runner.temp }}/vehicle-output.txt
-        run: python3 robustness-calculator/runner/smoke_test.py candidate
+          EASYNNV_SMOKE_OUTPUT_ABCROWN: ${{ runner.temp }}/vehicle-output-abcrown.txt
+        run: python3 robustness-calculator/runner/smoke_test.py candidate "$VARIANT"
 
       - name: The page reads Vehicle's output
-        run: node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt"
+        run: |
+          node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" Marabou
+          if [ "$VARIANT" = abcrown ]; then
+            node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output-abcrown.txt" alpha-beta-CROWN
+          fi
 
       - name: Fingerprint the contents
         id: fingerprint
@@ -67,11 +91,12 @@ jobs:
           {
             docker image inspect python:3.11-slim --format '{{index .RepoDigests 0}}'
             docker run --rm --entrypoint pip candidate freeze
-            cat runner/Dockerfile runner/server.py
+            docker run --rm --entrypoint sh candidate -c 'cat /opt/abcrown/commit /opt/abcrown/packages.txt 2>/dev/null || true'
+            cat runner/Dockerfile runner/server.py runner/vehicle-abcrown
             find index.html style.css css src runner/example -type f | sort | xargs sha256sum
           } > "$RUNNER_TEMP/contents.txt"
           { echo '### Image contents'; echo '```'; head -40 "$RUNNER_TEMP/contents.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          echo "tag=c-$(sha256sum "$RUNNER_TEMP/contents.txt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "tag=c-$(sha256sum "$RUNNER_TEMP/contents.txt" | cut -c1-16)$SUFFIX" >> "$GITHUB_OUTPUT"
 
       # Only main publishes: pull requests and manual runs on other branches just build and test.
       - name: Publish if anything changed
@@ -86,11 +111,11 @@ jobs:
             echo "Nothing changed since the published image ($TAG); not publishing."
             exit 0
           fi
-          for tag in "$TAG" "$REVISION" "$(date -u +%Y-%m-%d)" latest; do
+          for tag in "$TAG" "$REVISION$SUFFIX" "$(date -u +%Y-%m-%d)$SUFFIX" "latest$SUFFIX"; do
             docker tag candidate "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
           done
-          echo "Published $IMAGE:$REVISION ($TAG)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published $IMAGE:$REVISION$SUFFIX ($TAG)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report a failed scheduled build
         if: failure() && github.event_name == 'schedule'
@@ -98,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Runner image build failed"
+          title="Runner image build failed ($VARIANT)"
           if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
               --body "The daily build of the easyNNV runner image failed: $RUN_URL. Users keep the last published image until it is fixed."
