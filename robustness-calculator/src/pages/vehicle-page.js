@@ -241,9 +241,9 @@ function buildToolbar() {
   }
   const source = el("p", "vw-menu-note");
   source.append(
-    "Fetched from the ",
+    "From the ",
     externalLink("Vehicle tutorial ↗", `${TUTORIAL_REPO}/tree/${TUTORIAL_COMMIT}`),
-    " on GitHub when you choose one.",
+    " on GitHub.",
   );
   const openMenu = popover(openButton, [
     menuItem("Open .vcl file…", () => vclInput.click()),
@@ -299,7 +299,7 @@ function buildToolbar() {
 
   function renderPropsPanel(found) {
     if (!found.properties.length) {
-      propsPanel.replaceChildren(el("p", "", "The specification declares no @property yet."));
+      propsPanel.replaceChildren(el("p", "", "No @property declared."));
       return;
     }
     const boxes = found.properties.map((name) => {
@@ -389,7 +389,7 @@ function buildToolbar() {
         parts.push(row);
       }
     }
-    if (!parts.length) parts.push(el("p", "", "The specification declares no networks, datasets or parameters."));
+    if (!parts.length) parts.push(el("p", "", "No networks, datasets or parameters declared."));
     inputsPanel.replaceChildren(...parts);
   }
 
@@ -429,14 +429,14 @@ function buildToolbar() {
       parts.push(
         el("p", "", `Vehicle ${versionOf(v.vehicle)} · Marabou ${v.maraboupy ?? "?"}`),
         el("p", "vw-muted", `Image ${v.image ?? "unknown"}`),
-        el("p", "", "easyNNV stops when you close this tab, or now:"),
+        el("p", "", "Stops when you close this tab."),
         button("Stop easyNNV", {
           onClick: stopApp,
           title: isRunning() ? "Cancels the running job and stops the container" : "Stops the container (unless another easyNNV tab uses it)",
         }),
       );
     } else {
-      parts.push(el("p", "", "easyNNV runs on your machine, in Docker."));
+      parts.push(el("p", "", "Runs in Docker on your machine."));
     }
     const more = el("a", "inline-link", "How it works →");
     more.href = METHOD;
@@ -514,25 +514,21 @@ function renderAppState() {
     return line;
   };
   if (c === "connecting") {
-    box.append(statusPill("busy", "Connecting to easyNNV…"));
+    box.append(statusPill("busy", "Connecting…"));
   } else if (c === "no-token") {
     box.append(
       el("h3", "vw-pane-title", "Open the link from the terminal"),
-      hint("easyNNV prints a link with a one-time key when it starts. Open that link (this address alone has no key); the key stays with the tab."),
+      hint("It holds a one-time key; this address alone has none."),
     );
   } else if (c === "wrong-token") {
     box.append(
-      el("h3", "vw-pane-title", "This key is from an earlier start"),
-      hint("Open the link easyNNV printed most recently in its terminal."),
+      el("h3", "vw-pane-title", "Key from an earlier start"),
+      hint("Open the latest link from the terminal."),
     );
   } else {
     box.append(
-      el("h3", "vw-pane-title", c === "stopped" ? "easyNNV has stopped" : "easyNNV is no longer running"),
-      hint(
-        c === "stopped"
-          ? "The container stops within 10 seconds. To verify again, start it in a terminal and open the new link it prints:"
-          : "Its terminal was closed, or Docker stopped. To verify again, start it in a terminal and open the new link it prints:",
-      ),
+      el("h3", "vw-pane-title", "easyNNV has stopped"),
+      hint("To continue, run this again and open the new link:"),
       restart(),
     );
   }
@@ -722,7 +718,7 @@ function renderPictures(row, value, matrix) {
       try {
         const outcome = await confirmCounterexample(networks[0].bytes, original, matrix, label);
         if (outcome.sign == null) {
-          result.textContent = `Not confirmed: the network still answers ${outcome.predicted} (label ${label}) with the perturbation added or subtracted. Rounding in the printed values can cause this near a boundary.`;
+          result.textContent = `Not confirmed: the network still answers ${outcome.predicted} (label ${label}); printed values may be rounded near a boundary.`;
           return;
         }
         const perturbed = original.map((r, i) => r.map((x, j) => x + outcome.sign * matrix[i][j]));
@@ -812,7 +808,7 @@ function renderFullOutput(job, fallback) {
   });
   download.classList.add("vw-small");
   const record = button("Run record", {
-    title: "Versions, image, input hashes, verdicts and the command that repeats this run (JSON)",
+    title: "JSON: versions, input hashes, verdicts, and a command to repeat the run",
     onClick: async () => downloadTextFile(JSON.stringify(await runRecord(), null, 2), "easynnv-run.json", "application/json"),
   });
   record.classList.add("vw-small");

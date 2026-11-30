@@ -8,10 +8,30 @@
 export const IMAGE = "ghcr.io/ckessler2/easynnv-runner";
 /** True when this page was served by the app (the server marks index.html), false on the public site. */
 export const IN_APP = document.documentElement.dataset.app === "1";
-export const START_COMMAND =
-  `docker run --rm --init --pull=always --platform=linux/amd64 -p 127.0.0.1:8765:8765 ` +
-  `--read-only --tmpfs /tmp:size=2g --cap-drop=ALL --security-opt=no-new-privileges ` +
-  `--memory=4g --cpus=2 --pids-limit=256 ${IMAGE}`;
+export const COMMAND_DEFAULTS = { memory: 4, cpus: 2, port: 8765, version: "latest", pull: true, sudo: false };
+
+/** The start command for the given settings (see COMMAND_DEFAULTS); the landing page builds it. */
+export function buildCommand(settings = {}) {
+  const o = { ...COMMAND_DEFAULTS, ...settings };
+  const port = Number.isInteger(o.port) && o.port >= 1024 && o.port <= 65535 ? o.port : 8765;
+  const version = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(o.version ?? "") ? o.version : "latest";
+  return [
+    o.sudo ? "sudo docker run" : "docker run",
+    "--rm --init",
+    o.pull ? "--pull=always" : "",
+    "--platform=linux/amd64",
+    `-p 127.0.0.1:${port}:8765`,
+    port !== 8765 ? `-e EASYNNV_HOST_PORT=${port}` : "",
+    `--read-only --tmpfs /tmp:size=${Math.max(2, Math.floor(o.memory / 2))}g`,
+    "--cap-drop=ALL --security-opt=no-new-privileges",
+    `--memory=${o.memory}g --cpus=${o.cpus} --pids-limit=256`,
+    version === "latest" ? IMAGE : `${IMAGE}:${version}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export const START_COMMAND = buildCommand();
 const HEARTBEAT_MS = 5_000; // notices a stopped app quickly; the app stops after 120 s without a tab
 const CONNECT_RETRY_MS = 2_000;
 const CONNECT_ATTEMPTS = 5;

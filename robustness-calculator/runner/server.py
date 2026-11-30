@@ -551,12 +551,10 @@ def main():
     link = f"http://127.0.0.1:{HOST_PORT}/#/verify?token={key}"
     del key
     threading.Thread(target=watchdog, daemon=True).start()
-    print(f"easyNNV is ready (Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}).", flush=True)
-    print(f"\n  Open this link in your browser:\n\n    {link}\n", flush=True)
-    print("The link holds a one-time key for this session; don't share it.", flush=True)
+    print(f"easyNNV is ready (Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}). Open:\n\n"
+          f"    {link}\n\nThe link holds a one-time key. easyNNV stops when you close its tab, or press Ctrl+C.",
+          flush=True)
     del link
-    print(f"easyNNV stops when you close its tab (or after {int(START_TIMEOUT // 60)} minutes if it is never "
-          "opened), or press Ctrl+C.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

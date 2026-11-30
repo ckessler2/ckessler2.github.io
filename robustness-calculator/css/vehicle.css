@@ -783,3 +783,52 @@ details.vw-row[open] > summary .vw-row-head::after {
   white-space: pre-wrap;
   word-break: break-all;
 }
+
+/* easyNNV quick start: settings that shape the start command */
+.cmd-builder {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.cmd-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  font-size: var(--font-size-small);
+}
+
+.cmd-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cmd-label {
+  color: var(--muted);
+}
+
+.cmd-field select,
+.cmd-field input[type="text"] {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+}
+
+.cmd-field input.is-invalid {
+  border-color: var(--danger, #c62828);
+}
+
+.header-back {
+  font-size: var(--font-size-small);
+  margin-left: 8px;
+}
+
+.cmd-field input[type="text"] {
+  width: auto;
+  max-width: 22ch;
+}

@@ -1,19 +1,14 @@
-// Verify on the public site: what the app is, and how to start it on Windows or Linux.
-// The app itself (editor, examples, results) runs in Docker on the user's machine and serves its
-// own copy of this site, where the Verify tab is the editor (see vehicle-page.js).
+// easyNNV on the public site: what it is, and how to start it (Windows or Linux), with settings
+// that shape the start command. The app itself runs in Docker and serves its own copy of this
+// site, where this tab is the editor (vehicle-page.js).
 
 import { el, code, link } from "../components/prose.js";
-import { copyButton } from "../components/ui.js";
-import { docsPage, pageTitle, inShort, cards, defs, bullets, subhead, callout, p } from "../components/docs-layout.js";
-import { START_COMMAND } from "../vehicle/runner-client.js";
+import { copyButton, info } from "../components/ui.js";
+import { docsPage, pageTitle, cards, defs, bullets, callout, p } from "../components/docs-layout.js";
+import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const METHOD = "#/verify-method";
-
-function commandBlock(text = START_COMMAND) {
-  const box = el("div", "vw-command landing-command");
-  box.append(el("code", "vw-command-text is-full", text), copyButton(() => text));
-  return box;
-}
+const STORE = "easynnv-command";
 
 const external = (href, text) => {
   const a = link(href, text);
@@ -22,56 +17,135 @@ const external = (href, text) => {
   return a;
 };
 
-/** Steps 3 to 5, the same on every system. */
-const commonSteps = [
-  [
-    "The first start downloads easyNNV (about 650 MB; later starts only fetch what changed). When the terminal says ",
-    el("strong", "", "Open this link in your browser"),
-    ", open the link below it (Ctrl+click, or copy it into the address bar). It holds a one-time key for this session.",
-  ],
-  "In easyNNV, open the Verify tab if it isn't showing, choose an example under Open (the tiny network takes a second), and press Verify.",
-  "To stop, close the tab: easyNNV stops within 10 seconds and Docker removes the container. Ctrl+C in the terminal stops it too.",
-];
+function loadSettings() {
+  try {
+    return { ...COMMAND_DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) ?? "{}") };
+  } catch {
+    return { ...COMMAND_DEFAULTS };
+  }
+}
+
+function saveSettings(settings) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(settings));
+  } catch {
+    /* settings last for this visit */
+  }
+}
+
+/** The start command with its settings: memory, CPUs, port, version, updates, sudo (Linux only). */
+function commandBuilder(os) {
+  const settings = loadSettings();
+  const box = el("div", "cmd-builder");
+  const form = el("div", "cmd-settings");
+  const text = el("code", "vw-command-text is-full");
+  const line = el("div", "vw-command landing-command");
+  line.append(text, copyButton(() => text.textContent));
+
+  const update = () => {
+    text.textContent = buildCommand({ ...settings, sudo: os === "Linux" && settings.sudo });
+    saveSettings(settings);
+  };
+  const field = (label, control, help) => {
+    const wrap = el("label", "cmd-field");
+    wrap.append(el("span", "cmd-label", label), control);
+    if (help) wrap.append(info(help));
+    form.append(wrap);
+  };
+  const select = (key, options, format) => {
+    const node = document.createElement("select");
+    for (const value of options) {
+      const option = el("option", "", format(value));
+      option.value = String(value);
+      option.selected = settings[key] === value;
+      node.append(option);
+    }
+    node.addEventListener("change", () => {
+      settings[key] = Number(node.value);
+      update();
+    });
+    return node;
+  };
+  const toggle = (key) => {
+    const node = document.createElement("input");
+    node.type = "checkbox";
+    node.checked = !!settings[key];
+    node.addEventListener("change", () => {
+      settings[key] = node.checked;
+      update();
+    });
+    return node;
+  };
+  const textInput = (key, width, parse, valid) => {
+    const node = document.createElement("input");
+    node.type = "text";
+    node.size = width;
+    node.value = String(settings[key]);
+    node.addEventListener("input", () => {
+      const ok = valid(node.value.trim());
+      node.classList.toggle("is-invalid", !ok);
+      if (ok) {
+        settings[key] = parse(node.value.trim());
+        update();
+      }
+    });
+    return node;
+  };
+
+  field("Memory", select("memory", [2, 4, 8, 16], (gb) => `${gb} GB`), "Larger datasets need more. Docker Desktop must allow at least this much (Settings → Resources).");
+  field("CPUs", select("cpus", [1, 2, 4, 8], (n) => String(n)));
+  field(
+    "Port",
+    textInput("port", 5, Number, (v) => /^\d+$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535),
+    "Change it if 8765 is taken. The printed link follows.",
+  );
+  field(
+    "Version",
+    textInput("version", 18, (v) => v, (v) => /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(v)),
+    "latest, or a revision such as 2026-11-30-abc1234 (named in run records) to repeat a run exactly.",
+  );
+  field("Check for updates", toggle("pull"), "Fetch the newest version at each start. Turn off to start offline.");
+  if (os === "Linux") field("sudo", toggle("sudo"), "Needed unless your user is in the docker group.");
+
+  update();
+  box.append(form, line);
+  return box;
+}
+
+function steps(os) {
+  const install =
+    os === "Windows"
+      ? [
+          "Install ",
+          external("https://docs.docker.com/desktop/setup/install/windows-install/", "Docker Desktop"),
+          " ",
+          info("Keep the WSL 2 option. Start Docker Desktop and wait for “Engine running”. On WSL errors, run wsl --update in PowerShell."),
+        ]
+      : [
+          "Install ",
+          external("https://docs.docker.com/engine/install/", "Docker Engine"),
+          " ",
+          info("Check it works with: docker run hello-world. If that needs sudo, turn on sudo below."),
+        ];
+  return bullets(
+    [
+      install,
+      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", commandBuilder(os)],
+      "Open the link it prints (the first start downloads 650 MB).",
+      "Pick an example under Open, then press Verify.",
+      "Close the tab to stop.",
+    ],
+    { ordered: true, className: "docs-steps" },
+  );
+}
 
 function quickStart() {
-  const windows = bullets(
-    [
-      [
-        "Install ",
-        external("https://docs.docker.com/desktop/setup/install/windows-install/", "Docker Desktop for Windows"),
-        " (keep the WSL 2 option it suggests) and start it. Wait until it shows ",
-        el("em", "", "Engine running"),
-        ".",
-      ],
-      ["Open PowerShell or Windows Terminal and run this command (one line):", commandBlock()],
-      ...commonSteps,
-    ],
-    { ordered: true, className: "docs-steps" },
-  );
-  const linux = bullets(
-    [
-      [
-        "Install ",
-        external("https://docs.docker.com/engine/install/", "Docker Engine"),
-        " for your distribution, and check it works with ",
-        code("docker run hello-world"),
-        " (add yourself to the ",
-        code("docker"),
-        " group, or put ",
-        code("sudo"),
-        " in front of the commands).",
-      ],
-      ["Run this command in a terminal (one line):", commandBlock()],
-      ...commonSteps,
-    ],
-    { ordered: true, className: "docs-steps" },
-  );
-
+  // One panel, rebuilt on switching, so both systems share the saved settings.
+  const panel = el("div", "landing-steps");
   const tabs = el("div", "segmented landing-os");
   tabs.setAttribute("role", "tablist");
-  const panels = { Windows: windows, Linux: linux };
   const initial = /win/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") ? "Windows" : "Linux";
-  const buttons = Object.keys(panels).map((name) => {
+  const buttons = ["Windows", "Linux"].map((name) => {
     const b = el("button", "", name);
     b.type = "button";
     b.setAttribute("role", "tab");
@@ -83,19 +157,18 @@ function quickStart() {
     for (const [key, b] of buttons) {
       b.classList.toggle("is-active", key === name);
       b.setAttribute("aria-selected", String(key === name));
-      panels[key].hidden = key !== name;
     }
+    panel.replaceChildren(steps(name));
   }
   show(initial);
   return [
     tabs,
-    windows,
-    linux,
+    panel,
     callout(
       [
-        "On a Mac, install ",
-        external("https://docs.docker.com/desktop/setup/install/mac-install/", "Docker Desktop for Mac"),
-        " and follow the Linux steps from step 2. Apple Silicon Macs run easyNNV under emulation (Marabou is built for x86 only): it works, but several times more slowly.",
+        "Mac: install ",
+        external("https://docs.docker.com/desktop/setup/install/mac-install/", "Docker Desktop"),
+        " and follow the Linux steps. Apple Silicon runs it emulated, so slower.",
       ],
       "note",
     ),
@@ -104,122 +177,55 @@ function quickStart() {
 
 export function renderVerifyLanding() {
   const header = [
-    pageTitle(
-      "easyNNV Verify",
-      "Prove properties of neural networks with Vehicle and Marabou, in an app that runs on your own computer.",
-    ),
-    inShort(
-      cards([
-        {
-          title: "What it is",
-          text: [
-            "Complete verification: write a ",
-            external("https://vehicle-lang.readthedocs.io/", "Vehicle"),
-            " specification and ",
-            external("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"),
-            " proves each property or finds a counterexample.",
-          ],
-        },
-        { title: "What you need", text: "Docker and one command. No Python, Vehicle or Marabou to install." },
-        { title: "Where it runs", text: "In one Docker container on your computer, with its own copy of this site. Your models never leave it." },
-        { title: "How long it lives", text: "Until you close its tab. Nothing keeps running afterwards." },
-      ]),
-      p(
-        "Estimate (the other tab) needs no install and runs right here, but it is incomplete: some points stay unknown. Verify decides them.",
-      ),
-    ),
+    pageTitle("easyNNV", [
+      "A web frontend for ",
+      external("https://vehicle-lang.readthedocs.io/", "Vehicle"),
+      ", running in Docker on your computer.",
+    ]),
+    cards([
+      { title: "What", text: ["Write Vehicle specifications; ", external("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"), " proves or refutes each property."] },
+      { title: "Needs", text: "Docker only." },
+      { title: "Where", text: "Your computer. Nothing is uploaded." },
+      { title: "Until", text: "You close its tab." },
+    ]),
   ];
 
   const sections = [
-    {
-      id: "quick-start",
-      title: "Quick start",
-      summary: "Install Docker, run one command, open the link it prints.",
-      body: quickStart(),
-    },
+    { id: "quick-start", title: "Quick start", body: quickStart() },
     {
       id: "features",
-      title: "What you can do",
-      summary: "An editor for Vehicle specifications beside their results.",
+      title: "Features",
       body: [
         defs([
-          ["Write or open", "Write a .vcl specification, open one from your computer, or pick one of 15 examples: a tiny network and 14 from the Vehicle tutorial (ACAS Xu, Iris, MNIST and Fashion-MNIST robustness, networks before and after property-driven training, a wind controller)."],
-          ["Give it inputs", "Each network, dataset and parameter the specification declares gets an input; choose which properties to check and a time limit."],
-          ["Read the results", "One row per property (proved, counterexample, time limit), with Vehicle's full output a click away."],
-          ["See counterexamples", "Image counterexamples are drawn beside the original image, and easyNNV runs the network on them to confirm that its answer changes."],
-          ["Repeat a run", "A run record (JSON) holds the inputs' fingerprints, every version, the verdicts and a command that repeats the run with exactly the same tools."],
-        ]),
-      ],
-    },
-    {
-      id: "options",
-      title: "Options",
-      summary: "Change the command to give easyNNV more memory, another port, or to start without internet.",
-      body: [
-        defs([
-          [
-            "More memory",
-            [
-              "Change ",
-              code("--memory=4g"),
-              " to, say, ",
-              code("--memory=8g"),
-              " for larger datasets. On Windows and Mac, Docker Desktop must have that much (Settings → Resources).",
-            ],
-          ],
-          [
-            "Another port",
-            [
-              "If port 8765 is taken, use ",
-              code("-p 127.0.0.1:9000:8765 -e EASYNNV_HOST_PORT=9000"),
-              " instead of ",
-              code("-p 127.0.0.1:8765:8765"),
-              "; the printed link follows. Keep the ",
-              code("127.0.0.1:"),
-              " part, so only your own computer can connect.",
-            ],
-          ],
-          [
-            "Without internet",
-            [
-              "Once downloaded, easyNNV needs no internet, except to fetch the tutorial examples. Leave out ",
-              code("--pull=always"),
-              " to start without checking for a newer version.",
-            ],
-          ],
-          ["Versions", "Every start fetches the newest easyNNV, Vehicle and Marabou (rebuilt daily). Run records name the exact version, so a result can be repeated later."],
+          ["Editor", "Write or open a .vcl file, or pick one of 15 examples (14 from the Vehicle tutorial)."],
+          ["Inputs", "Networks, datasets and parameters the specification declares; choose properties and a time limit."],
+          ["Results", "One row per property, with Vehicle's full output."],
+          ["Counterexamples", "Images are drawn and re-checked with the network."],
+          ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
         ]),
       ],
     },
     {
       id: "trouble",
-      title: "If something goes wrong",
-      summary: "The usual first-start problems, and what to do.",
+      title: "Troubleshooting",
       body: [
         defs([
-          [
-            [code("docker"), " is not found, or cannot connect to the Docker daemon"],
-            "Docker isn't installed or isn't running: start Docker Desktop (Windows, Mac), or the Docker service (Linux: sudo systemctl start docker).",
-          ],
-          ["Port is already allocated", "easyNNV (or something else) is already using port 8765: close the other easyNNV tab, or use another port (see Options)."],
-          ["The page says to open the link from the terminal", "Open the full link easyNNV printed, not just 127.0.0.1:8765: the key is in the link. Each start prints a new one."],
-          ["WSL errors on Windows", ["Update WSL with ", code("wsl --update"), " in PowerShell, then restart Docker Desktop."]],
-          ["Slow on a Mac", "Apple Silicon runs easyNNV under emulation; small examples still take seconds, large ones minutes."],
+          ["docker not found / no daemon", "Start Docker Desktop, or the Docker service (sudo systemctl start docker)."],
+          ["Port already allocated", "Close the other easyNNV tab, or change the port above."],
+          ["“Open the link from the terminal”", "Use the full link it printed; it holds a one-time key."],
         ]),
       ],
     },
     {
       id: "privacy",
       title: "Privacy and security",
-      summary: "Everything stays on your computer, and only the tab you opened can use easyNNV.",
       body: [
         bullets([
-          "easyNNV listens only on your own computer (127.0.0.1), not your network.",
-          "Only the tab you opened from the printed link can run verifications: it holds the one-time key, and easyNNV refuses requests from any other website.",
-          "Models, datasets and specifications stay in the container and are deleted after each run; the container is deleted when it stops.",
-          "The container runs as an unprivileged user with a read-only filesystem, no Linux privileges and capped resources.",
+          "Listens only on your computer (127.0.0.1).",
+          "Only the tab opened from the printed link can use it; other websites are refused.",
+          "Files are deleted after each run, and the container when it stops.",
         ]),
-        p("The Method tab explains the design and every security measure: ", link(METHOD, "How Verify works"), "."),
+        p("Details: ", link(METHOD, "Method"), "."),
       ],
     },
   ];

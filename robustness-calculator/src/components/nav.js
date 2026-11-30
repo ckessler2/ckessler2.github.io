@@ -18,11 +18,11 @@ function link(href, text, className, current) {
   return a;
 }
 
-/** Estimate | Verify: each opens its tool's first tab. */
+/** easyNNV | Estimate: each opens its tool's first tab. */
 // What each tool is, shown on hover (the Method tabs say more).
 const TOOL_SUMMARIES = {
-  Estimate: "Estimate: bounds on robust accuracy for an ONNX model, in the browser (incomplete, no install)",
-  Verify: "Verify: prove Vehicle specifications with Marabou (complete; runs in Docker on your machine)",
+  easyNNV: "easyNNV: a web frontend for Vehicle, run in Docker",
+  Estimate: "Estimate: robustness bounds for ONNX models, in the browser",
 };
 
 export function renderToolSwitch(routes, activeRoute) {

@@ -42,14 +42,14 @@ export const EXAMPLE_GROUPS = [
       {
         id: "acas-p3",
         title: "ACAS Xu, property 3",
-        detail: "Network 1_7 · counterexample (the property is not meant for this network) · seconds",
+        detail: "Network 1_7 · counterexample · seconds",
         spec: "chapter-2/chapter-code/acasXu.vcl",
         networks: { acasXu: `${R}acasXu/acasXu_1_7.onnx` },
       },
       {
         id: "iris",
         title: "Iris flower classifier (exercise 4)",
-        detail: "Sample answers · 1 of 6 properties holds · seconds",
+        detail: "1 of 6 hold · seconds",
         spec: `${R}iris/iris-possible-answers.vcl`,
         networks: { iris: `${R}iris/iris_model.onnx` },
         // property0 only checks that the files load, and Vehicle 0.29 cannot compile it.
@@ -73,7 +73,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "mnist-scr",
         title: "Strong classification robustness (exercise 4)",
-        detail: "Same network and images · both robust · about 5 s",
+        detail: "Both robust · about 5 s",
         spec: "chapter-3/solutions/mnist-robustness-scr.vcl",
         networks: { classifier: `${R}mnist/mnist-classifier.onnx` },
         datasets: { trainingImages: `${R}mnist/t2-images.idx`, trainingLabels: `${R}mnist/t2-labels.idx` },
@@ -94,7 +94,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "hyperrec",
         title: "Robustness over a box of inputs (exercise 5 sample)",
-        detail: "The box around 5 inputs · counterexample · seconds",
+        detail: "Counterexample · seconds",
         spec: "chapter-3/solutions/hyperrec/spec.vcl",
         networks: { classifier: "chapter-3/solutions/hyperrec/adv.onnx" },
         datasets: { inputs: "chapter-3/solutions/hyperrec/5inputs.idx" },
@@ -108,7 +108,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "acas-shipped",
         title: "ACAS Xu network 1_8, as shipped",
-        detail: "Properties 1, 3, 4, 9 · 1 of 4 holds · seconds (all 10 take hours)",
+        detail: "Properties 1, 3, 4, 9 · 1 of 4 hold · seconds",
         spec: `${ACAS2}acasXu-upstream.vcl`,
         networks: { acasXu: `${ACAS2}acasXu_1_8.onnx` },
         properties: ["property1", "property3", "property4", "property9"],
@@ -116,7 +116,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "acas-trained",
         title: "ACAS Xu network 1_8, after training",
-        detail: "Same properties · all 4 hold · about 20 s",
+        detail: "All 4 hold · about 20 s",
         spec: `${ACAS2}acasXu-upstream.vcl`,
         networks: { acasXu: `${ACAS2}models/acasXu_1_8_cyc3reset_e30.onnx` },
         properties: ["property1", "property3", "property4", "property9"],
@@ -136,7 +136,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "fmnist-pdt",
         title: "Fashion-MNIST, after property-driven training",
-        detail: "Same images · 8 of 10 robust · about 3 min",
+        detail: "8 of 10 robust · about 3 min",
         spec: `${PDT}fashionRobustness-solution.vcl`,
         networks: { classifier: `${PDT}capucci-models-v028/capucci_v028_e10.onnx` },
         datasets: {
@@ -161,21 +161,21 @@ export const EXAMPLE_GROUPS = [
       {
         id: "wind-records",
         title: "Wind controller with records (exercise 3)",
-        detail: "Same property, named fields instead of indices · proved · seconds",
+        detail: "Proved · seconds",
         spec: `${WIND}solutions/windController-records-solution.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },
       },
       {
         id: "wind-centred",
         title: "Centred stability (exercise 4)",
-        detail: "Adds sensorNearCenter · both proved · seconds",
+        detail: "Both proved · seconds",
         spec: `${WIND}solutions/windController-centred-stability-solution.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },
       },
       {
         id: "wind-parameters",
         title: "Stability with parameters (challenge)",
-        detail: "Proved · set maxSpeed to 0.1 for a counterexample · seconds",
+        detail: "Proved · seconds",
         spec: `${WIND}solutions/windController-parameterised-stability-solution.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },
         parameters: { maxDistance: "0.2", maxSensorChange: "0.2", maxSpeed: "0.5" },

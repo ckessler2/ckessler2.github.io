@@ -7,15 +7,24 @@ import { renderVehiclePage } from "../pages/vehicle-page.js";
 import { renderVehicleMethodPage } from "../pages/vehicle-method-page.js";
 import { renderMath } from "./math.js";
 
+// The app (served by the Docker container) is easyNNV alone: the editor, and its Method page reached
+// from a link; no tabs. The public site has two tools, easyNNV (a landing page) and Estimate.
+const IN_APP = document.documentElement.dataset.app === "1";
+export const APP_NAME = "easyNNV";
+
 // Tabs, in nav order, grouped by tool. The group is shown as a label in the nav.
-const routes = {
-  estimate: { group: "Estimate", label: "Run", render: renderCheckPage },
-  "estimate-method": { group: "Estimate", label: "Method", render: renderMethodPage },
-  "estimate-results": { group: "Estimate", label: "Results", render: renderResultsPage },
-  // On the public site, Verify's first tab is the landing page with the quick start.
-  verify: { group: "Verify", label: document.documentElement.dataset.app === "1" ? "Run" : "Get started", render: renderVehiclePage },
-  "verify-method": { group: "Verify", label: "Method", render: renderVehicleMethodPage },
-};
+const routes = IN_APP
+  ? {
+      verify: { group: APP_NAME, label: "Editor", render: renderVehiclePage },
+      "verify-method": { group: APP_NAME, label: "Method", render: renderVehicleMethodPage },
+    }
+  : {
+      verify: { group: APP_NAME, label: "Get started", render: renderVehiclePage },
+      "verify-method": { group: APP_NAME, label: "Method", render: renderVehicleMethodPage },
+      estimate: { group: "Estimate", label: "Run", render: renderCheckPage },
+      "estimate-method": { group: "Estimate", label: "Method", render: renderMethodPage },
+      "estimate-results": { group: "Estimate", label: "Results", render: renderResultsPage },
+    };
 
 // Earlier tab names, so old links keep working.
 const aliases = {
@@ -29,8 +38,7 @@ const aliases = {
   "vehicle-method": "verify-method",
 };
 
-// In the app (served by the Docker container) Verify is the main tool; on the public site, Estimate.
-const DEFAULT_ROUTE = document.documentElement.dataset.app === "1" ? "verify" : "estimate";
+const DEFAULT_ROUTE = "verify";
 
 function resolveRoute() {
   const key = window.location.hash.replace(/^#\/?/, "").split("?")[0] || DEFAULT_ROUTE;
@@ -72,7 +80,7 @@ function footer() {
     return a;
   };
   node.append(
-    "easyNNV: neural network verification from your browser · by Colin Kessler (",
+    "By Colin Kessler (",
     link("Homepage", "https://ckessler2.github.io/"),
     ") · ",
     link("Source", `${REPO}/tree/main/robustness-calculator`),
@@ -101,15 +109,26 @@ export function createRouter(root, state, worker) {
       /* storage unavailable: the settings last for this visit */
     }
     root.replaceChildren();
-    document.title = `${routes[activeRoute].label} · ${routes[activeRoute].group} · easyNNV`;
+    document.title = IN_APP ? APP_NAME : `${routes[activeRoute].label} · ${routes[activeRoute].group}`;
 
     const shell = el("div", "site-shell");
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
-    const title = el("a", "site-title", "easyNNV");
-    title.href = `#/${DEFAULT_ROUTE}`;
-    bar.append(title, renderToolSwitch(routes, activeRoute), el("span", "header-spacer"), displayToggles(appState, state, render));
-    header.append(bar, renderSubtabs(routes, activeRoute));
+    if (IN_APP) {
+      const title = el("a", "site-title", APP_NAME);
+      title.href = "#/verify";
+      bar.append(title);
+      if (activeRoute !== "verify") {
+        const back = el("a", "inline-link header-back", "← Back to the editor");
+        back.href = "#/verify";
+        bar.append(back);
+      }
+      bar.append(el("span", "header-spacer"), displayToggles(appState, state, render));
+      header.append(bar);
+    } else {
+      bar.append(renderToolSwitch(routes, activeRoute), el("span", "header-spacer"), displayToggles(appState, state, render));
+      header.append(bar, renderSubtabs(routes, activeRoute));
+    }
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";
