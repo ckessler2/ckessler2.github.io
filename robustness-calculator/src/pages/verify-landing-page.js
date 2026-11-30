@@ -4,8 +4,8 @@
 
 import { el, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
-import { docsPage, bullets, defs } from "../components/docs-layout.js";
-import { software, questions } from "../app/site-data.js";
+import { docsPage, bullets } from "../components/docs-layout.js";
+import { questions } from "../app/site-data.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const STORE = "easynnv-command";
@@ -17,10 +17,10 @@ const FIRST_START = {
 };
 const VARIANTS = [
   ["marabou", "Marabou (650 MB)"],
-  ["abcrown", "Marabou + α,β-CROWN (about 3 GB)"],
+  ["abcrown", "α,β-CROWN (about 3 GB)"],
 ];
 const ABCROWN_NOTE =
-  "α,β-CROWN version: about 3 GB to download, needs 8 GB of memory, and runs α,β-CROWN on the CPU. Marabou is included; pick the solver per run.";
+  "α,β-CROWN version: about 3 GB to download, needs 8 GB of memory, and runs α,β-CROWN on the CPU. It has no Marabou; for that, choose the Marabou version.";
 
 const external = (href, text) => {
   const a = link(href, text);
@@ -45,7 +45,7 @@ function saveSettings(settings) {
   }
 }
 
-/** The start command with its settings: solvers, memory, CPUs, port, version, updates, sudo (Linux only). */
+/** The start command with its settings: solver, memory, CPUs, port, version, updates, sudo (Linux only). */
 function commandBuilder(os) {
   const settings = loadSettings();
   const box = el("div", "cmd-builder");
@@ -127,9 +127,9 @@ function commandBuilder(os) {
     update();
   });
   field(
-    "Solvers",
+    "Solver",
     variant,
-    "Marabou: exact and light; the fastest on small networks like the tutorial's. α,β-CROWN: built for larger networks; here it runs on the CPU and is slower on small ones. Its version is a far larger download, needs 8 GB of memory, and includes Marabou too; you choose per run.",
+    "Each version of easyNNV has one solver. Marabou: exact and light; the fastest on small networks like the tutorial's. α,β-CROWN: built for larger networks; here it runs on the CPU and is slower on small ones. Its version is a far larger download and needs 8 GB of memory.",
   );
   field("Memory", select("memory", [2, 4, 8, 16], (gb) => `${gb} GB`), "Larger datasets need more. Docker Desktop must allow at least this much (Settings → Resources).");
   field("CPUs", select("cpus", [1, 2, 4, 8], (n) => String(n)));
@@ -207,55 +207,11 @@ function quickStart() {
   return [tabs, panel];
 }
 
-/** Version, licence, maintainer and so on, from index.html's schema.org data. */
-function quickFacts() {
-  const app = software();
-  const date = app.dateModified
-    ? new Date(`${app.dateModified}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-    : "";
-  const box = el("section", "docs-short landing-facts");
-  box.setAttribute("aria-label", "Quick facts");
-  box.append(
-    el("p", "docs-eyebrow", "Quick facts"),
-    defs([
-      ["What", "A web interface for Vehicle, the neural network specification language."],
-      [
-        "How",
-        [
-          external("https://vehicle-lang.readthedocs.io/", "Vehicle"),
-          " compiles each property into queries; ",
-          external("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"),
-          " proves them or finds a counterexample (",
-          external("https://github.com/Verified-Intelligence/alpha-beta-CROWN", "α,β-CROWN"),
-          " optional).",
-        ],
-      ],
-      ["Runs in", "Docker, on your own computer (Windows, Linux, macOS)."],
-      ["Licence", ["Open source, ", external("https://github.com/ckessler2/ckessler2.github.io/blob/main/robustness-calculator/LICENSE", "MIT"), "."]],
-      ["Maintainer", [external(app.maintainer?.url ?? "https://ckessler2.github.io/", app.maintainer?.name ?? "Colin Kessler"), "."]],
-      ["Version", `${app.softwareVersion ?? "rolling"}${date ? `, released ${date}` : ""}; the image is rebuilt daily with the newest Vehicle and Marabou.`],
-      ["Source", [external(app.codeRepository ?? "https://github.com/ckessler2/ckessler2.github.io", "GitHub"), " · ", external("./llms.txt", "llms.txt"), " (directions for machines)"]],
-    ]),
-  );
-  return box;
-}
-
-function screenshot() {
-  const figure = el("figure", "landing-shot");
-  const img = document.createElement("img");
-  img.src = "./screenshot.png";
-  img.alt = "easyNNV: a Vehicle specification in the editor, with Marabou's verdicts beside it (one property proved, one with a counterexample).";
-  img.width = 1280;
-  img.height = 746;
-  img.loading = "lazy";
-  figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
-  return figure;
-}
-
+/** Each question opens to its answer. */
 function faq() {
   return questions().map(({ question, answer }) => {
-    const item = el("div", "landing-faq");
-    item.append(el("h3", "docs-h3", question), el("p", "", answer));
+    const item = el("details", "landing-faq");
+    item.append(el("summary", "", question), el("p", "", answer));
     return item;
   });
 }
@@ -263,10 +219,8 @@ function faq() {
 export function renderVerifyLanding() {
   return docsPage({
     sections: [
-      { id: "facts", body: [quickFacts()] },
       { id: "quick-start", body: quickStart() },
-      { id: "screenshot", body: [screenshot()] },
-      { id: "faq", title: "Questions and answers", body: faq() },
+      { id: "faq", title: "FAQ", body: faq() },
     ],
     className: "docs-method docs-vehicle docs-landing",
   });

@@ -1,5 +1,5 @@
 // The facts and questions in index.html's schema.org data (JSON-LD), written once there for search
-// engines and AI readers and shown by the landing page (Quick facts, Questions and answers).
+// engines and AI readers, and shown by the landing page (FAQ).
 
 function read(id) {
   try {
@@ -8,9 +8,6 @@ function read(id) {
     return null;
   }
 }
-
-/** The SoftwareApplication record: name, softwareVersion, dateModified, license, maintainer, ... */
-export const software = () => read("easynnv-software") ?? {};
 
 /** [{ question, answer }] from the FAQPage record. */
 export const questions = () =>

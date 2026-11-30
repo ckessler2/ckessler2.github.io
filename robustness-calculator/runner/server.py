@@ -123,7 +123,7 @@ def versions():
 
     return {
         "vehicle": run("vehicle", "--version"),
-        "maraboupy": package("maraboupy"),
+        **({"maraboupy": package("maraboupy")} if shutil.which("Marabou") else {}),
         **abcrown_version(),
         "variant": os.environ.get("EASYNNV_VARIANT", "marabou"),
         "python": platform.python_version(),
@@ -197,8 +197,11 @@ ABCROWN_OPTIONS = {
 }
 
 # Name in requests -> how Vehicle runs it: executable, query format (for Compile), allowed options.
-# Only the solvers this image has are offered.
-SOLVERS = {"Marabou": {"executable": "Marabou", "format": "MarabouQueries", "options": MARABOU_OPTIONS}}
+# Only the solvers this image has are offered: Marabou in the marabou variant, alpha-beta-CROWN in
+# the abcrown variant (see the Dockerfile).
+SOLVERS = {}
+if shutil.which("Marabou"):
+    SOLVERS["Marabou"] = {"executable": "Marabou", "format": "MarabouQueries", "options": MARABOU_OPTIONS}
 if os.access(ABCROWN, os.X_OK):
     SOLVERS["alpha-beta-CROWN"] = {"executable": ABCROWN, "format": "VNNLibQueries", "options": ABCROWN_OPTIONS}
 
@@ -228,7 +231,7 @@ def build_command(job, folder, mode="verify"):
     plans to `cache` in the job's folder."""
     if not isinstance(job, dict):
         raise JobError("the job must be a JSON object")
-    solver = job.get("solver", "Marabou")
+    solver = job.get("solver", next(iter(SOLVERS), "Marabou"))
     if solver not in SOLVERS:
         raise JobError(f"unknown solver; available: {', '.join(SOLVERS)}")
     spec = job.get("specification")
@@ -812,7 +815,9 @@ def main():
     link = f"http://127.0.0.1:{HOST_PORT}/#/verify?token={key}"
     del key
     threading.Thread(target=watchdog, daemon=True).start()
-    tools = f"Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}"
+    tools = f"Vehicle {VERSIONS['vehicle']}"
+    if "maraboupy" in VERSIONS:
+        tools += f", Marabou {VERSIONS['maraboupy']}"
     if "abcrown" in VERSIONS:
         tools += f", alpha-beta-CROWN {VERSIONS['abcrown']}"
     print(f"easyNNV is ready ({tools}). Open:\n\n"

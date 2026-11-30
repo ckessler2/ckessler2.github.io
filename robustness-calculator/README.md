@@ -215,7 +215,7 @@ they are solved, with each query's file (**Compile** shows them without
 solving, via `vehicle compile queries`). The **Solver** menu picks the
 backend and passes its options as `--solver-args`: Marabou (threads, per-query
 time limit, split and conquer, bound tightening, seed) or, in the image's
-larger `abcrown` version, [α,β-CROWN](https://github.com/Verified-Intelligence/alpha-beta-CROWN)
+larger `abcrown` version, instead of Marabou, [α,β-CROWN](https://github.com/Verified-Intelligence/alpha-beta-CROWN)
 on the CPU (per-query time limit, seed). Results: one row per property; matrix-valued counterexamples (e.g. an image
 perturbation) are drawn next to the dataset image, and **Check with the
 network** confirms them with onnxruntime. **Run record** (under Full output)
@@ -260,10 +260,10 @@ The **Method** tab explains the design and the security measures in full.
 | File | What it is |
 | --- | --- |
 | `server.py` | The app's HTTP server (standard library only): serves the page and its bundled libraries (rewriting jsDelivr URLs to `/vendor/`), makes the one-time key and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
-| `Dockerfile` | Two targets. `marabou`: `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. `abcrown`: the same plus α,β-CROWN's newest commit in its own virtual environment under `/opt/abcrown`, with CPU-only PyTorch (`TORCH_INDEX`). Build context is `robustness-calculator/` |
+| `Dockerfile` | Two targets. `marabou`: `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. `abcrown`: the same without Marabou, plus α,β-CROWN's newest commit in its own virtual environment under `/opt/abcrown`, with CPU-only PyTorch (`TORCH_INDEX`). Each image has one solver. Build context is `robustness-calculator/` |
 | `vehicle-abcrown` | The adapter Vehicle calls as a VNN-LIB solver: answers `--name`/`--version`, rewrites each query into the shapes α,β-CROWN reads (the ONNX file's own input and output shapes), runs it on the CPU, and passes back sat/unsat/timeout and the counterexample in Vehicle's shapes |
 | `test_adapter.py` | Unit tests for the adapter's rewriting |
-| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, and that the app stops itself. `smoke_test.py IMAGE abcrown` also verifies and compiles the example with α,β-CROWN |
+| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, and that the app stops itself. `smoke_test.py IMAGE abcrown` runs every check with α,β-CROWN, and checks Marabou is refused |
 | `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output (for either solver) |
 | `example/` | `spec.vcl` (one true property, one false) and its 2-input ReLU network `model.onnx` (made by `make-model.js`) |
 

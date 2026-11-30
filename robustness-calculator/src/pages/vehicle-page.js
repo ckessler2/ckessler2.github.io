@@ -49,6 +49,13 @@ const SOLVERS = {
   },
 };
 const solverInfo = (name) => SOLVERS[name] ?? SOLVERS.Marabou;
+/** The solvers this image has (one per image version); form.solver is kept to one of them. */
+const availableSolvers = () => runner.info?.solvers ?? ["Marabou"];
+function useAvailableSolver() {
+  const available = availableSolvers();
+  if (available.length && !available.includes(form.solver)) form.solver = available[0];
+  return form.solver;
+}
 /** The current backend's options that differ from its defaults (only these are sent). */
 const changedOptions = () => {
   const { defaults } = solverInfo(form.solver);
@@ -139,6 +146,7 @@ function verify(mode = "verify") {
   view.pane = mode === "compile" ? "queries" : "results";
   view.queryProperty = null;
   view.queryOpen = null;
+  useAvailableSolver();
   const changed = changedOptions();
   const pick = (all, names) => Object.fromEntries(names.map((n) => [n, all[n]]));
   const job = {
@@ -333,9 +341,11 @@ function buildToolbar() {
   const solverButton = el("button", "secondary-button vw-tool");
   const solverPanel = el("div", "vw-solver-panel");
   const solverMenu = popover(solverButton, solverPanel);
+  let panelSolvers = "";
   function renderSolverPanel() {
-    const available = runner.info?.solvers ?? ["Marabou"];
-    if (!available.includes(form.solver)) form.solver = "Marabou";
+    const available = availableSolvers();
+    useAvailableSolver();
+    panelSolvers = available.join();
     const o = form.solverOptions[form.solver];
     const row = (label, control, help) => {
       const wrap = el("label", "vw-solver-row");
@@ -410,14 +420,14 @@ function buildToolbar() {
         row("Seed", number("seed", 0, 2 ** 31), "α,β-CROWN's random seed (for its attacks)."),
       );
     }
-    const missing = Object.keys(SOLVERS).some((n) => !available.includes(n));
+    const missing = Object.keys(SOLVERS).filter((n) => !available.includes(n)).map((n) => SOLVERS[n].label);
     solverPanel.replaceChildren(
       el("p", "vw-panel-title", "Solver"),
       row(
         "Backend",
         backend,
-        missing
-          ? "This version has Marabou only. For α,β-CROWN, start easyNNV's α,β-CROWN version (Get started, Solvers): a larger download."
+        missing.length
+          ? `Each version of easyNNV has one solver. For ${missing.join(" or ")}, start that version instead (Get started, Solvers).`
           : "Vehicle compiles each property into queries, and the backend solves them.",
       ),
       el("p", "vw-solver-about", solverInfo(form.solver).about),
@@ -570,7 +580,13 @@ function buildToolbar() {
     if (c === "connected") {
       const v = runner.info?.versions ?? {};
       parts.push(
-        el("p", "", `Vehicle ${versionOf(v.vehicle)} · Marabou ${v.maraboupy ?? "?"}`),
+        el(
+          "p",
+          "",
+          [`Vehicle ${versionOf(v.vehicle)}`, v.maraboupy && `Marabou ${v.maraboupy}`, v.abcrown && `α,β-CROWN ${v.abcrown}`]
+            .filter(Boolean)
+            .join(" · "),
+        ),
         el("p", "vw-muted", `Image ${v.image ?? "unknown"}`),
         el("p", "", "Stops when you close this tab."),
         button("Stop easyNNV", {
@@ -641,6 +657,7 @@ function buildToolbar() {
 
     compile.disabled = !canVerify(found);
     compile.hidden = running;
+    if (availableSolvers().join() !== panelSolvers) renderSolverPanel(); // the image's solvers arrived
     const changed = Object.keys(changedOptions()).length;
     const solverLabel = solverInfo(form.solver).label;
     solverButton.textContent = changed ? `${solverLabel} · ${changed} option${changed > 1 ? "s" : ""}` : solverLabel;

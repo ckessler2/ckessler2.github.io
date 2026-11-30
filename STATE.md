@@ -58,7 +58,7 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
 
 - Runs daily, on push to main (the path filter covers `robustness-calculator/**` except `.md`)
   and on pull requests.
-- A matrix over the two variants (`--target marabou|abcrown`, `fail-fast: false`). Builds with
+- A matrix over the two variants (`--target marabou|abcrown`, `fail-fast: false`), one solver each. Builds with
   context `robustness-calculator/`, then:
   1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed (and, for
      abcrown, α,β-CROWN's newest commit; it reports the image size);
@@ -147,7 +147,7 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
    - a plan for Python 3.11's end of life (October 2027).
 7. **Smaller:**
    - a Codespaces route;
-   - a screenshot of the app on the landing page;
+   - a screenshot of the app (done: top of the Method page);
    - per-field `aria-label`s on the ⓘ buttons;
    - names for Fashion-MNIST class indices in the counterexample check.
 8. **Bigger, only when asked:**

@@ -1,9 +1,9 @@
 # easyNNV app image: the newest Vehicle and Marabou, server.py, the easyNNV page and the browser
 # libraries it uses, so `docker run` gives the whole app at http://127.0.0.1:8765. Rebuilt daily by
 # .github/workflows/runner-image.yml, which publishes it only if smoke_test.py passes.
-# Two variants (docker build --target):
+# Two variants (docker build --target), each with one solver; both share the `app` stage:
 #   marabou  Vehicle and Marabou (the default, smaller download);
-#   abcrown  the same plus alpha-beta-CROWN on the CPU, with PyTorch (a much larger download).
+#   abcrown  Vehicle and alpha-beta-CROWN on the CPU, with PyTorch (a much larger download).
 # Build context: the robustness-calculator folder (docker build --target marabou -f runner/Dockerfile .).
 # Vehicle publishes builds for Linux, macOS and Windows, but Marabou (maraboupy 2.0.0) only for x86
 # Linux and Intel macOS, on Python 3.8-3.11; so the image is linux/amd64 (Apple Silicon Macs run it
@@ -23,14 +23,15 @@ RUN npm pack --silent @tensorflow/tfjs@4.22.0 onnxruntime-web@1.20.1 mathjax@3.2
        x/onnxruntime-web-1.20.1.tgz/package/dist/ort-wasm-simd-threaded.wasm $n/onnxruntime-web@1.20.1/dist/ \
  && cp -r x/mathjax-3.2.2.tgz/package/es5/. $n/mathjax@3.2.2/es5/
 
-FROM python:3.11-slim AS marabou
+# What both variants share: Vehicle, the server and the page.
+FROM python:3.11-slim AS app
 
 # Pre-built packages only, so no package's install scripts run. No versions pinned: always the newest.
 # --no-deps: vehicle-lang declares black, pytest and pre-commit (and their dependencies) as
 # requirements, but needs only typing-extensions at run time; every extra package would be one
 # more release that could carry malicious code. The smoke test catches a newly needed dependency.
 RUN pip install --no-cache-dir --only-binary=:all: --upgrade --no-deps \
-      vehicle-lang maraboupy typing-extensions \
+      vehicle-lang typing-extensions \
  && mkdir -p /app \
  && pip freeze > /app/packages.txt \
  && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin runner
@@ -44,14 +45,22 @@ COPY src /app/site/src
 COPY runner/example /app/site/runner/example
 
 LABEL org.opencontainers.image.source="https://github.com/ckessler2/ckessler2.github.io" \
-      org.opencontainers.image.description="easyNNV: Vehicle and Marabou with their own web page, in one container" \
+      org.opencontainers.image.description="easyNNV: Vehicle and a verifier with their own web page, in one container" \
       org.opencontainers.image.licenses="MIT"
 
 ARG REVISION=local
-ENV EASYNNV_IMAGE_REVISION=$REVISION EASYNNV_VARIANT=marabou EASYNNV_CONTAINER=1 HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV EASYNNV_IMAGE_REVISION=$REVISION EASYNNV_CONTAINER=1 HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001
 EXPOSE 8765
 ENTRYPOINT ["python", "-I", "/app/server.py"]
+
+# The default image: Vehicle and Marabou (maraboupy, pre-built, newest; see above for --no-deps).
+FROM app AS marabou
+USER 0
+RUN pip install --no-cache-dir --only-binary=:all: --upgrade --no-deps maraboupy \
+ && pip freeze > /app/packages.txt
+USER 10001
+ENV EASYNNV_VARIANT=marabou
 
 
 # alpha-beta-CROWN (https://github.com/Verified-Intelligence/alpha-beta-CROWN, BSD-3), newest
@@ -73,7 +82,7 @@ RUN git clone --depth 1 --recurse-submodules --shallow-submodules \
  && /opt/abcrown/venv/bin/pip freeze > /opt/abcrown/packages.txt \
  && rm -rf /opt/abcrown/src/.git /opt/abcrown/src/auto_LiRPA/.git
 
-FROM marabou AS abcrown
+FROM app AS abcrown
 COPY --from=abcrown-build /opt/abcrown /opt/abcrown
 COPY runner/vehicle-abcrown /opt/abcrown/vehicle-abcrown
 ENV EASYNNV_VARIANT=abcrown

@@ -1,7 +1,8 @@
 # Builds the easyNNV runner image with the newest Vehicle and Marabou, smoke-tests it, and
 # publishes it to ghcr.io/ckessler2/easynnv-runner. Runs daily, so the image tracks new releases.
-# Two variants (runner/Dockerfile targets), built and published independently: marabou (tags
-# latest, REVISION, …) and abcrown, which adds alpha-beta-CROWN (the same tags + "-abcrown").
+# Two variants (runner/Dockerfile targets), each with one solver, built and published
+# independently: marabou (tags latest, REVISION, …) and abcrown, with alpha-beta-CROWN instead of
+# Marabou (the same tags + "-abcrown").
 # An image is published only if the smoke test passes and something changed (base image,
 # any installed package version, or the runner's own files), so users don't re-download daily.
 # Each published image is also tagged with its revision (date-commit), which /status reports, so a
@@ -36,6 +37,7 @@ jobs:
     env:
       VARIANT: ${{ matrix.variant }}
       SUFFIX: ${{ matrix.variant == 'abcrown' && '-abcrown' || '' }}
+      SOLVER: ${{ matrix.variant == 'abcrown' && 'alpha-beta-CROWN' || 'Marabou' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
@@ -55,7 +57,9 @@ jobs:
 
       - name: Check the newest releases were installed
         run: |
-          for package in vehicle-lang maraboupy; do
+          packages="vehicle-lang"
+          [ "$VARIANT" = marabou ] && packages="$packages maraboupy"
+          for package in $packages; do
             newest="$(curl -fsS "https://pypi.org/pypi/$package/json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"])')"
             installed="$(docker run --rm --entrypoint pip candidate show "$package" | sed -n 's/^Version: //p')"
             echo "$package: installed $installed, newest $newest"
@@ -74,15 +78,10 @@ jobs:
       - name: Smoke test
         env:
           EASYNNV_SMOKE_OUTPUT: ${{ runner.temp }}/vehicle-output.txt
-          EASYNNV_SMOKE_OUTPUT_ABCROWN: ${{ runner.temp }}/vehicle-output-abcrown.txt
         run: python3 robustness-calculator/runner/smoke_test.py candidate "$VARIANT"
 
       - name: The page reads Vehicle's output
-        run: |
-          node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" Marabou
-          if [ "$VARIANT" = abcrown ]; then
-            node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output-abcrown.txt" alpha-beta-CROWN
-          fi
+        run: node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" "$SOLVER"
 
       - name: Fingerprint the contents
         id: fingerprint

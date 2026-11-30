@@ -10,6 +10,20 @@ const decision = (text) => callout([el("strong", "", "Decision: "), text], "deci
 const QUICK_START = "https://ckessler2.github.io/robustness-calculator/#/verify";
 const MAC_DOCKER = "https://docs.docker.com/desktop/setup/install/mac-install/";
 
+/** A screenshot of the app, on the public site only (inside the app it would show itself). */
+function screenshot() {
+  if (document.documentElement.dataset.app === "1") return [];
+  const figure = el("figure", "landing-shot");
+  const img = document.createElement("img");
+  img.src = "./screenshot.png";
+  img.alt = "easyNNV: a Vehicle specification in the editor, with Marabou's verdicts beside it (one property proved, one with a counterexample).";
+  img.width = 1280;
+  img.height = 746;
+  img.loading = "lazy";
+  figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
+  return [figure];
+}
+
 export function renderVehicleMethodPage() {
   const header = [
     pageTitle("How easyNNV works", [
@@ -19,6 +33,7 @@ export function renderVehicleMethodPage() {
       link("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"),
       " proves or refutes each property.",
     ]),
+    ...screenshot(),
   ];
 
   const sections = [
@@ -31,7 +46,7 @@ export function renderVehicleMethodPage() {
           ["Inputs", "Networks, datasets and parameters the specification declares; choose properties and a time limit."],
           ["Results", "One row per property, a progress bar, and Vehicle's full output."],
           ["Queries", "Compile to see each property's solver queries as a tree, coloured live as they are solved."],
-          ["Solvers", "Marabou, or α,β-CROWN in the larger version, each with its main options."],
+          ["Solvers", "Marabou, or α,β-CROWN in its own version of easyNNV, each with its main options."],
           ["Counterexamples", "Images are drawn and re-checked with the network."],
           ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
         ]),
@@ -110,7 +125,7 @@ export function renderVehicleMethodPage() {
       body: [
         subhead("One container"),
         p(
-          "The Docker image holds Vehicle, Marabou (and α,β-CROWN in the larger version), this page with its libraries, and a small Python server. The server serves the page and runs Vehicle for it at ",
+          "The Docker image holds Vehicle, a solver (Marabou, or α,β-CROWN in its own version), this page with its libraries, and a small Python server. The server serves the page and runs Vehicle for it at ",
           code("http://127.0.0.1:8765"),
           ", like JupyterLab. Nothing is loaded from elsewhere, so it works offline.",
         ),
@@ -134,13 +149,12 @@ export function renderVehicleMethodPage() {
           "Solvers",
           info("Vehicle drives Marabou directly, and any other solver through VNN-LIB 2.0 queries. easyNNV runs α,β-CROWN through a small adapter (runner/vehicle-abcrown)."),
         ),
-        p("easyNNV comes in two versions; pick one under Solvers in the start command. Both are free and open source."),
+        p("easyNNV comes in two versions, one per solver; pick one under Solvers in the start command. Both are free and open source, and have the same interface."),
         table(
-          ["", "Marabou version", "Marabou + α,β-CROWN version"],
+          ["", "Marabou version (default)", "α,β-CROWN version"],
           [
-            ["Download", "650 MB", "About 3 GB (adds PyTorch)"],
+            ["Download", "650 MB", "About 3 GB (with PyTorch)"],
             ["Memory", "4 GB is enough for the examples", "8 GB or more"],
-            ["Solvers", "Marabou", "Marabou and α,β-CROWN; choose per run"],
           ],
         ),
         defs([
@@ -164,7 +178,7 @@ export function renderVehicleMethodPage() {
           ["Query time limit", ["Per query (", code("--timeout"), "); the run's own limit still applies. α,β-CROWN's default is 360 s."]],
           ["Split and conquer", ["Marabou's ", code("--snc"), ": splits the input region; often faster on hard queries."]],
           ["Bound tightening", ["Marabou's ", code("--tightening-strategy"), ": deeppoly (default), sbt or none."]],
-          ["Seed", [code("--seed"), " (both solvers)."]],
+          ["Seed", [code("--seed"), " (either solver)."]],
         ]),
         subhead(
           "Versions",

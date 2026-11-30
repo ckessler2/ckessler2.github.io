@@ -920,13 +920,9 @@ p.cmd-wait {
   font-size: var(--font-size-small);
 }
 
-/* Landing page: quick facts, screenshot, questions */
-.landing-facts .docs-defs {
-  margin: 0;
-}
-
+/* The screenshot (Method page) and the landing page's FAQ */
 .landing-shot {
-  margin: 4px 0 0;
+  margin: 16px 0 0;
 }
 
 .landing-shot img {
@@ -943,13 +939,22 @@ p.cmd-wait {
   font-size: var(--font-size-small);
 }
 
-.landing-faq h3 {
-  margin: 1em 0 0.2em;
-  font-size: 0.95rem;
+.landing-faq {
+  border-bottom: 1px solid var(--border);
 }
 
-.landing-faq p {
-  margin: 0;
+.landing-faq > summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landing-faq > summary:hover {
+  color: var(--accent);
+}
+
+.landing-faq > p {
+  margin: 0 0 10px;
 }
 
 .cmd-field {

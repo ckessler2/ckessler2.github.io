@@ -172,3 +172,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   Questions and answers; schema.org SoftwareApplication and FAQPage JSON-LD in `index.html`
   (read by `src/app/site-data.js`); `llms.txt`, `robots.txt`, `sitemap.xml`; CITATION.cff version
   2026.11.30; more room in the header; no overflow at 320 px.
+- Later: **owner's decisions:** no Quick facts; the screenshot moves to the Method tab; the FAQ
+  is collapsible; the α,β-CROWN image has no Marabou (one solver per image).
+  - `runner/Dockerfile`: a shared `app` stage; `marabou` adds maraboupy, `abcrown` adds
+    α,β-CROWN. `server.py` offers Marabou only if it is installed and defaults to the image's
+    solver. The page picks the image's solver (`useAvailableSolver`) and lists the other as "not
+    in this version". The smoke test runs every check with the image's solver (48 / 51 checks);
+    CI checks each variant's own packages and parser output.
+  - Landing page: Quick facts removed; FAQ as `<details>`; the dropdown is "Solver". Method page:
+    the screenshot at the top (site only).
+  - Suggested renaming Method to "Guide" (not decided).

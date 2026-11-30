@@ -3,8 +3,8 @@
 Starts the image the way the Quick start tells users to (hardened, port on 127.0.0.1 only), reads
 the one-time key from the link it prints, then checks the example verification, the page and its
 bundled libraries, the request checks, and that the app stops itself. The second argument is the
-image's variant (runner/Dockerfile): with abcrown, the example is also verified and compiled with
-alpha-beta-CROWN; with marabou, the image must refuse it.
+image's variant (runner/Dockerfile), which decides its one solver: Marabou (marabou) or
+alpha-beta-CROWN (abcrown). Every verification runs with that solver; the other must be refused.
 The daily image build publishes an image only if this passes.
 """
 
@@ -25,6 +25,7 @@ IMAGE = sys.argv[1]
 VARIANT = sys.argv[2] if len(sys.argv) > 2 else "marabou"
 if VARIANT not in ("marabou", "abcrown"):
     raise SystemExit("the variant is marabou or abcrown")
+SOLVER, OTHER = ("alpha-beta-CROWN", "Marabou") if VARIANT == "abcrown" else ("Marabou", "alpha-beta-CROWN")
 PORT = "8765"
 URL = f"http://127.0.0.1:{PORT}"
 ORIGIN = f"http://127.0.0.1:{PORT}"  # the app's own page
@@ -125,8 +126,8 @@ try:
     job = {
         "specification": open(os.path.join(HERE, "example", "spec.vcl")).read(),
         "networks": {"f": {"data": base64.b64encode(open(os.path.join(HERE, "example", "model.onnx"), "rb").read()).decode()}},
-        "solver": "Marabou",
-        "timeout": 120,
+        "solver": SOLVER,
+        "timeout": 300,
     }
     status, body = request("/verify", job)
     events = [json.loads(line) for line in body.splitlines() if line]
@@ -151,36 +152,19 @@ try:
           and any(e["type"] == "plan" for e in compiled), body[:2000])
     check("solver options are checked", request("/verify", {**job, "solverOptions": {"dump": "/x"}})[0] == 400)
 
-    # The solvers this variant offers.
+    # This variant's one solver.
     info = json.loads(request("/status")[1])
-    expected = ["Marabou", "alpha-beta-CROWN"] if VARIANT == "abcrown" else ["Marabou"]
-    check(f"offers {', '.join(expected)}", info["solvers"] == expected, str(info["solvers"]))
+    check(f"offers {SOLVER} only", info["solvers"] == [SOLVER], str(info["solvers"]))
     check("reports its variant", info["versions"].get("variant") == VARIANT, str(info["versions"].get("variant")))
-    abc = {**job, "solver": "alpha-beta-CROWN", "solverOptions": {"queryTimeout": 60}}
-    if VARIANT == "marabou":
-        check("refuses alpha-beta-CROWN", request("/verify", abc)[0] == 400)
-    else:
+    check(f"refuses {OTHER}", request("/verify", {**job, "solver": OTHER})[0] == 400)
+    if VARIANT == "abcrown":
         check("reports alpha-beta-CROWN's version", re.fullmatch(r"[0-9.]+", info["versions"].get("abcrown", "")) is not None,
               str(info["versions"].get("abcrown")))
-        status, body = request("/verify", abc)
-        events = [json.loads(line) for line in body.splitlines() if line]
-        check("alpha-beta-CROWN: verify finishes", status == 200 and events[-1].get("outcome") == "finished", body[-3000:])
-        finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
-                    for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
-        check("alpha-beta-CROWN: true property is proved", finished.get("belowTwoAndAHalf") is True, body[-3000:])
-        check("alpha-beta-CROWN: false property is refuted", finished.get("belowOneAndAHalf") is False, body[-3000:])
-        saved = next((e for e in events if e["type"] == "assignments" and e.get("property") == "belowOneAndAHalf"), None)
-        check("alpha-beta-CROWN: the counterexample is sent", saved is not None, body[-3000:])
-        if os.environ.get("EASYNNV_SMOKE_OUTPUT_ABCROWN"):
-            with open(os.environ["EASYNNV_SMOKE_OUTPUT_ABCROWN"], "w") as handle:
-                handle.write(body)
-        status, body = request("/compile", abc)
-        compiled = [json.loads(line) for line in body.splitlines() if line]
-        queries = next((e["files"] for e in compiled if e["type"] == "queries"), {})
-        check("alpha-beta-CROWN: compile gives VNN-LIB queries",
-              status == 200 and "vnnlib-version" in queries.get("belowOneAndAHalf", {}).get("1", ""), body[:2000])
-        check("alpha-beta-CROWN: Marabou-only options are refused",
-              request("/verify", {**abc, "solverOptions": {"workers": 2}})[0] == 400)
+        check("compile gives VNN-LIB queries", "vnnlib-version" in queries.get("belowOneAndAHalf", {}).get("1", ""))
+        check("its options are accepted", request("/verify", {**job, "solverOptions": {"queryTimeout": 60, "seed": 1}})[0] == 200)
+        check("Marabou-only options are refused", request("/verify", {**job, "solverOptions": {"workers": 2}})[0] == 400)
+    else:
+        check("compile gives Marabou queries", "vnnlib-version" not in queries.get("belowOneAndAHalf", {}).get("1", "x"))
 
     # A small convolutional network in the style of older ONNX files (SAME padding, a Reshape to a
     # fixed batch size; example/make-model.js), with every solver this image has.
@@ -189,7 +173,7 @@ try:
         "networks": {"g": {"data": base64.b64encode(open(os.path.join(HERE, "example", "conv.onnx"), "rb").read()).decode()}},
         "timeout": 300,
     }
-    for solver in expected:
+    for solver in [SOLVER]:
         status, body = request("/verify", {**conv, "solver": solver})
         events = [json.loads(line) for line in body.splitlines() if line]
         finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
@@ -221,7 +205,9 @@ try:
     libraries += re.findall(r'src="(https://cdn\.jsdelivr\.net/npm/[^"]+)"', open(os.path.join(HERE, "..", "index.html")).read())
     missing = [u for u in libraries if get(u.replace("https://cdn.jsdelivr.net/npm/", "/vendor/npm/"))[0] != 200]
     check(f"bundled libraries present ({len(libraries)})", len(libraries) >= 5 and not missing, " ".join(missing))
-    check("status lists packages", "maraboupy" in " ".join(json.loads(request("/status")[1])["versions"]["packages"]))
+    listed = " ".join(json.loads(request("/status")[1])["versions"]["packages"])
+    own = "alpha-beta-CROWN: torch==" if VARIANT == "abcrown" else "maraboupy=="
+    check("status lists packages", "vehicle" in listed.lower() and own in listed, listed[:300])
 
     check("wrong origin rejected", request("/status", origin="https://evil.example")[0] == 403)
     check("missing origin rejected", request("/status", origin=None)[0] == 403)
