@@ -4,7 +4,7 @@
 
 import { el, code, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
-import { docsPage, pageTitle, defs, bullets, callout, p } from "../components/docs-layout.js";
+import { docsPage, defs, bullets, callout, p } from "../components/docs-layout.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const METHOD = "#/verify-method";
@@ -176,13 +176,7 @@ function quickStart() {
 }
 
 export function renderVerifyLanding() {
-  const header = [
-    pageTitle("easyNNV", [
-      "A web frontend for ",
-      external("https://vehicle-lang.readthedocs.io/", "Vehicle"),
-      ", running in Docker on your computer.",
-    ]),
-  ];
+  const header = [];
 
   const sections = [
     { id: "quick-start", title: "Quick start", body: quickStart() },
@@ -193,7 +187,9 @@ export function renderVerifyLanding() {
         defs([
           ["Editor", "Write or open a .vcl file, or pick one of 15 examples (14 from the Vehicle tutorial)."],
           ["Inputs", "Networks, datasets and parameters the specification declares; choose properties and a time limit."],
-          ["Results", "One row per property, with Vehicle's full output."],
+          ["Results", "One row per property, a progress bar, and Vehicle's full output."],
+          ["Queries", "Compile to see each property's solver queries as a tree, coloured live as they are solved."],
+          ["Solvers", "Marabou, with its main options (threads, time limits, split and conquer)."],
           ["Counterexamples", "Images are drawn and re-checked with the network."],
           ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
         ]),

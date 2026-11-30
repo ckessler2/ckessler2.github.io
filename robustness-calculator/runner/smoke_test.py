@@ -127,12 +127,22 @@ try:
     events = [json.loads(line) for line in body.splitlines() if line]
     output = "".join(e.get("text", "") for e in events)
     check("verify streams events and finishes", status == 200 and events[-1].get("outcome") == "finished", body)
-    check("true property is proved", "proved no counterexample" in output, output)
-    check("false property has a counterexample", "found a counterexample" in output, output)
+    finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
+                for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
+    check("true property is proved", finished.get("belowTwoAndAHalf") is True, body)
+    check("false property is refuted", finished.get("belowOneAndAHalf") is False, body)
+    check("plans and the counterexample are sent", {e["type"] for e in events} >= {"plan", "assignments", "queries"}, body)
     check("no colour codes in output", "\x1b[" not in output)
-    if os.environ.get("EASYNNV_SMOKE_OUTPUT"):  # the workflow checks the page's parser on it
+    if os.environ.get("EASYNNV_SMOKE_OUTPUT"):  # the workflow checks the page's reading of it
         with open(os.environ["EASYNNV_SMOKE_OUTPUT"], "w") as handle:
-            handle.write(output)
+            handle.write(body)
+
+    status, body = request("/compile", job)
+    compiled = [json.loads(line) for line in body.splitlines() if line]
+    queries = next((e["files"] for e in compiled if e["type"] == "queries"), {})
+    check("compile returns plans and query files", status == 200 and "1" in queries.get("belowOneAndAHalf", {})
+          and any(e["type"] == "plan" for e in compiled), body[:2000])
+    check("solver options are checked", request("/verify", {**job, "solverOptions": {"dump": "/x"}})[0] == 400)
 
     # The page served by the runner itself (the fallback for browsers that block the public site).
     def get(path, host=f"127.0.0.1:{PORT}"):

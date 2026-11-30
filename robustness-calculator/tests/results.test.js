@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { assignmentValue, jobResults } from "../src/vehicle/results.js";
+
+const idx = (type, dims, values) => {
+  const size = { 0x0e: 8 }[type];
+  const bytes = new Uint8Array(4 + 4 * dims.length + size * values.length);
+  const view = new DataView(bytes.buffer);
+  bytes[2] = type;
+  bytes[3] = dims.length;
+  dims.forEach((d, i) => view.setUint32(4 + 4 * i, d));
+  values.forEach((v, i) => view.setFloat64(4 + 4 * dims.length + 8 * i, v));
+  return bytes;
+};
+
+test("counterexamples saved by Vehicle (IDX) become readable values", () => {
+  assert.equal(assignmentValue("x", idx(0x0e, [2], [0.75, 0.75])).text, "[0.75, 0.75]");
+  const image = assignmentValue("p", idx(0x0e, [2, 30], new Array(60).fill(0.5)));
+  assert.equal(image.text, "shape [2, 30]");
+  assert.equal(JSON.parse(image.raw).length, 2);
+});
+
+test("results from Vehicle's JSON events: verdicts, progress and query statuses", () => {
+  const address = (name, indices = []) => ({ tag: "PropertyAddress", propertyName: name, propertyIndices: indices });
+  const query = (name, id, indices) => ({ tag: "QueryAddress", queryID: id, property: address(name, indices) });
+  const job = {
+    status: "running",
+    output: "",
+    plans: { "p!0": { tree: { kind: "query", negated: true, ids: [1, 2] }, queries: 2 }, "p!1": { tree: { kind: "query", negated: true, ids: [1, 2] }, queries: 2 } },
+    events: [
+      { tag: "VerificationStart" },
+      { tag: "PropertyStart", contents: address("p", [0]) },
+      { tag: "QueryStart", contents: query("p", 1, [0]) },
+      { tag: "QueryFinish", contents: [query("p", 1, [0]), true] },
+      { tag: "PropertyFinish", contents: [address("p", [0]), false] },
+      { tag: "PropertyStart", contents: address("p", [1]) },
+      { tag: "QueryStart", contents: query("p", 1, [1]) },
+    ],
+    assignments: {},
+  };
+  const r = jobResults(job);
+  assert.deepEqual(r.properties.map((p) => [p.name, p.verdict]), [["p!0", "false"], ["p!1", "running"]]);
+  assert.match(r.properties[0].message, /counterexample/);
+  assert.deepEqual(r.progress, { done: 2, total: 4 }); // a decided property counts in full
+  assert.deepEqual(r.queries, { "p!0": { 1: "sat" }, "p!1": { 1: "running" } });
+});

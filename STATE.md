@@ -43,13 +43,14 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
   - `X-EasyNNV-Tab` header on every request.
   - Headers must not be repeated; chunked bodies are refused; JSON only; every error reply
     closes the connection.
+  - Solver options only from an allowlist (`MARABOU_OPTIONS`), sent as one `--solver-args`.
 - **Static files:** any other GET is a file under `/app/site` or `/app/vendor`, by file type, with
   path traversal checked and the Host checked (tested in the smoke test).
 - **Limits:** 32 connections and a 20 s socket timeout.
 - **Cleanup:** after every job the app kills the process group plus `kill(-1)` and wipes `/tmp`.
 - **Container flags:** `--read-only --tmpfs /tmp --cap-drop=ALL no-new-privileges --memory
   --cpus=2 --pids-limit=256 -p 127.0.0.1:8765:8765`.
-- **Smoke test:** 39 checks.
+- **Smoke test:** 42 checks.
 
 ## CI (`.github/workflows/runner-image.yml`)
 
@@ -103,8 +104,8 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
 
 1. **The Vehicle team:** the owner may talk to them about positioning (the official no-install
    route for the tutorial?) or contributing the image. Wait for the owner's decision.
-2. **Use `vehicle --json` events for verdicts,** keeping the text parser only for counterexample
-   values. `/declarations` could use `vehicle --json list`.
+2. **Done:** `vehicle --json` events, plans and assignments. Still possible: `/declarations` via
+   `vehicle --json list`.
 3. **Real machines:** test Docker Desktop on Windows (PowerShell, WSL 2) and macOS, and Firefox
    and Safari as the app's browser. Only Linux Docker and Chromium were tested.
 4. **Estimate credibility:**

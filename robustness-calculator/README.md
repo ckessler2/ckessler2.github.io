@@ -208,7 +208,13 @@ command (memory, CPUs, port, image version, update check, sudo on Linux):
    within 10 seconds and Docker deletes the container.
 
 The editor highlights Vehicle syntax (`src/vehicle/highlight.js`, token classes
-from the Vehicle team's TextMate grammar, MIT). Results: one row per property; matrix-valued counterexamples (e.g. an image
+from the Vehicle team's TextMate grammar, MIT). The app runs `vehicle --json verify` and reads Vehicle's events, plans and
+saved counterexamples (`src/vehicle/results.js`): a progress bar, and a
+**Queries** view of each property's and/or tree of solver queries, coloured as
+they are solved, with each query's file (**Compile** shows them without
+solving, via `vehicle compile queries`). The **Solver** menu passes Marabou
+options (threads, per-query time limit, split and conquer, bound tightening,
+seed) as `--solver-args`. Results: one row per property; matrix-valued counterexamples (e.g. an image
 perturbation) are drawn next to the dataset image, and **Check with the
 network** confirms them with onnxruntime. **Run record** (under Full output)
 downloads a JSON file with the inputs' SHA-256 hashes, the image revision and

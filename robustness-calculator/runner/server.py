@@ -165,8 +165,39 @@ class JobError(ValueError):
     pass
 
 
-def build_command(job, folder):
-    """Validate a job and write its files. Returns the argument list for `vehicle verify`."""
+# Marabou options a job may set (name -> (flag, check)); anything else is refused.
+MARABOU_OPTIONS = {
+    "workers": ("--num-workers", lambda v: isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 64),
+    "queryTimeout": ("--timeout", lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 86400),
+    "seed": ("--seed", lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 2**31),
+    "tightening": ("--tightening-strategy", lambda v: v in ("deeppoly", "sbt", "none")),
+    "snc": ("--snc", lambda v: isinstance(v, bool)),
+}
+
+
+def solver_args(options):
+    """Validated solver options as one --solver-args string ("" if none)."""
+    if options is None:
+        return ""
+    if not isinstance(options, dict):
+        raise JobError("solverOptions must be an object")
+    parts = []
+    for name, value in options.items():
+        if name not in MARABOU_OPTIONS or not MARABOU_OPTIONS[name][1](value):
+            raise JobError(f"invalid solver option {name}")
+        flag = MARABOU_OPTIONS[name][0]
+        if isinstance(value, bool):
+            if value:
+                parts.append(flag)
+        else:
+            parts.extend([flag, str(value)])
+    return " ".join(parts)
+
+
+def build_command(job, folder, mode="verify"):
+    """Validate a job and write its files. Returns the arguments for `vehicle --json verify`
+    (mode "verify") or `vehicle compile queries` (mode "compile"); either writes the queries and
+    plans to `cache` in the job's folder."""
     if not isinstance(job, dict):
         raise JobError("the job must be a JSON object")
     solver = job.get("solver", "Marabou")
@@ -177,7 +208,15 @@ def build_command(job, folder):
         raise JobError("the specification is missing")
     with open(os.path.join(folder, "spec.vcl"), "w", encoding="utf-8") as f:
         f.write(spec)
-    args = ["vehicle", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver]]
+    if mode == "compile":
+        args = ["vehicle", "compile", "queries", "--format", "MarabouQueries", "--specification", "spec.vcl",
+                "--output", "cache"]
+    else:
+        args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver],
+                "--cache", "cache"]
+        extra = solver_args(job.get("solverOptions"))
+        if extra:
+            args.extend(["--solver-args", extra])
 
     def files(kind, flag):
         entries = job.get(kind, {})
@@ -216,7 +255,7 @@ def build_command(job, folder):
     if not isinstance(properties, list) or not all(isinstance(p, str) and NAME.fullmatch(p) for p in properties):
         raise JobError("properties must be a list of property names")
     for name in properties:
-        args.extend(["--property", name])
+        args.extend(["--declaration" if mode == "compile" else "--property", name])
     timeout = job.get("timeout", 600)
     if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1 <= timeout <= MAX_TIMEOUT:
         raise JobError(f"timeout must be a whole number of seconds from 1 to {MAX_TIMEOUT}")
@@ -397,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"closed": True})
         if not self.allowed():
             return
-        if self.path != "/verify":
+        if self.path not in ("/verify", "/compile"):
             return self.reply(404, {"error": "not found"})
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return self.reply(415, {"error": "send application/json"})
@@ -409,16 +448,21 @@ class Handler(BaseHTTPRequestHandler):
         if not job_lock.acquire(blocking=False):  # before reading: one upload at a time
             return self.reply(409, {"error": "a job is already running"})
         try:
-            self.verify(self.rfile.read(length), tab)
+            self.run_job(self.rfile.read(length), tab, self.path[1:])
         finally:
             job_lock.release()
 
-    def verify(self, body, tab):
+    def run_job(self, body, tab, mode):
+        """Run `vehicle --json verify` or `vehicle compile queries` and stream newline-delimited JSON:
+        started; output (Vehicle's warnings and errors, as text); vehicle (each JSON event of a
+        verification); plan (each property's query tree, as soon as Vehicle writes it); queries
+        (compile only: the query files); assignments (counterexamples and witnesses, as IDX in
+        base64); done."""
         global current
         folder = tempfile.mkdtemp(prefix="job-")
         try:
             job = json.loads(body)
-            args, timeout = build_command(job, folder)
+            args, timeout = build_command(job, folder, mode)
         except (ValueError, TypeError, OverflowError, RecursionError) as error:  # incl. JobError
             shutil.rmtree(folder, ignore_errors=True)
             return self.reply(400, {"error": str(error) if isinstance(error, JobError) else "invalid JSON"})
@@ -442,28 +486,35 @@ class Handler(BaseHTTPRequestHandler):
             tab_seen(tab)
 
         process = subprocess.Popen(
-            args, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            args, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             stdin=subprocess.DEVNULL, start_new_session=True,
         )
         current = (process, folder)
         lines = queue.Queue()
+        events = JsonStream()
+        errors = JsonStream()  # with --json, Vehicle reports its errors as JSON on stderr
 
-        def read_output():
-            for raw in process.stdout:
-                lines.put(ANSI.sub("", raw.decode("utf-8", "replace")))
-            lines.put(None)
+        def read(stream, kind):
+            for raw in stream:
+                lines.put((kind, raw.decode("utf-8", "replace")))
+            lines.put((kind, None))
 
-        threading.Thread(target=read_output, daemon=True).start()
+        threading.Thread(target=read, args=(process.stdout, "stdout"), daemon=True).start()
+        threading.Thread(target=read, args=(process.stderr, "stderr"), daemon=True).start()
+        cache = os.path.join(folder, "cache")
+        plans = PlanWatcher(cache)
         started = time.monotonic()
         outcome = "finished"
-        output_done = False
+        open_streams = 2
         try:
             send({"type": "started", "command": args})
             while True:
                 if time.monotonic() - started > timeout:
                     outcome = "timeout"
                     break
-                if output_done:
+                for plan in plans.new():
+                    send(plan)
+                if open_streams == 0:
                     # Output has ended; wait for the process itself, still within the time limit.
                     try:
                         process.wait(timeout=KEEPALIVE)
@@ -472,15 +523,29 @@ class Handler(BaseHTTPRequestHandler):
                         send({"type": "keepalive"})
                         continue
                 try:
-                    line = lines.get(timeout=KEEPALIVE)
+                    kind, text = lines.get(timeout=KEEPALIVE)
                 except queue.Empty:
-                    line = ""
-                if line is None:
-                    output_done = True
+                    if process.poll() is not None:
+                        break  # Vehicle has exited; anything still holding its output is killed below
+                    send({"type": "keepalive"})
                     continue
-                if not line and process.poll() is not None:
-                    break  # Vehicle has exited; anything still holding its output is killed below
-                send({"type": "output", "text": line} if line else {"type": "keepalive"})
+                if text is None:
+                    open_streams -= 1
+                elif kind == "stderr":
+                    for item in errors.feed(text):
+                        send({"type": "output", "text": error_text(item) if isinstance(item, dict) else ANSI.sub("", item)})
+                elif mode == "compile":
+                    send({"type": "output", "text": ANSI.sub("", text)})
+                else:
+                    for item in events.feed(text):
+                        send({"type": "vehicle", "event": item} if isinstance(item, dict)
+                             else {"type": "output", "text": ANSI.sub("", item)})
+            if outcome == "finished":
+                for plan in plans.new(final=True):
+                    send(plan)
+                send({"type": "queries", "files": query_files(cache)})
+                for event in assignments(cache):
+                    send(event)
             clean_up(process, folder)
             send({"type": "done", "outcome": outcome,
                   "exitCode": process.returncode if outcome == "finished" else None,
@@ -491,6 +556,157 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             clean_up(process, folder)
             current = None
+
+
+# --- reading Vehicle's results -----------------------------------------------------------------
+
+MAX_QUERY_TEXT = 64 * 1024  # characters of each query file sent to the page
+MAX_QUERIES_TOTAL = 16 * 1024 * 1024  # characters of query files in all
+MAX_ASSIGNMENT = 4 * 1024 * 1024  # bytes of each counterexample file
+
+
+class JsonStream:
+    """Splits Vehicle's --json output (pretty-printed objects, one after another) into objects;
+    anything that is not JSON is passed on as text."""
+
+    def __init__(self):
+        self.buffer = ""
+        self.decoder = json.JSONDecoder()
+
+    def feed(self, text):
+        self.buffer += text
+        items = []
+        while True:
+            stripped = self.buffer.lstrip()
+            if not stripped:
+                self.buffer = ""
+                return items
+            if stripped[0] != "{":
+                line, _, rest = stripped.partition("\n")
+                if not _ and not rest:
+                    self.buffer = stripped  # wait for the rest of the line
+                    return items
+                items.append(line + "\n")
+                self.buffer = rest
+                continue
+            try:
+                obj, end = self.decoder.raw_decode(stripped)
+            except ValueError:
+                self.buffer = stripped  # an object still arriving
+                return items
+            items.append(obj)
+            self.buffer = stripped[end:]
+
+
+def error_text(error):
+    """Vehicle's JSON error, as the text it prints without --json."""
+    lines = [f"Error: {error.get('problem') or error.get('tag') or 'unknown error'}"]
+    if error.get("fix"):
+        lines.append(f"Fix: {error['fix']}")
+    return "\n".join(lines) + "\n"
+
+
+def plan_tree(item, counter):
+    """A property's verification plan, reduced to its structure: and / or / query nodes, with
+    the query files' numbers (1, 2, … in the order Vehicle numbers them)."""
+    tag = item.get("tag")
+    contents = item.get("contents", {})
+    if tag == "Disjunct":
+        return {"kind": "or", "children": [plan_tree(x, counter) for x in contents.get("unDisjunctAll", [])]}
+    if tag == "Conjunct":
+        return {"kind": "and", "children": [plan_tree(x, counter) for x in contents.get("unConjunctAll", [])]}
+    if tag == "Query":
+        count = len(contents.get("queries", {}).get("unDisjunctAll", []))
+        ids = list(range(counter[0] + 1, counter[0] + count + 1))
+        counter[0] += count
+        return {"kind": "query", "negated": bool(contents.get("negated")), "ids": ids}
+    return {"kind": "unknown"}
+
+
+def read_plan(path):
+    with open(path, encoding="utf-8") as handle:
+        meta = json.load(handle).get("queryMetaData", {})
+    if meta.get("tag") == "Trivial":
+        return {"kind": "trivial", "value": bool(meta.get("contents"))}, 0
+    counter = [0]
+    tree = plan_tree(meta.get("contents", {}), counter)
+    return tree, counter[0]
+
+
+class PlanWatcher:
+    """Reports each property's plan once Vehicle has written it (its size has stopped changing)."""
+
+    def __init__(self, cache):
+        self.cache = cache
+        self.sizes = {}
+        self.sent = set()
+
+    def new(self, final=False):
+        found = []
+        try:
+            names = sorted(n for n in os.listdir(self.cache) if n.endswith(".vcl-plan"))
+        except OSError:
+            return found
+        for name in names:
+            if name in self.sent:
+                continue
+            path = os.path.join(self.cache, name)
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                continue
+            if final or self.sizes.get(name) == size:
+                try:
+                    tree, count = read_plan(path)
+                except (OSError, ValueError, RecursionError):
+                    continue
+                self.sent.add(name)
+                found.append({"type": "plan", "property": name[: -len(".vcl-plan")], "tree": tree, "queries": count})
+            self.sizes[name] = size
+        return found
+
+
+def query_files(cache):
+    """The query files Vehicle wrote ({property!index: {number: text}}), within size limits."""
+    files = {}
+    total = 0
+    pattern = re.compile(r"(.+)-query(\d+)\.txt")
+    try:
+        names = sorted(os.listdir(cache))
+    except OSError:
+        return files
+    for name in names:
+        match = pattern.fullmatch(name)
+        if not match:
+            continue
+        with open(os.path.join(cache, name), encoding="utf-8", errors="replace") as handle:
+            text = handle.read(MAX_QUERY_TEXT + 1)
+        if total + len(text) > MAX_QUERIES_TOTAL:
+            text = ""
+        total += len(text)
+        if len(text) > MAX_QUERY_TEXT:
+            text = text[:MAX_QUERY_TEXT] + "\n… (cut here; the full file is larger)"
+        files.setdefault(match.group(1), {})[match.group(2)] = text
+    return files
+
+
+def assignments(cache):
+    """Counterexamples and witnesses Vehicle saved (one IDX file per variable), as events."""
+    try:
+        names = sorted(n for n in os.listdir(cache) if n.endswith("-assignments"))
+    except OSError:
+        return []
+    events = []
+    for name in names:
+        folder = os.path.join(cache, name)
+        variables = {}
+        for variable in sorted(os.listdir(folder)):
+            path = os.path.join(folder, variable)
+            if os.path.isfile(path) and os.path.getsize(path) <= MAX_ASSIGNMENT:
+                with open(path, "rb") as handle:
+                    variables[variable.strip('"')] = base64.b64encode(handle.read()).decode()
+        events.append({"type": "assignments", "property": name[: -len("-assignments")], "variables": variables})
+    return events
 
 
 class Server(ThreadingHTTPServer):

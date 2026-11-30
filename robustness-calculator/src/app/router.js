@@ -41,6 +41,15 @@ const aliases = {
 
 const DEFAULT_ROUTE = "verify";
 
+// Browser and search titles (30–60 characters).
+const TITLES = {
+  verify: "easyNNV: a web frontend for Vehicle network verification",
+  "verify-method": "How easyNNV works: Vehicle and Marabou in Docker",
+  estimate: "Estimate: robustness bounds for ONNX models in the browser",
+  "estimate-method": "Estimate method: CROWN bounds and PGD attacks",
+  "estimate-results": "Estimate results on VNN-COMP benchmarks",
+};
+
 function resolveRoute() {
   const key = window.location.hash.replace(/^#\/?/, "").split("?")[0] || DEFAULT_ROUTE;
   const routeKey = aliases[key] ?? key;
@@ -110,7 +119,7 @@ export function createRouter(root, state, worker) {
       /* storage unavailable: the settings last for this visit */
     }
     root.replaceChildren();
-    document.title = IN_APP ? APP_NAME : `${routes[activeRoute].label} · ${routes[activeRoute].group}`;
+    document.title = IN_APP ? APP_NAME : TITLES[activeRoute];
 
     const shell = el("div", "site-shell");
     const header = el("header", "site-header");
@@ -127,9 +136,16 @@ export function createRouter(root, state, worker) {
       bar.append(el("span", "header-spacer"), displayToggles(appState, state, render));
       header.append(bar);
     } else {
+      // The landing page's main heading is the site title; other pages have their own <h1>.
+      const brand = el(["verify", "estimate"].includes(activeRoute) ? "h1" : "p", "header-brand");
       const title = el("a", "site-title", APP_NAME);
       title.href = "#/verify";
-      bar.append(title, el("span", "header-spacer"), displayToggles(appState, state, render));
+      const vehicle = el("a", "inline-link", "Vehicle");
+      vehicle.href = "https://vehicle-lang.readthedocs.io/";
+      const tagline = el("span", "site-tagline");
+      tagline.append("A web frontend for ", vehicle, ", running in Docker");
+      brand.append(title);
+      bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
       const inEstimate = activeRoute.startsWith("estimate");
       header.append(
         bar,

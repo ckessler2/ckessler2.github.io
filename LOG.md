@@ -91,3 +91,32 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   inline error marks, the cursor position, New/Save, a Compile button with a query-graph view,
   browsing counterexamples one by one, plug-in renderers, a choice of verifier, and a progress bar.
 
+## 2026-11-30, night (Claude)
+- **Owner's requests:** a Compile button and queries viewer like Vehicle's GUI, a progress bar,
+  backend options, the subtitle moved into the header, and SEO fixes (meta description, H1,
+  nav, title length, Open Graph).
+- **Server** (`runner/server.py`):
+  - verify runs `vehicle --json verify --cache cache`;
+  - streams JSON events, plans (watched as Vehicle writes them; reduced to and/or/query trees),
+    query files and assignments (IDX in base64);
+  - JSON errors on stderr become "Error: …" text;
+  - new `POST /compile` (`vehicle compile queries -f MarabouQueries`);
+  - `solverOptions` (workers, queryTimeout, snc, seed, tightening) → `--solver-args`, checked
+    against an allowlist.
+- **Page:**
+  - `src/vehicle/results.js` (new) builds the rows, progress and query statuses from the events;
+  - `vehicle-page.js`: Compile, the Solver menu, the progress bar, the Results | Queries switch
+    and query files;
+  - `runner-client.js` collects the new events and writes readable Full output lines.
+- **Smoke test:** 42 checks. `check_parser.mjs` now checks `results.js` on the real events.
+- **SEO:** `index.html` meta tags and a static header; `og-image.png` (an app screenshot, 1200×630);
+  per-tab titles in `router.js`; the header H1 on the landing and Estimate Run pages.
+- **Found:**
+  - in JSON mode Vehicle prints no counterexample text; they are IDX files in
+    `<property>-assignments/`;
+  - plans can be about 6 MB per dataset element (MNIST), so the server sends only their structure;
+  - Vehicle compiles every element before verifying, so the progress bar starts after that.
+- **Not possible yet:** other backends. Vehicle's `vibecheck` isn't published, and no packaged
+  solver speaks VNN-LIB 2.0. Adding α,β-CROWN etc. needs an adapter (`--name`, `--version`,
+  sat/unsat output).
+

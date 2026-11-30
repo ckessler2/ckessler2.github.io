@@ -898,3 +898,173 @@ details.vw-row[open] > summary .vw-row-head::after {
   width: auto;
   max-width: 22ch;
 }
+
+/* Progress, Results | Queries, the query tree, solver options */
+.vw-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panel-alt, var(--border));
+  overflow: hidden;
+}
+
+.vw-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.vw-pane-switch {
+  width: max-content;
+}
+
+.vw-queries {
+  display: grid;
+  gap: 10px;
+}
+
+.vw-queries-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vw-queries-head select,
+.vw-solver-row select {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  max-width: 100%;
+}
+
+.vw-q-node {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+.vw-q-op {
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  color: var(--muted);
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.vw-q-children {
+  display: grid;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+
+.vw-q-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.vw-q-tag {
+  font-size: var(--font-size-small);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.vw-q-chip {
+  min-width: 34px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.vw-q-chip.is-running { border-color: var(--accent); animation: vw-pulse 1.2s ease-in-out infinite; }
+.vw-q-chip.is-unsat { background: color-mix(in srgb, var(--ok) 18%, var(--panel)); border-color: var(--ok); }
+.vw-q-chip.is-sat { background: color-mix(in srgb, var(--bad) 18%, var(--panel)); border-color: var(--bad); }
+.vw-q-chip.is-error { background: color-mix(in srgb, var(--warn) 22%, var(--panel)); border-color: var(--warn); }
+.vw-q-chip.is-open { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.vw-q-chip.is-legend {
+  display: inline-block;
+  min-width: 0;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  vertical-align: -2px;
+  cursor: default;
+}
+
+@keyframes vw-pulse {
+  50% { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vw-q-chip.is-running { animation: none; }
+  .vw-progress-fill { transition: none; }
+}
+
+.vw-q-legend {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--muted);
+}
+
+.vw-q-trivial {
+  font-size: var(--font-size-small);
+  color: var(--muted);
+}
+
+.vw-q-file {
+  display: grid;
+  gap: 4px;
+}
+
+.vw-q-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-size-small);
+}
+
+.vw-q-text {
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: pre;
+}
+
+.vw-solver-panel {
+  display: grid;
+  gap: 6px;
+}
+
+.vw-solver-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-small);
+}
+
+.vw-solver-row > span:first-child {
+  flex: 1;
+}
+
+.vw-solver-row .vw-number {
+  width: 7ch;
+}

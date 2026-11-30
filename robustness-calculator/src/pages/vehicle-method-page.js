@@ -38,7 +38,7 @@ export function renderVehicleMethodPage() {
               code("@parameter"),
               " its input in the toolbar. Inferred parameters are left to Vehicle.",
             ],
-            "Choose properties and a time limit, then press Verify. Cancel stops a run.",
+            "Choose properties, a solver and a time limit, then press Verify (or Compile, to see the queries without solving them). Cancel stops a run.",
           ],
           { ordered: true, className: "docs-steps" },
         ),
@@ -68,6 +68,10 @@ export function renderVehicleMethodPage() {
         p("Vehicle's errors replace the rows, with a button to jump to the line. Full output keeps everything, with Copy and Download."),
         subhead("Counterexample images"),
         p("Matrix counterexamples are drawn beside the dataset image. Check with the network runs the model on the perturbed image (onnxruntime) to confirm its answer changes."),
+        subhead("Progress and queries"),
+        p(
+          "Vehicle turns each property (or dataset element) into solver queries, joined by and / or. A bar shows how many have been checked. Queries shows each property's tree, like Vehicle's own GUI: every query is coloured as it is solved (satisfiable, unsatisfiable, error), and a click shows its file. A negated query looks for a counterexample, so if it is satisfiable the property fails; Vehicle then skips the property's remaining queries.",
+        ),
         subhead("Run record"),
         p("A JSON file with the specification, input SHA-256s, image revision, package versions, limits, verdicts, and a command that repeats the run with the same image."),
         callout("After an edit, the old result is dimmed until you verify again.", "note"),
@@ -90,6 +94,25 @@ export function renderVehicleMethodPage() {
           ["Idle", "Tabs check in every 5 s; after 2 minutes without one, it stops."],
           ["Tab closed", "Stops 10 s after the last tab closes (a reload reconnects in time)."],
           ["After each run", "Kills every process the run started and empties its temporary space."],
+        ]),
+        subhead("Vehicle's own output"),
+        p(
+          "easyNNV runs ",
+          code("vehicle --json verify"),
+          " (and ",
+          code("vehicle compile queries"),
+          " for Compile), and reads its structured events, its query plans and the counterexamples it saves, rather than its printed text.",
+        ),
+        subhead(
+          "Solvers",
+          info("Vehicle drives Marabou, and any solver that implements VNN-LIB 2.0 (it calls them with --name and --version). The image includes Marabou only; others can be added to the server's solver list."),
+        ),
+        defs([
+          ["Threads", ["Marabou's ", code("--num-workers"), "."]],
+          ["Query time limit", ["Per query (", code("--timeout"), "); the run's own limit still applies."]],
+          ["Split and conquer", [code("--snc"), ": splits the input region; often faster on hard queries."]],
+          ["Bound tightening", [code("--tightening-strategy"), ": deeppoly (default), sbt or none."]],
+          ["Seed", [code("--seed"), "."]],
         ]),
         subhead(
           "Versions",
@@ -167,7 +190,8 @@ export function renderVehicleMethodPage() {
         defs(
           [
             [code("GET /status"), "Versions, limits, solvers, busy. Also the tabs' heartbeat."],
-            [code("POST /verify"), "A JSON job; the reply streams Vehicle's output, then the outcome."],
+            [code("POST /verify"), "A JSON job; the reply streams Vehicle's events, the query plans, then counterexamples and the outcome."],
+            [code("POST /compile"), "The same job, compiled only: plans and query files."],
             [code("POST /shutdown"), "A tab is closing (key and tab id as the body)."],
           ],
           "docs-defs-code",

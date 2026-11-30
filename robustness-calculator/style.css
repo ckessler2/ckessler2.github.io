@@ -1131,3 +1131,23 @@ body[data-theme="dark"] .segmented > .is-active {
 .subtabs-secondary .subtab {
   padding: 6px 10px;
 }
+
+/* Header: the title (an <h1> on the landing page) and the tagline beside it */
+.header-brand {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.site-tagline {
+  color: var(--muted);
+  font-size: var(--font-size-small);
+  margin-left: 4px;
+}
+
+@media (max-width: 520px) {
+  .site-tagline {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}

@@ -11,7 +11,8 @@ import {
   IN_APP,
   START_COMMAND,
 } from "../vehicle/runner-client.js";
-import { displayText, parseVehicleOutput, verdictLabel } from "../vehicle/output.js";
+import { displayText, verdictLabel } from "../vehicle/output.js";
+import { jobResults } from "../vehicle/results.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
 import { renderVerifyLanding } from "./verify-landing-page.js";
 import { highlightVehicle } from "../vehicle/highlight.js";
@@ -27,6 +28,9 @@ import { asMatrix, confirmCounterexample, datasetMatrix, drawMatrix, parseIdx } 
 // and the result pane in place (current.refresh), so the editor keeps focus and selection.
 
 const METHOD = "#/verify-method";
+const SOLVER_DEFAULTS = { workers: 1, queryTimeout: 0, snc: false, seed: 1, tightening: "deeppoly" };
+// Marabou's command-line flags for those options (the server checks them again).
+const SOLVER_FLAGS = { workers: "--num-workers", queryTimeout: "--timeout", snc: "--snc", seed: "--seed", tightening: "--tightening-strategy" };
 
 const form = {
   specification: "",
@@ -34,6 +38,8 @@ const form = {
   datasets: {}, // name -> { fileName, bytes, extension }
   parameters: {}, // name -> text
   timeout: 600,
+  solver: "Marabou",
+  solverOptions: { ...SOLVER_DEFAULTS }, // Marabou options (only changed ones are sent)
   skip: new Set(), // declared properties not to verify (empty: verify all)
   exampleLoaded: false,
   loading: null, // title of the example being fetched
@@ -44,6 +50,9 @@ const form = {
 const selectedProperties = (found) => found.properties.filter((name) => !form.skip.has(name));
 
 const view = {
+  pane: "results", // results | queries (the query tree, after Compile or during Verify)
+  queryProperty: null, // the property (or dataset element) shown under Queries
+  queryOpen: null, // "property#id" of the query file shown
   fullOutputOpen: false,
   expanded: new Map(), // property name -> open
 };
@@ -97,12 +106,17 @@ function canVerify(found = declarations(form.specification)) {
   return isConnected() && !isRunning() && missingInputs(found).length === 0;
 }
 
-function verify() {
+/** Verify (mode "verify") or only compile to queries (mode "compile"). */
+function verify(mode = "verify") {
   const found = declarations(form.specification);
   if (!canVerify(found)) return;
   const chosen = selectedProperties(found);
   view.expanded.clear();
   view.fullOutputOpen = false;
+  view.pane = mode === "compile" ? "queries" : "results";
+  view.queryProperty = null;
+  view.queryOpen = null;
+  const changed = Object.fromEntries(Object.entries(form.solverOptions).filter(([k, v]) => SOLVER_DEFAULTS[k] !== v));
   const pick = (all, names) => Object.fromEntries(names.map((n) => [n, all[n]]));
   const job = {
     specification: form.specification,
@@ -111,8 +125,11 @@ function verify() {
     parameters: pick(form.parameters, found.parameters),
     properties: chosen.length < found.properties.length ? chosen : [],
     timeout: form.timeout,
+    solver: form.solver,
+    solverOptions: changed,
   };
   lastRun = {
+    mode,
     signature: signature(found),
     properties: chosen,
     job,
@@ -120,7 +137,7 @@ function verify() {
     limits: runner.info?.limits ?? null,
     started: new Date().toISOString(),
   };
-  runJob(job, scheduleOutput);
+  runJob(job, scheduleOutput, mode);
 }
 
 // Streamed output: redraw the result pane at most once per frame.
@@ -204,6 +221,10 @@ function buildToolbar() {
     else if (isConnected()) verify();
   });
   const needs = el("span", "vw-needs");
+  const compile = el("button", "secondary-button vw-tool vw-compile", "Compile");
+  compile.type = "button";
+  compile.title = "Compile to solver queries without solving them, and show them under Queries";
+  compile.addEventListener("click", () => verify("compile"));
 
   // Open: the example or a .vcl file.
   const vclInput = hiddenFileInput(".vcl,text/plain", async (file) => {
@@ -285,6 +306,79 @@ function buildToolbar() {
   timeLabel.htmlFor = "vw-timeout";
   const timeMenu = popover(timeButton, [timeLabel, timeInput, timeHint]);
 
+  // Solver: the backend and its options.
+  const solverButton = el("button", "secondary-button vw-tool");
+  const solverPanel = el("div", "vw-solver-panel");
+  const solverMenu = popover(solverButton, solverPanel);
+  function renderSolverPanel() {
+    const o = form.solverOptions;
+    const row = (label, control, help) => {
+      const wrap = el("label", "vw-solver-row");
+      wrap.append(el("span", "", label), control);
+      if (help) wrap.append(info(help));
+      return wrap;
+    };
+    const number = (key, min, max) => {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = String(min);
+      input.max = String(max);
+      input.className = "vw-number";
+      input.value = String(o[key]);
+      input.addEventListener("change", () => {
+        o[key] = Math.max(min, Math.min(max, Math.trunc(Number(input.value) || 0)));
+        input.value = String(o[key]);
+        update();
+      });
+      return input;
+    };
+    const backend = document.createElement("select");
+    for (const name of runner.info?.solvers ?? ["Marabou"]) {
+      const option = el("option", "", name);
+      option.selected = name === form.solver;
+      backend.append(option);
+    }
+    backend.addEventListener("change", () => {
+      form.solver = backend.value;
+      update();
+    });
+    const snc = document.createElement("input");
+    snc.type = "checkbox";
+    snc.checked = o.snc;
+    snc.addEventListener("change", () => {
+      o.snc = snc.checked;
+      update();
+    });
+    const tightening = document.createElement("select");
+    for (const name of ["deeppoly", "sbt", "none"]) {
+      const option = el("option", "", name);
+      option.selected = name === o.tightening;
+      tightening.append(option);
+    }
+    tightening.addEventListener("change", () => {
+      o.tightening = tightening.value;
+      update();
+    });
+    const reset = el("button", "vw-link-button", "Defaults");
+    reset.type = "button";
+    reset.addEventListener("click", () => {
+      form.solverOptions = { ...SOLVER_DEFAULTS };
+      renderSolverPanel();
+      update();
+    });
+    solverPanel.replaceChildren(
+      el("p", "vw-panel-title", "Solver"),
+      row("Backend", backend, "Vehicle runs Marabou, or any solver that speaks VNN-LIB 2.0; this image includes Marabou."),
+      row("Threads", number("workers", 1, 64), "Marabou's --num-workers."),
+      row("Query time limit (s)", number("queryTimeout", 0, 86400), "Per query; 0 for none. The run's own time limit still applies."),
+      row("Split and conquer", snc, "Marabou's --snc mode: splits the input region, often faster on hard queries."),
+      row("Bound tightening", tightening, "deeppoly (default), sbt (symbolic), or none."),
+      row("Seed", number("seed", 0, 2 ** 31), "Marabou's random seed."),
+      reset,
+    );
+  }
+  renderSolverPanel();
+
   // Runner status.
   const pillButton = el("button", "vw-pill-button");
   pillButton.setAttribute("aria-label", "Runner status");
@@ -293,9 +387,9 @@ function buildToolbar() {
 
   // On wide screens the tools sit above the editor and the main action above the result pane.
   const tools = el("div", "vw-tools");
-  tools.append(openMenu, inputsMenu, propsMenu, timeMenu, vclInput);
+  tools.append(openMenu, inputsMenu, propsMenu, solverMenu, timeMenu, vclInput);
   const actions = el("div", "vw-actions");
-  actions.append(primary, needs, el("span", "vw-spacer"), pillMenu);
+  actions.append(primary, compile, needs, el("span", "vw-spacer"), pillMenu);
   bar.append(tools, actions);
 
   function renderPropsPanel(found) {
@@ -497,6 +591,12 @@ function buildToolbar() {
     timeButton.replaceChildren(el("span", "vw-wide-only", "Time limit "), `${form.timeout} s`);
     timeButton.setAttribute("aria-label", `Time limit ${form.timeout} seconds`);
 
+    compile.disabled = !canVerify(found);
+    compile.hidden = running;
+    const changed = Object.entries(form.solverOptions).filter(([k, v]) => SOLVER_DEFAULTS[k] !== v).length;
+    solverButton.textContent = changed ? `${form.solver} · ${changed} option${changed > 1 ? "s" : ""}` : form.solver;
+    solverButton.setAttribute("aria-label", `Solver: ${solverButton.textContent}`);
+
     updatePill();
   }
 
@@ -657,8 +757,12 @@ function renderRow(row, strict) {
         continue;
       }
       const line = el("div", "vw-value", value.name ? `${value.name} = ${value.text}` : value.text);
-      if (value.raw !== value.text) line.title = `Vehicle printed: ${value.raw}`;
       values.append(line);
+      if (value.text.startsWith("shape")) {
+        const all = el("details", "vw-cex-raw");
+        all.append(el("summary", "", "Values"), el("pre", "mono", value.raw));
+        values.append(all);
+      }
     }
     details.append(values);
   }
@@ -744,15 +848,28 @@ function renderPictures(row, value, matrix) {
 function headline(job, rows, parsed) {
   const count = (v) => rows.filter((r) => r.verdict === v).length;
   const seconds = job.seconds != null ? `${job.seconds} s` : null;
+  const compiled = job.mode === "compile";
   if (job.status === "running") {
-    const checked = rows.filter((r) => !["pending", "running"].includes(r.verdict)).length;
-    const text = parsed.verifying ? `Verifying… ${checked} of ${rows.length} checked` : "Compiling the specification…";
+    const { done, total } = parsed.progress;
+    if (compiled) return { state: "busy", text: "Compiling to queries…" };
+    const compiledSoFar = Object.keys(job.plans ?? {}).length;
+    const text = parsed.verifying
+      ? `Verifying… ${done} of ${total} queries`
+      : compiledSoFar
+        ? `Compiling… ${plural(compiledSoFar, "property", "properties")} so far`
+        : "Compiling the specification…";
     return { state: "busy", text };
   }
   if (job.status === "failed") return { state: "error", text: `Failed: ${job.error}` };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { state: "idle", text: "Cancelled" };
   if (job.outcome === "finished" && job.exitCode !== 0) {
     return { state: "error", text: ["Vehicle error", seconds].filter(Boolean).join(" · ") };
+  }
+  if (compiled) {
+    const n = Object.keys(job.plans ?? {}).length;
+    const parts = [`Compiled: ${plural(n, "property", "properties")}`, plural(parsed.progress.total, "query", "queries")];
+    if (seconds) parts.push(seconds);
+    return { state: "ok", text: parts.join(" · ") };
   }
   const proved = count("proved");
   const falses = rows.filter((r) => r.verdict === "false");
@@ -860,13 +977,19 @@ async function runRecord() {
     ...Object.entries(run.job.parameters).map(([n, v]) => `-p ${n}:${v}`),
     ...run.job.properties.map((p) => `-y ${p}`),
   ];
-  const parsed = parseVehicleOutput(job?.output ?? "");
+  const solverArgs = Object.entries(run.job.solverOptions ?? {})
+    .map(([k, v]) => SOLVER_FLAGS[k] && (typeof v === "boolean" ? (v ? SOLVER_FLAGS[k] : "") : `${SOLVER_FLAGS[k]} ${v}`))
+    .filter(Boolean)
+    .join(" ");
+  if (solverArgs) args.push(`--solver-args "${solverArgs}"`);
+  const parsed = jobResults(job);
   return {
     tool: "easyNNV Verify",
     page: window.location.href.split("#")[0],
     started: run.started,
     outcome: { status: job?.status, outcome: job?.outcome, exitCode: job?.exitCode, seconds: job?.seconds },
     verdicts: parsed.properties.map((p) => ({ property: p.name, verdict: p.verdict, message: p.message })),
+    solver: { name: run.job.solver ?? "Marabou", options: run.job.solverOptions ?? {} },
     runner: {
       image,
       imageRevision: versions.image ?? "unknown",
@@ -886,28 +1009,155 @@ async function runRecord() {
   };
 }
 
+function renderProgress({ done, total }) {
+  const box = el("div", "vw-progress");
+  box.setAttribute("role", "progressbar");
+  box.setAttribute("aria-valuemin", "0");
+  box.setAttribute("aria-valuemax", String(total));
+  box.setAttribute("aria-valuenow", String(done));
+  const fill = el("div", "vw-progress-fill");
+  fill.style.width = `${total ? Math.round((100 * done) / total) : 0}%`;
+  box.append(fill);
+  return box;
+}
+
+/** Results | Queries */
+function renderPaneSwitch() {
+  const group = el("div", "segmented vw-pane-switch");
+  group.setAttribute("role", "tablist");
+  for (const [key, label] of [["results", "Results"], ["queries", "Queries"]]) {
+    const b = el("button", view.pane === key ? "is-active" : "", label);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(view.pane === key));
+    b.addEventListener("click", () => {
+      view.pane = key;
+      current?.refreshOutput();
+    });
+    group.append(b);
+  }
+  return group;
+}
+
+// Natural order: robust!2 before robust!10.
+const byAddress = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+
+const QUERY_STATUS = {
+  sat: "satisfiable",
+  unsat: "unsatisfiable",
+  running: "running",
+  error: "error",
+};
+
+/** The query tree of one property, like Vehicle's own GUI: and / or nodes over its queries. */
+function renderQueries(job, parsed) {
+  const keys = Object.keys(job.plans).sort(byAddress);
+  const started = parsed.properties.map((p) => p.name).filter((k) => job.plans[k]);
+  if (!keys.includes(view.queryProperty)) view.queryProperty = started[started.length - 1] ?? keys[0];
+  const key = view.queryProperty;
+  const plan = job.plans[key];
+  const statuses = parsed.queries[key] ?? {};
+  const box = el("div", "vw-queries");
+
+  const head = el("div", "vw-queries-head");
+  if (keys.length > 1) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Property");
+    for (const k of keys) {
+      const option = el("option", "", `${k} (${plan && job.plans[k].queries} ${job.plans[k].queries === 1 ? "query" : "queries"})`);
+      option.value = k;
+      option.selected = k === key;
+      select.append(option);
+    }
+    select.addEventListener("change", () => {
+      view.queryProperty = select.value;
+      view.queryOpen = null;
+      current?.refreshOutput();
+    });
+    head.append(select);
+  } else {
+    head.append(el("strong", "", key));
+  }
+  const prop = parsed.properties.find((p) => p.name === key);
+  if (prop && prop.verdict !== "running") head.append(el("span", `vw-icon is-${prop.verdict}`, ICONS[prop.verdict] ?? "?"));
+  head.append(
+    info(
+      "Vehicle turns each property into solver queries, combined with and / or. A negated query asks for a counterexample: if it is satisfiable, the property fails. Otherwise a satisfiable query is a witness. Click a query to read it.",
+      METHOD,
+    ),
+  );
+  box.append(head);
+
+  const node = (tree) => {
+    if (tree.kind === "trivial") return el("span", "vw-q-trivial", `trivially ${tree.value ? "true" : "false"}: no queries`);
+    if (tree.kind === "query") {
+      const group = el("div", "vw-q-group");
+      if (tree.negated) group.append(el("span", "vw-q-tag", "not"));
+      for (const id of tree.ids) {
+        const status = statuses[id] ?? "pending";
+        const chip = el("button", `vw-q-chip is-${status}${view.queryOpen === `${key}#${id}` ? " is-open" : ""}`, `Q${id}`);
+        chip.type = "button";
+        chip.title = `Query ${id}: ${QUERY_STATUS[status] ?? "not run"}${tree.negated ? " (negated: satisfiable means a counterexample)" : ""}`;
+        chip.addEventListener("click", () => {
+          view.queryOpen = view.queryOpen === `${key}#${id}` ? null : `${key}#${id}`;
+          current?.refreshOutput();
+        });
+        group.append(chip);
+      }
+      return group;
+    }
+    const wrap = el("div", `vw-q-node is-${tree.kind}`);
+    wrap.append(el("span", "vw-q-op", tree.kind === "and" ? "AND" : tree.kind === "or" ? "OR" : "?"));
+    const children = el("div", "vw-q-children");
+    for (const child of tree.children ?? []) children.append(node(child));
+    wrap.append(children);
+    return wrap;
+  };
+  if (plan) box.append(node(plan.tree));
+
+  const legend = el("p", "vw-q-legend");
+  for (const status of ["pending", "running", "unsat", "sat", "error"]) {
+    legend.append(el("span", `vw-q-chip is-${status} is-legend`, ""), ` ${QUERY_STATUS[status] ?? "not run"} `);
+  }
+  box.append(legend);
+
+  if (view.queryOpen?.startsWith(`${key}#`)) {
+    const id = view.queryOpen.slice(key.length + 1);
+    const text = job.queryFiles?.[key]?.[id];
+    const file = el("div", "vw-q-file");
+    const title = el("div", "vw-q-file-head");
+    title.append(el("strong", "", `${key} · query ${id}`));
+    if (text) title.append(copyButton(() => text));
+    file.append(title, text ? el("pre", "mono vw-q-text", text) : hint("Available when the run ends."));
+    box.append(file);
+  }
+  return box;
+}
+
 function renderResults(found) {
   const job = runner.job;
-  const parsed = parseVehicleOutput(job.output);
+  const parsed = jobResults(job);
+  const compiled = job.mode === "compile";
   const declared = lastRun?.properties ?? selectedProperties(found);
-  const rows = mergeRows(declared, parsed.properties, job);
+  const rows = compiled ? [] : mergeRows(declared, parsed.properties, job);
 
   const wrap = el("div", "vw-results");
   const stale = lastRun && !isRunning() && signature(found) !== lastRun.signature;
   if (stale) {
     const bar = el("p", "vw-stale-bar");
-    const again = el("button", "vw-link-button", "Verify again");
+    const again = el("button", "vw-link-button", compiled ? "Compile again" : "Verify again");
     again.type = "button";
     again.disabled = !canVerify(found);
-    again.addEventListener("click", verify);
+    again.addEventListener("click", () => verify(lastRun?.mode));
     bar.append("Changed since this run · ", again);
     wrap.append(bar);
   }
 
   const body = el("div", stale ? "vw-results-body is-stale" : "vw-results-body");
   body.append(renderHeadline(headline(job, rows, parsed)));
+  if (job.status === "running" && parsed.progress.total && !compiled) body.append(renderProgress(parsed.progress));
 
-  const errored = job.status === "done" && job.outcome === "finished" && job.exitCode !== 0;
+  const errored = job.status === "done" && job.outcome === "finished" && job.exitCode !== 0 && !!parsed.error;
   if (errored) body.append(renderErrorBlock(job, parsed));
 
   if (parsed.strict.size) {
@@ -929,14 +1179,19 @@ function renderResults(found) {
     body.append(note);
   }
 
-  if (rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
+  const hasPlans = Object.keys(job.plans ?? {}).length > 0;
+  if (compiled) view.pane = "queries";
+  if (hasPlans && !compiled) body.append(renderPaneSwitch());
+  if (hasPlans && view.pane === "queries") {
+    body.append(renderQueries(job, parsed));
+  } else if (rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
     const list = el("div", "vw-rows");
     for (const row of rows) list.append(renderRow(row, parsed.strict));
     body.append(list);
   }
 
   const ended = job.status !== "running";
-  const fallback = ended && !errored && parsed.properties.length === 0 && !parsed.error;
+  const fallback = ended && !errored && !hasPlans && parsed.properties.length === 0 && !parsed.error;
   body.append(renderFullOutput(job, fallback));
   wrap.append(body);
   return wrap;

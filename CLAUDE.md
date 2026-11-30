@@ -46,11 +46,11 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd robustness-calculator && npm test` (41 tests).
+  - `cd robustness-calculator && npm test` (43 tests).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner:test .`,
-    then `python3 runner/smoke_test.py easynnv-runner:test` (39 checks), then
-    `node runner/check_parser.mjs <output>`.
+    then `python3 runner/smoke_test.py easynnv-runner:test` (42 checks), then
+    `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`).
 - **Cloud sandbox notes:**
   - Start Docker with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
   - pip inside `docker build` needs the proxy CA: re-tag a local `python:3.11-slim` with it added,
@@ -70,6 +70,16 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   - In the app there are no tabs; Method is reached via the status menu, with a back link.
   - On github.io the header says easyNNV, with tabs Get started | Method | Estimate; Estimate's
     pages (Run, Method, Results) show in a second row. The landing page's summary cards are gone.
+- **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
+  plans and saved counterexamples (`src/vehicle/results.js`; the server streams them: `vehicle`,
+  `plan`, `queries`, `assignments` events).
+  - Compile (`/compile`, `vehicle compile queries`) and a Queries view: each property's and/or
+    tree of queries, coloured live, with each query's file.
+  - A progress bar.
+  - A Solver menu: backend (Marabou only; any VNN-LIB 2.0 solver could be added) and Marabou
+    options, validated by the server.
+- **SEO:** static `<h1>`, nav, meta description and Open Graph tags in `index.html`, with
+  `og-image.png`; 39–58-character titles for each tab; the subtitle sits in the header.
 - **Syntax highlighting** in the editor: `src/vehicle/highlight.js`, drawn under a transparent
   textarea, using token classes from vehicle-lang/vscode-vehicle-syntax-highlighting (MIT).
 - **Command builder:** the landing page's step 2 builds the command from memory, CPUs, port,
@@ -78,7 +88,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   - easyNNV landing page: 824 → 291 words;
   - easyNNV Method page: 2163 → 862 words;
   - Estimate Method and Results pages: about 30% shorter.
-- **Tested:** 39 smoke checks, the parser check, 41 unit tests, and browser checks of the app and
+- **Tested:** 42 smoke checks, the parser check, 43 unit tests, and browser checks of the app and
   site at 1280 and 375 px.
 
 **Open, waiting on the owner:**

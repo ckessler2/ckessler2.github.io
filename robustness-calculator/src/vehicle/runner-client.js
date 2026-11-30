@@ -5,6 +5,8 @@
 // it prints a link with a one-time key in the fragment (#/verify?token=…), which this tab keeps in
 // sessionStorage. On the public site (github.io) there is no app: Verify shows how to start it.
 
+import { addressKey } from "./results.js";
+
 export const IMAGE = "ghcr.io/ckessler2/easynnv-runner";
 /** True when this page was served by the app (the server marks index.html), false on the public site. */
 export const IN_APP = document.documentElement.dataset.app === "1";
@@ -184,16 +186,60 @@ function append(text) {
   if (job.output.length > OUTPUT_LIMIT) job.output = "…\n" + job.output.slice(-OUTPUT_LIMIT);
 }
 
+/** One readable line of Full output for each of Vehicle's JSON events (or null). */
+function describeEvent(event) {
+  const c = event.contents;
+  const key = (address) => addressKey(address);
+  switch (event.tag) {
+    case "VerificationStart":
+      return "Verifying properties:";
+    case "PropertyStart":
+      return `  ${key(c)}`;
+    case "QueryFinish":
+      return `    query ${c[0].queryID}: ${c[1] ? "satisfiable (a solution was found)" : "unsatisfiable"}`;
+    case "QueryError":
+      return `    query ${c[0].queryID}: error: ${String(c[1]).split("\n")[0]}`;
+    case "PropertyFinish":
+      return `    ${key(c[0])} ${c[1] ? "holds" : "does not hold"}`;
+    default:
+      return null;
+  }
+}
+
+function base64ToBytes(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 /**
+ * Run `vehicle verify` (mode "verify") or `vehicle compile queries` (mode "compile").
  * job: { specification, networks: {name: {bytes}}, datasets: {name: {bytes, extension}},
- *        parameters: {name: value}, properties: [names; empty = all], timeout }
+ *        parameters: {name: value}, properties: [names; empty = all], timeout,
+ *        solver, solverOptions }
+ * runner.job collects: output (Vehicle's warnings and errors), events (its JSON events), plans
+ * ({property: {tree, queries}}), queryFiles ({property: {number: text}}), assignments
+ * ({property: {variable: IDX bytes}}).
  */
-export async function runJob(job, onOutput) {
+export async function runJob(job, onOutput, mode = "verify") {
   if (runner.job?.status === "running") return;
-  runner.job = { status: "running", output: "", outcome: null, seconds: null, error: null };
+  runner.job = {
+    mode,
+    status: "running",
+    output: "",
+    events: [],
+    plans: {},
+    queryFiles: {},
+    assignments: {},
+    outcome: null,
+    seconds: null,
+    error: null,
+  };
   notify();
   const body = {
-    solver: "Marabou",
+    solver: job.solver ?? "Marabou",
+    solverOptions: job.solverOptions ?? {},
     specification: job.specification,
     timeout: job.timeout,
     networks: Object.fromEntries(
@@ -207,7 +253,7 @@ export async function runJob(job, onOutput) {
   };
   controller = new AbortController();
   try {
-    const response = await fetch("/verify", {
+    const response = await fetch(`/${mode}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...HEADERS },
       body: JSON.stringify(body),
@@ -228,9 +274,24 @@ export async function runJob(job, onOutput) {
       for (const line of lines) {
         if (!line) continue;
         const event = JSON.parse(line);
+        const current = runner.job;
         if (event.type === "output") {
           append(event.text);
           onOutput?.();
+        } else if (event.type === "vehicle") {
+          current.events.push(event.event);
+          const line = describeEvent(event.event);
+          if (line) append(line + "\n");
+          onOutput?.();
+        } else if (event.type === "plan") {
+          current.plans[event.property] = { tree: event.tree, queries: event.queries };
+          onOutput?.();
+        } else if (event.type === "queries") {
+          current.queryFiles = event.files;
+        } else if (event.type === "assignments") {
+          current.assignments[event.property] = Object.fromEntries(
+            Object.entries(event.variables).map(([name, data]) => [name, base64ToBytes(data)]),
+          );
         } else if (event.type === "done") {
           runner.job.outcome = event.outcome;
           runner.job.seconds = event.seconds;
