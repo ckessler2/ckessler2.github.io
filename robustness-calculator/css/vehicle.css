@@ -1203,6 +1203,7 @@ p.vw-solver-about {
 
   .cmd-field:first-child select {
     flex: 1 1 100%;
+    width: 100%;
   }
 }
 

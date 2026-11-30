@@ -119,13 +119,13 @@ export function renderVehicleMethodPage() {
           [
             "Free the disk space",
             [
-              "Docker keeps the image for fast restarts, and each update leaves the old version behind. Remove them with ",
-              code("docker image rm ghcr.io/ckessler2/easynnv-runner"),
-              " (add ",
-              code(":latest-abcrown"),
-              " for the α,β-CROWN version), then ",
+              "Docker keeps the image for fast restarts, and each update leaves the old version behind. Step 5 of ",
+              link(QUICK_START, "Get started"),
+              " gives the commands for your version: ",
+              code("docker image rm"),
+              " for the image, then ",
               code("docker image prune"),
-              ".",
+              " with easyNNV's label for old versions.",
             ],
           ],
         ]),
@@ -161,12 +161,13 @@ export function renderVehicleMethodPage() {
           "Solvers",
           info("Vehicle drives Marabou directly, and any other solver through VNN-LIB 2.0 queries. easyNNV runs α,β-CROWN through a small adapter (runner/vehicle-abcrown)."),
         ),
-        p("easyNNV comes in two versions, one per solver; pick one under Solvers in the start command. Both are free and open source, and have the same interface."),
+        p("easyNNV comes in three versions, one solver each; pick one under Solver in the start command. All are free and open source, and have the same interface."),
         table(
-          ["", "Marabou version (default)", "α,β-CROWN version"],
+          ["", "Marabou (default)", "α,β-CROWN, CPU", "α,β-CROWN, NVIDIA GPU"],
           [
-            ["Download", "650 MB", "About 3 GB (with PyTorch)"],
-            ["Memory", "4 GB is enough for the examples", "8 GB or more"],
+            ["Download", "650 MB", "About 3 GB (with PyTorch)", "About GPU_SIZE (with CUDA)"],
+            ["Memory", "4 GB is enough for the examples", "8 GB or more", "8 GB or more"],
+            ["Needs", "Docker", "Docker", "An NVIDIA GPU and driver (CUDA 12.8); NVIDIA's container toolkit on Linux, Docker Desktop with WSL 2 on Windows. Not on Macs."],
           ],
         ),
         defs([
@@ -176,7 +177,7 @@ export function renderVehicleMethodPage() {
           ],
           [
             link("https://github.com/Verified-Intelligence/alpha-beta-CROWN", "α,β-CROWN"),
-            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards; easyNNV runs it on the CPU. Each query first starts PyTorch (a few seconds), so on small networks Marabou is faster: on the tutorial's ACAS Xu 35 s against 5 s, and on MNIST (2 images) 140 s against 38 s, with the same verdicts. Try it on larger networks, or where Marabou times out.",
+            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards: the GPU version uses yours (started with --gpus all; without a GPU it falls back to the CPU), the CPU version runs anywhere. Each query first starts PyTorch (a few seconds), so on small networks Marabou is faster: on the tutorial's ACAS Xu 35 s against 5 s, and on MNIST (2 images) 140 s against 38 s, with the same verdicts. Try it on larger networks, or where Marabou times out.",
           ],
         ]),
         subhead(

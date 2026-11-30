@@ -55,7 +55,7 @@
   "screenshot": "https://ckessler2.github.io/robustness-calculator/screenshot.png",
   "featureList": [
     "Editor for Vehicle specifications with syntax highlighting and 15 examples",
-    "Verification with Marabou, or alpha-beta-CROWN in a second version",
+    "Verification with Marabou, or alpha-beta-CROWN on the CPU or an NVIDIA GPU",
     "Compile view of the solver queries, with live progress",
     "Counterexamples drawn as images and checked with the network",
     "Run records for reproducing results"
@@ -101,7 +101,7 @@
       "name": "How long does the first start take?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The first start downloads the image: 650 MB, about 2 minutes at 50 Mbit/s (the version with alpha-beta-CROWN is about 3 GB). Later starts take a few seconds, plus any update."
+        "text": "The first start downloads the image: 650 MB, about 2 minutes at 50 Mbit/s. The alpha-beta-CROWN versions are larger: about 3 GB on the CPU, about GPU_SIZE for NVIDIA GPUs. Later starts take a few seconds, plus any update."
       }
     },
     {
@@ -109,7 +109,7 @@
       "name": "Does it stay on my computer after I close it?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Closing the tab stops and deletes the container, but Docker keeps the downloaded image (650 MB, or about 3 GB for alpha-beta-CROWN) so the next start is fast, and each update leaves the old version behind. To free the space, run: docker image rm ghcr.io/ckessler2/easynnv-runner (add :latest-abcrown for that version), then docker image prune to delete old versions."
+        "text": "Closing the tab stops and deletes the container, but Docker keeps the downloaded image so the next start is fast, and each update leaves the old version behind. Step 5 of Get started gives the commands that remove them, for the version you chose."
       }
     },
     {
@@ -117,7 +117,7 @@
       "name": "Which solver should I use?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Marabou, the default: it is exact and light, and the fastest on small networks such as the tutorial's. alpha-beta-CROWN is the alternative, in its own, larger version of easyNNV; it is built for larger networks and runs on the CPU here. Each version has one solver; pick it in the start command."
+        "text": "Marabou, the default: it is exact and light, and the fastest on small networks such as the tutorial's. alpha-beta-CROWN is the alternative, in its own larger versions of easyNNV: one runs on the CPU, one on an NVIDIA GPU (much faster on large networks). Each version has one solver; pick it in the start command."
       }
     },
     {

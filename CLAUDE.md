@@ -9,9 +9,9 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
   (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
-  JupyterLab. Two image versions from one Dockerfile and one page: `marabou` (default, 650 MB)
-  and `abcrown` (α,β-CROWN on the CPU instead of Marabou, about 3 GB; tags end in `-abcrown`):
-  one solver per image. The app has two tabs, Editor | Method. On github.io, easyNNV's landing
+  JupyterLab. Three image versions from one Dockerfile and one page, one solver each: `marabou`
+  (default, 650 MB), `abcrown` (α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`) and
+  `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app has two tabs, Editor | Method. On github.io, easyNNV's landing
   page has the start steps with a command builder and a collapsed FAQ; features,
   troubleshooting, security and the screenshot are on its Method page.
 - **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
@@ -56,6 +56,8 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
     checks), then `node runner/check_parser.mjs <events file> Marabou` (`EASYNNV_SMOKE_OUTPUT`).
     The abcrown target: see STATE.md (it can't be built normally in the cloud sandbox; CI builds
     it; its smoke test has 51 checks).
+  - The abcrown-gpu target can't be tested on a GPU here or in CI (no GPU): CI tests its CPU
+    fallback; the owner tests it on a GPU.
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD
     `softwareVersion`, `dateModified`), `CITATION.cff` and `llms.txt`.
 - **Cloud sandbox notes:**
@@ -100,8 +102,11 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   into what α,β-CROWN reads; see STATE.md). One web interface for both: the page picks the
   image's solver, and the Solver menu shows its options (the other is listed as "not in this
   version"). The landing page's Solver dropdown picks the image; choosing α,β-CROWN sets 8 GB
-  and shows a note.
-  CI builds, tests and publishes both images independently. Measured: same verdicts as Marabou
+  and shows a note. A third image, `abcrown-gpu` (CUDA 12.8 PyTorch; the adapter uses the GPU
+  when `/dev/nvidiactl` or `/dev/dxg` exists), was added at the owner's request; untested on a
+  real GPU so far (waiting on the owner). Step 5 of the landing page gives the remove commands
+  for the chosen image (`removeCommands`, `src/vehicle/command.js`).
+  CI builds, tests and publishes the three images independently. Measured: same verdicts as Marabou
   on the examples, but slower on the tutorial's small networks (PyTorch starts per query).
 - **Landing page (2026-11-30):** header tagline "Web interface for Vehicle, that verifies neural
   network specifications" (the longer sentence stays in the meta description and JSON-LD); the

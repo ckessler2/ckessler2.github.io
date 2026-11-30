@@ -187,3 +187,14 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   the disk space (step 4's ⓘ, the FAQ, Method's Troubleshooting, `llms.txt`). The app's toolbar
   has one **Settings** menu (time limit, solver, its options) in place of the Solver and Time
   limit buttons; it fits the screen down to 320 px. GPU for α,β-CROWN: discussed, not built.
+- Later: **owner's decisions:** a step 5 with the commands to remove easyNNV, per solver; build
+  α,β-CROWN for NVIDIA GPUs as a third solver option (the owner will test it on a GPU).
+  - `runner/Dockerfile`: `abcrown-src` (one fetch), installed by `runner/install-abcrown.sh` with
+    CPU PyTorch (`abcrown`) or CUDA 12.8 PyTorch (`abcrown-gpu`, `--gpus all`).
+  - `runner/vehicle-abcrown` uses `--device cuda` in the GPU image when the container has a GPU,
+    else the CPU; `server.py` reports `gpu` and warns at start when the GPU image has none.
+  - `src/vehicle/command.js`: tags per variant, `--gpus all`, `removeCommands` (image rm, then a
+    prune of easyNNV's label only). Landing page: three solver options with notes, step 5.
+  - Tests: 50 unit tests; smoke test variants marabou (49), abcrown (52) and abcrown-gpu on its
+    CPU fallback (52, locally with a CUDA build of PyTorch); CI matrix of three, with a disk
+    clean-up for the GPU build.
