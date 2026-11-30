@@ -6,14 +6,15 @@ The page has two tools:
 
 - **Estimate** (working): quick verification estimates that run entirely in
   the browser, with no setup. Described below.
-- **Verify** (first version): complete verification of
+- **Verify**: complete verification of
   [Vehicle](https://vehicle-lang.readthedocs.io/) specifications with
-  Marabou, run by a local runner (a Docker container) behind the same page.
-  See [Verify](#verify).
+  Marabou, in an app that runs in Docker on your own machine (one container
+  serves the page and runs the tools, like JupyterLab). On the public site,
+  Verify is a landing page with the quick start. See [Verify](#verify).
 
 The nav has a tab per tool, **Estimate** and **Verify**; the active
 tool's sub-tabs follow it on the same line (Estimate: Run, Method, Results;
-Verify: Run, Method). Older links (`#/check`, `#/method`, `#/results`, `#/rapid…`, `#/vehicle…`)
+Verify: Get started on the public site or Run in the app, then Method). Older links (`#/check`, `#/method`, `#/results`, `#/rapid…`, `#/vehicle…`)
 still work.
 
 ## Estimate
@@ -174,9 +175,10 @@ src/
   spec/      points.js (CSV mode), vnnlib.js (VNNLIB properties), benchmark.js (built-in benchmarks)
   check/     ort-check.js (onnxruntime-web forward pass + self-test)
   worker/    attack-worker.js (owns tf, ort, the model and its layer chain)
-  vehicle/   runner-client.js (Verify: connection, heartbeat, streaming a job)
+  vehicle/   runner-client.js (Verify: key, heartbeat, streaming a job), output.js,
+             examples.js, counterexample.js
   app/, components/, pages/   UI (same structure and styles as ../plate-model)
-runner/      Verify's local runner (Python server, Dockerfile, smoke test, example)
+runner/      Verify's app (Python server, Dockerfile, smoke test, parser check, example)
 tests/       node:test suites; helpers/ (ONNX writer, seeded toy classifier,
              exact branch and bound); benchmarks/ (crown.js, attack-variants.js, triage.js)
 ```
@@ -184,26 +186,36 @@ tests/       node:test suites; helpers/ (ONNX writer, seeded toy classifier,
 ## Verify
 
 Vehicle and Marabou do all the work; easyNNV only makes them easier to run.
-On the **Run** tab:
+Verify is an **app in one Docker image**
+(`ghcr.io/ckessler2/easynnv-runner`): a small Python server that serves this
+page (with its libraries bundled, so nothing comes from a CDN) and runs
+`vehicle verify` for it. The public site's Verify tab explains it and gives
+the quick start for Windows and Linux:
 
-1. Start the runner with the command the tab shows (it holds the SHA-256 of
-   a random token made for this browser tab), then press **Connect runner**. The page contacts
-   `http://127.0.0.1:8765` only after that, and checks in every 5 seconds.
-   If nothing answers within 10 seconds, or Chrome's local-network permission
-   is denied, the page lists what to check and offers the same page served by
-   the runner itself (`http://127.0.0.1:8765/`, same origin, so no browser
-   permission is needed). Memory: 4 GB by default, 8 or 16 GB selectable.
-2. Write a specification, or choose an example under **Open**: the built-in
+1. Install Docker (Docker Desktop on Windows and macOS, Docker Engine on Linux).
+2. Run the start command:
+
+   ```sh
+   docker run --rm --init --pull=always --platform=linux/amd64 -p 127.0.0.1:8765:8765 --read-only --tmpfs /tmp:size=2g --cap-drop=ALL --security-opt=no-new-privileges --memory=4g --cpus=2 --pids-limit=256 ghcr.io/ckessler2/easynnv-runner
+   ```
+
+3. Open the link it prints, `http://127.0.0.1:8765/#/verify?token=…`. The
+   key in the link is made at each start; the tab keeps it (sessionStorage)
+   and the address bar drops it.
+4. Write a specification, or choose an example under **Open**: the built-in
    tiny network, or one of the Vehicle tutorial's examples (see below). The
    networks, datasets and parameters it declares each get an input, and
-   **Properties** chooses which to verify.
-3. Press **Verify**. Vehicle's output appears as it runs; **Cancel** stops it.
-   Matrix-valued counterexamples (e.g. an image perturbation) are drawn next to
-   the dataset image, and **Check with the network** confirms them in the
-   browser with onnxruntime. **Run record** (under Full output) downloads a
-   JSON file with the inputs' SHA-256 hashes, the image revision and every
-   package version, the limits, the verdicts, and a `docker run` command that
-   repeats the run with exactly the same image.
+   **Properties** chooses which to verify. Press **Verify**; **Cancel** stops
+   a run.
+5. Close the tab (or press **Stop easyNNV** in the status menu): the app stops
+   within 10 seconds and Docker deletes the container.
+
+Results: one row per property; matrix-valued counterexamples (e.g. an image
+perturbation) are drawn next to the dataset image, and **Check with the
+network** confirms them with onnxruntime. **Run record** (under Full output)
+downloads a JSON file with the inputs' SHA-256 hashes, the image revision and
+every package version, the limits, the verdicts, and a `docker run` command
+that repeats the run with exactly the same image.
 
 ### Examples
 
@@ -235,17 +247,15 @@ check that does not compile), and chapter 6 (a separate 5 GB artifact).
 The 50-image slices of chapters 3 and 4 need about 8 GB, more than the
 runner's 4 GB, so the examples use their first 10 images.
 
-The runner stops by itself when the page closes, or when you press
-**Disconnect** (in the status menu at the top right). The **Method** tab explains
-the design and the security measures in full.
+The **Method** tab explains the design and the security measures in full.
 
-`runner/` holds everything the tab runs on your machine:
+`runner/` holds everything the app runs on your machine:
 
 | File | What it is |
 | --- | --- |
-| `server.py` | Local HTTP server (standard library only): runs `vehicle verify`, streams its output, and checks every request (Origin, Host, token, tab id, content type); tracks open tabs; kills everything a run started and empties `/tmp` after it; also serves a copy of this page |
-| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; nothing pinned; build context is `robustness-calculator/` |
-| `smoke_test.py` | Starts the image hardened, verifies `example/`, checks the request rules, the served page and that the runner stops itself |
+| `server.py` | The app's HTTP server (standard library only): serves the page and its bundled libraries (rewriting jsDelivr URLs to `/vendor/`), makes the one-time key and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
+| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. Build context is `robustness-calculator/` |
+| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, and that the app stops itself |
 | `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output |
 | `example/` | `spec.vcl` (one true property, one false) and its 2-input ReLU network `model.onnx` (made by `make-model.js`) |
 
@@ -257,9 +267,10 @@ Each published image is tagged `latest`, with the date, with a content hash and
 with its revision (`YYYY-MM-DD-<commit>`, which `/status` and the run record
 report). A failed scheduled build opens an issue.
 
-The runner stops itself when the page goes: a closed tab stops a running job
-within about 4 seconds, and an idle runner stops after 2 minutes without a
-request (or 10 seconds after the page says it is closing).
+The app stops itself when its page goes: a closed tab stops a running job
+within about 4 seconds; the app stops 10 seconds after the last tab closes, 2
+minutes after the last tab was heard from, or 10 minutes after starting if its
+link is never opened.
 
 To build and test it locally (needs Docker):
 
@@ -269,31 +280,30 @@ docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner .
 python3 runner/smoke_test.py easynnv-runner
 ```
 
-When the page is served locally (see below), the start command it shows adds
-`-e EASYNNV_ORIGINS=<that origin>`, since the runner otherwise accepts only
-`https://ckessler2.github.io`.
+To try changes to the page in the app without rebuilding, mount the folder
+over the image's copy: add `-v "$PWD":/app/site:ro` to the start command (run
+from `robustness-calculator/`).
 
 Keep `-p 127.0.0.1:8765:8765` as it is: publishing the port on all interfaces
 (`-p 8765:8765` or `0.0.0.0`) would let other machines on your network reach
-the runner (they would still need the token).
+the app (they would still need the key).
 
 ### Security: known limits
 
 The Verify **Method** tab describes the security measures in full.
 These limits are known and accepted for now:
 
-- **Shared origin.** Everything under `ckessler2.github.io` shares one browser
-  origin, so a script on this page, or on another page of the site that
-  opened the easyNNV tab, could read that tab's runner token. easyNNV will
-  move to its own site later.
-- **Outbound network.** The runner container can make outbound connections;
+- **Outbound network.** The container can make outbound connections;
   blocking them would need a more complex start command.
 - **New releases.** The image takes new Vehicle and Marabou releases within a
   day, checked only by the smoke test. It installs nothing else (`--no-deps`),
   and there is no waiting period before new releases are used.
-- **Worker libraries.** TensorFlow.js and ONNX Runtime are imported by code in
-  Estimate's worker, so they cannot carry integrity hashes (the worker cannot
-  read the token).
+- **The printed key.** Anyone who can read the terminal or Docker's logs sees
+  the key; they can already control Docker, so this adds no risk.
+
+The earlier design (the public page talking to a local runner across origins)
+also had a shared-origin risk and browser permission prompts; serving the page
+from the container removed both.
 
 ### Roadmap
 
@@ -302,8 +312,9 @@ These limits are known and accepted for now:
 2. **Done:** the Run tab's first version (Connect, a `.vcl` editor with an
    example, inputs for the declared networks, datasets and parameters,
    Verify and Cancel, streamed output).
-3. Testing in Chrome, Firefox and Safari (the page served by the runner is
-   the way round if a browser blocks the public site).
+3. **Done:** one container serves the page and runs the tools (no runner to
+   connect, no cross-site requests). Still to test: Docker Desktop on Windows
+   and macOS, and Firefox and Safari as the app's browser.
 4. VNNLib verifiers: Vehicle can compile specifications to VNNLib queries, so
    verifiers such as
    [α,β-CROWN](https://github.com/Verified-Intelligence/alpha-beta-CROWN) can
@@ -312,15 +323,11 @@ These limits are known and accepted for now:
    run records. Still to do: a better editor (Vehicle includes a language
    server), and reading `vehicle --json` events instead of the text output.
 6. A combined mode: Estimate reads VNNLib, so it can first try Vehicle's
-   compiled queries in the browser and send only the undecided ones to the
-   runner.
+   compiled queries in the browser and send only the undecided ones to
+   Marabou.
 
 ### Open questions
 
-- Browsers treat requests from a public site to your own machine
-  differently. Recent Chrome asks for permission (the page detects a denial);
-  Safari and Brave may block them entirely. To be tested; the page served by
-  the runner avoids the question.
 - Marabou cannot express strict inequalities (x < y), so Vehicle relaxes them
   to x ≤ y and warns. Counterexamples can then sit exactly on a boundary; the
   Run tab points this out when it happens.

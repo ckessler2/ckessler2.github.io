@@ -1,0 +1,15 @@
+# GitHub Pages (Jekyll) settings. The site is plain static files; this only keeps
+# notes and documentation out of the published site (they stay on GitHub).
+exclude:
+  - "*.md"
+  - "**/*.md"
+  - CLAUDE.md
+  - LOG.md
+  - STATE.md
+  - README.md
+  - robustness-calculator/README.md
+  - robustness-calculator/robustness_checker_brief.md
+  - robustness-calculator/node_modules
+  - robustness-calculator/tests
+  - robustness-calculator/package.json
+  - robustness-calculator/package-lock.json

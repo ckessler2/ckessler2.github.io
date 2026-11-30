@@ -7,9 +7,10 @@ Everything is static HTML, CSS and JavaScript with no build step; `README.md` li
 Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 
 - **Estimate:** in-browser bounds on robust accuracy for ONNX models.
-- **Verify:** a Vehicle `.vcl` editor that runs Vehicle and Marabou in a local Docker "runner"
-  (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
-  `.github/workflows/runner-image.yml`).
+- **Verify:** an app in one Docker image (`robustness-calculator/runner/`, image
+  `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by `.github/workflows/runner-image.yml`). It
+  serves the page and runs Vehicle and Marabou, like JupyterLab. On github.io, Verify is a landing
+  page with the quick start.
 
 **People:** Colin Kessler (owner). Claude sessions work on branches named `claude/…`.
 
@@ -22,10 +23,12 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   are structured, not collapsed.
 - **Short names:** easyNNV, Estimate, Verify.
 - **Later, only when asked:** Train (property-driven training) and VNNLIB verifiers.
-- **The runner lives and dies with the tab:** beacon on close, heartbeat every 5 s, 120 s idle
-  stop, Disconnect button.
+- **The app lives and dies with its tab:** beacon on close, heartbeat every 5 s, 120 s idle stop,
+  Stop easyNNV button.
+- **Keep the public site as a landing page plus Estimate.** The landing page explains everything,
+  with quick starts for Windows and Linux.
+- **Keep `.md` files off the published site** (`_config.yml` excludes them).
 - **Accepted, documented security limits:**
-  - a shared github.io origin, until easyNNV gets its own site;
   - no cooldown on new releases;
   - outbound network allowed from the container.
 - **Licence:** MIT, chosen by Claude; confirm with the owner if it comes up.
@@ -54,37 +57,38 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 
 ## Current state
 
-**Settled (2026-11-19):**
+**Settled (2026-11-30):**
 
-- easyNNV Estimate and Verify are live on `main`.
-- Verify has:
-  - 14 Vehicle tutorial examples;
-  - counterexample images checked in the browser;
-  - run records with a repeat command;
-  - a fallback where the runner serves the page itself at `http://127.0.0.1:8765/`.
-- Estimate's wording and comparison claims were made defensible after an adversarial review.
-- The image build checks newest releases and the output parser, tags each revision, and opens an
-  issue when a scheduled build fails. The last build passed.
+- **Verify reworked into a self-contained app,** at the owner's request: one container serves the
+  page (libraries bundled, works offline) and runs Vehicle and Marabou.
+  - The user runs one command and opens the printed link (one-time key).
+  - No more Connect runner, cross-site requests, browser permission prompts or shared-origin risk.
+  - It stops when the tab closes.
+- **On github.io,** Verify's first tab is a landing page ("Get started", Windows/Linux quick
+  start); Estimate is unchanged.
+- **Tested:**
+  - smoke test, 39 checks;
+  - parser check;
+  - 39 unit tests;
+  - browser tests of the app with all CDNs blocked: tiny example, Fashion-MNIST counterexample
+    check, Estimate benchmark, MathJax, reload, no key, Stop, closing the tab;
+  - the landing page at 1280 and 375 px.
 
-**Open (2026-11-30): rework Verify into a Docker app with its own interface, waiting on the
-owner.**
+**Open, waiting on the owner:**
 
-- **Why:** the owner finds the "public page + open local port + Connect runner" design too janky
-  to share.
-- **Proposal:** make the page the runner serves (Jupyter-style: `docker run`, then open the
-  printed link) the main way to use Verify.
-- **Undecided:**
-  - whether the github.io page stays as a landing page plus Estimate;
-  - whether the runner still stops when the tab closes.
+- the design questions listed in `LOG.md` (2026-11-30);
+- testing on Windows and macOS (only Linux and Chromium were tested here).
 
-**Backlog:** see `STATE.md`, which also has the runner's security model, CI details, example
-timings and hard-won facts.
+**Backlog:** see `STATE.md`, which also has the app's security model, CI details, example timings
+and hard-won facts.
 
 **Key files:**
 
 - `robustness-calculator/README.md`
-- `robustness-calculator/src/pages/vehicle-page.js`
-- `robustness-calculator/src/vehicle/runner-client.js`
 - `robustness-calculator/runner/server.py`
+- `robustness-calculator/runner/Dockerfile`
+- `robustness-calculator/src/vehicle/runner-client.js`
+- `robustness-calculator/src/pages/vehicle-page.js`
+- `robustness-calculator/src/pages/verify-landing-page.js`
 - `STATE.md`
 - `LOG.md`

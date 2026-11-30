@@ -1,16 +1,20 @@
-"""easyNNV runner: a small local HTTP server that runs `vehicle verify` for the easyNNV page.
+"""easyNNV app: serves the easyNNV page and runs `vehicle verify` for it, in one container.
 
-Standard library only. Meant to run inside the runner image (see Dockerfile), started with
-the command the page shows. The runner stops itself when the page goes away.
+Standard library only. Meant to run inside the image (see Dockerfile), started with
+`docker run ... -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. At start it makes a
+random key and prints a link holding it (in the URL fragment, which browsers never send); the
+page opened from that link keeps the key for its tab. The app stops itself when the page goes.
 
-Endpoints (every request needs the page's Origin, a local Host, the token and the tab's id):
+Like Jupyter, everything is same-origin: the page and its API come from this server, so no
+other site is allowed in (no CORS). Requests to the API need a local Host, this page's own
+origin, the key and the tab's id:
   GET  /status    versions, solvers, whether a job is running. Each tab polls it as a heartbeat.
   POST /verify    JSON job; the reply streams newline-delimited JSON events while Vehicle runs.
-  POST /shutdown  a tab is closing (sent by navigator.sendBeacon; body "<token> <tab id>").
+  POST /shutdown  a tab is closing (sent by navigator.sendBeacon; body "<key> <tab id>").
+Everything else is a GET for the page's files (public, read-only; only a local Host).
 
-The runner is given only the SHA-256 of the token (EASYNNV_TOKEN_SHA256), so the token itself
-is not in the start command, the process list or the container's environment, where code
-running in a job could read it.
+Only the key's SHA-256 is kept, so the key is not in the environment, where code running in a
+job could read it.
 """
 
 import base64
@@ -22,6 +26,7 @@ import os
 import platform
 import queue
 import re
+import secrets
 import select
 import shutil
 import signal
@@ -33,18 +38,20 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-TOKEN_SHA256 = os.environ.get("EASYNNV_TOKEN_SHA256", "").strip().lower()
-ORIGINS = set(os.environ.get("EASYNNV_ORIGINS", "https://ckessler2.github.io").split()) - {"null"}
+TOKEN_SHA256 = ""  # set in main(): the SHA-256 of the key in the printed link
 HOST_PORT = os.environ.get("EASYNNV_HOST_PORT", "8765")  # the port as published on the host
 HOSTS = {f"127.0.0.1:{HOST_PORT}", f"localhost:{HOST_PORT}"}
-# The image also serves the page itself, for browsers that block a public site from reaching this
-# machine. That page's own origin is then allowed too; it is served only from this folder.
-SITE = os.path.realpath(os.environ.get("EASYNNV_SITE", "/app/site"))
-if os.path.isdir(SITE):
-    ORIGINS |= {f"http://127.0.0.1:{HOST_PORT}", f"http://localhost:{HOST_PORT}"}
+ORIGINS = {f"http://127.0.0.1:{HOST_PORT}", f"http://localhost:{HOST_PORT}"}  # this page only
+SITE = os.path.realpath(os.environ.get("EASYNNV_SITE", "/app/site"))  # the page's files
+VENDOR = os.path.realpath(os.environ.get("EASYNNV_VENDOR", "/app/vendor"))  # its libraries
+# The page loads its libraries from jsDelivr on the public site; here they come from the image,
+# so the app works offline and loads nothing from elsewhere.
+CDN = b"https://cdn.jsdelivr.net/npm/"
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-              ".css": "text/css; charset=utf-8", ".vcl": "text/plain; charset=utf-8",
-              ".onnx": "application/octet-stream", ".json": "application/json", ".svg": "image/svg+xml"}
+              ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+              ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream",
+              ".json": "application/json", ".svg": "image/svg+xml", ".wasm": "application/wasm"}
+START_TIMEOUT = float(os.environ.get("EASYNNV_START_TIMEOUT", "600"))  # to open the link at first
 IDLE_TIMEOUT = float(os.environ.get("EASYNNV_IDLE_TIMEOUT", "120"))  # seconds without a tab
 SHUTDOWN_GRACE = 10.0  # after the last tab closes, a reloaded page has this long to reconnect
 MAX_TIMEOUT = int(os.environ.get("EASYNNV_MAX_TIMEOUT", "3600"))
@@ -66,7 +73,7 @@ PARAMETER_VALUE = re.compile(r"-?[0-9]+(\.[0-9]+)?([eE]-?[0-9]+)?|True|False")
 
 state = threading.Lock()
 tabs = {}  # tab id -> when it was last heard from
-deadline = time.monotonic() + IDLE_TIMEOUT  # exit at this time if no tab is open and no job runs
+deadline = time.monotonic() + START_TIMEOUT  # exit at this time if no tab is open and no job runs
 job_lock = threading.Lock()
 current = None  # (process, folder) of the running job
 
@@ -89,7 +96,7 @@ def tab_closed(tab):
 def check_token(value):
     if not isinstance(value, str) or not value.isascii():
         return False
-    return hmac.compare_digest(hashlib.sha256(value.encode()).hexdigest(), TOKEN_SHA256)
+    return bool(TOKEN_SHA256) and hmac.compare_digest(hashlib.sha256(value.encode()).hexdigest(), TOKEN_SHA256)
 
 
 def versions():
@@ -124,6 +131,32 @@ def packages():
 
 
 VERSIONS = versions()
+
+
+def limits():
+    """The container's memory and CPU limits (cgroup v2, or v1 on older systems), for run records."""
+    def read(*paths):
+        for path in paths:
+            try:
+                with open(path) as handle:
+                    return handle.read().split()
+            except OSError:
+                pass
+        return None
+
+    memory = read("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes")
+    cpu = read("/sys/fs/cgroup/cpu.max")
+    if cpu is None:  # v1: quota and period in two files
+        quota, period = read("/sys/fs/cgroup/cpu/cpu.cfs_quota_us"), read("/sys/fs/cgroup/cpu/cpu.cfs_period_us")
+        cpu = [quota[0], period[0]] if quota and period else None
+    unlimited = 2**60  # v1 reports "no limit" as a huge number
+    return {
+        "memoryGB": round(int(memory[0]) / 2**30, 2) if memory and memory[0].isdigit() and int(memory[0]) < unlimited else None,
+        "cpus": round(int(cpu[0]) / int(cpu[1]), 2) if cpu and cpu[0].isdigit() and int(cpu[1]) > 0 else None,
+    }
+
+
+LIMITS = limits()
 
 # --- jobs --------------------------------------------------------------------------------------
 
@@ -252,13 +285,13 @@ class Handler(BaseHTTPRequestHandler):
     def allowed(self, need_token=True):
         """Reject before doing any work. Returns True if the request may proceed."""
         if self.header("Host") not in HOSTS:  # defeats DNS rebinding
-            self.reply(403, {"error": "wrong Host"}, cors=False)
+            self.reply(403, {"error": "wrong Host"})
             return False
-        # Browsers leave out Origin on same-origin GETs: then only the page this runner serves
-        # (Sec-Fetch-Site, which pages cannot set) may go on. Anything else needs an allowed Origin.
+        # Only this page: browsers send its Origin, except on same-origin GETs, which carry
+        # Sec-Fetch-Site: same-origin instead (a header pages cannot set). Other sites are refused.
         same_origin = self.header("Origin") is None and self.header("Sec-Fetch-Site") == "same-origin"
-        if not (same_origin and os.path.isdir(SITE)) and self.header("Origin") not in ORIGINS:
-            self.reply(403, {"error": "origin not allowed"}, cors=False)
+        if not same_origin and self.header("Origin") not in ORIGINS:
+            self.reply(403, {"error": "origin not allowed"})
             return False
         if self.headers.get("Transfer-Encoding") is not None:
             self.reply(400, {"error": "send a Content-Length, not chunked data"})
@@ -272,17 +305,9 @@ class Handler(BaseHTTPRequestHandler):
                 return False
         return True
 
-    def cors_headers(self):
-        if self.header("Origin") is None:  # same-origin request: no CORS headers needed
-            return
-        self.send_header("Access-Control-Allow-Origin", self.header("Origin"))
-        self.send_header("Vary", "Origin")
-
-    def reply(self, status, body, cors=True):
+    def reply(self, status, body):
         data = json.dumps(body).encode()
-        self.send_response(status)
-        if cors:
-            self.cors_headers()
+        self.send_response(status)  # never any CORS headers: other sites cannot read replies
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
@@ -313,18 +338,23 @@ class Handler(BaseHTTPRequestHandler):
             return True
 
     def serve_site(self):
-        """The page's own files (public, read-only): no token needed, but the Host is checked."""
+        """The page's own files (public, read-only): no key needed, but the Host is checked."""
         if self.header("Host") not in HOSTS:
-            return self.reply(403, {"error": "wrong Host"}, cors=False)
+            return self.reply(403, {"error": "wrong Host"})
         path = self.path.split("?", 1)[0].split("#", 1)[0]
         if path in ("", "/"):
             path = "/index.html"
-        file = os.path.realpath(os.path.join(SITE, path.lstrip("/")))
+        root, rest = (VENDOR, path[len("/vendor/"):]) if path.startswith("/vendor/") else (SITE, path.lstrip("/"))
+        file = os.path.realpath(os.path.join(root, rest))
         kind = SITE_TYPES.get(os.path.splitext(file)[1])
-        if not file.startswith(SITE + os.sep) or kind is None or not os.path.isfile(file):
-            return self.reply(404, {"error": "not found"}, cors=False)
+        if not file.startswith(root + os.sep) or kind is None or not os.path.isfile(file):
+            return self.reply(404, {"error": "not found"})
         with open(file, "rb") as handle:
             data = handle.read()
+        if root == SITE and kind.startswith("text/"):
+            data = data.replace(CDN, b"/vendor/npm/")
+            if path == "/index.html":  # tells the page it is the app, not the public site
+                data = data.replace(b"<html ", b'<html data-app="1" ', 1)
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
@@ -338,21 +368,11 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- endpoints ------------------------------------------------------------
 
-    def do_OPTIONS(self):  # CORS preflight
-        if not self.allowed(need_token=False):
-            return
-        self.send_response(204)
-        self.cors_headers()
-        self.send_header("Access-Control-Allow-Methods", "GET, POST")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-EasyNNV-Token, X-EasyNNV-Tab")
-        if self.headers.get("Access-Control-Request-Private-Network"):
-            self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Max-Age", "600")
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+    def do_OPTIONS(self):  # a CORS preflight: only other sites send these, and they are refused
+        self.reply(403, {"error": "origin not allowed"})
 
     def do_GET(self):
-        if self.path != "/status" and os.path.isdir(SITE):
+        if self.path != "/status":
             return self.serve_site()
         if not self.allowed():
             return
@@ -360,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         tab_seen(self.header("X-EasyNNV-Tab"))
         self.reply(200, {"versions": VERSIONS, "solvers": list(SOLVERS), "busy": job_lock.locked(),
-                         "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT})
+                         "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT, "limits": LIMITS})
 
     def do_POST(self):
         if self.path == "/shutdown":
@@ -407,7 +427,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(507, {"error": "could not store the job's files"})
 
         self.send_response(200)
-        self.cors_headers()
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Transfer-Encoding", "chunked")
@@ -521,14 +540,23 @@ def watchdog():
 
 
 def main():
-    if not re.fullmatch(r"[0-9a-f]{64}", TOKEN_SHA256):
-        sys.exit("EASYNNV_TOKEN_SHA256 must be set: start the runner with the command on the easyNNV page.")
+    global TOKEN_SHA256
+    if not os.path.isfile(os.path.join(SITE, "index.html")):
+        sys.exit(f"The page's files are missing from {SITE}: use the easyNNV image.")
     if os.geteuid() == 0:
-        print("Warning: running as root. Use the runner image, which runs as an unprivileged user.")
+        print("Warning: running as root. Use the easyNNV image, which runs as an unprivileged user.")
     server = Server(("0.0.0.0", 8765), Handler)  # Docker publishes it on 127.0.0.1 only
+    key = secrets.token_hex(16)
+    TOKEN_SHA256 = hashlib.sha256(key.encode()).hexdigest()
+    link = f"http://127.0.0.1:{HOST_PORT}/#/verify?token={key}"
+    del key
     threading.Thread(target=watchdog, daemon=True).start()
-    print(f"easyNNV runner ready: Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}.", flush=True)
-    print(f"Waiting for the page on http://127.0.0.1:{HOST_PORT}; it stops when the page closes.", flush=True)
+    print(f"easyNNV is ready (Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}).", flush=True)
+    print(f"\n  Open this link in your browser:\n\n    {link}\n", flush=True)
+    print("The link holds a one-time key for this session; don't share it.", flush=True)
+    del link
+    print(f"easyNNV stops when you close its tab (or after {int(START_TIMEOUT // 60)} minutes if it is never "
+          "opened), or press Ctrl+C.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -12,7 +12,8 @@ const routes = {
   estimate: { group: "Estimate", label: "Run", render: renderCheckPage },
   "estimate-method": { group: "Estimate", label: "Method", render: renderMethodPage },
   "estimate-results": { group: "Estimate", label: "Results", render: renderResultsPage },
-  verify: { group: "Verify", label: "Run", render: renderVehiclePage },
+  // On the public site, Verify's first tab is the landing page with the quick start.
+  verify: { group: "Verify", label: document.documentElement.dataset.app === "1" ? "Run" : "Get started", render: renderVehiclePage },
   "verify-method": { group: "Verify", label: "Method", render: renderVehicleMethodPage },
 };
 
@@ -28,10 +29,13 @@ const aliases = {
   "vehicle-method": "verify-method",
 };
 
+// In the app (served by the Docker container) Verify is the main tool; on the public site, Estimate.
+const DEFAULT_ROUTE = document.documentElement.dataset.app === "1" ? "verify" : "estimate";
+
 function resolveRoute() {
-  const key = window.location.hash.replace(/^#\/?/, "") || "estimate";
+  const key = window.location.hash.replace(/^#\/?/, "").split("?")[0] || DEFAULT_ROUTE;
   const routeKey = aliases[key] ?? key;
-  return routes[routeKey] ? routeKey : "estimate";
+  return routes[routeKey] ? routeKey : DEFAULT_ROUTE;
 }
 
 function displayToggles(appState, state, render) {
@@ -103,7 +107,7 @@ export function createRouter(root, state, worker) {
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
     const title = el("a", "site-title", "easyNNV");
-    title.href = "#/estimate";
+    title.href = `#/${DEFAULT_ROUTE}`;
     bar.append(title, renderToolSwitch(routes, activeRoute), el("span", "header-spacer"), displayToggles(appState, state, render));
     header.append(bar, renderSubtabs(routes, activeRoute));
 

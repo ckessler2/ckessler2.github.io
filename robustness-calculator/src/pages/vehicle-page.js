@@ -2,35 +2,30 @@ import { el, info, hint, statusPill, emptyState, button, popover, copyButton } f
 import { readFileBytes } from "../components/file-input.js";
 import { downloadTextFile } from "../components/download.js";
 import {
-  RUNNER_URL,
   runner,
   subscribe,
-  connect,
-  stopConnecting,
-  disconnect,
-  startCommand,
+  stopApp,
   runJob,
   cancelJob,
-  memoryLimit,
-  setMemoryLimit,
-  MEMORY_CHOICES,
-  runnerPageUrl,
   IMAGE,
+  IN_APP,
+  START_COMMAND,
 } from "../vehicle/runner-client.js";
 import { displayText, parseVehicleOutput, verdictLabel } from "../vehicle/output.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
+import { renderVerifyLanding } from "./verify-landing-page.js";
 import { asMatrix, confirmCounterexample, datasetMatrix, drawMatrix, parseIdx } from "../vehicle/counterexample.js";
 
-// Verify Run tab: a .vcl editor beside the result. The toolbar holds the one main action
-// (Connect runner / Verify / Cancel), the specification's inputs and the runner's status. Runner
-// setup appears in the result pane only while not connected. Vehicle's output is read into one
+// Verify Run tab in the app (served by the Docker container; on the public site this tab is the
+// landing page, verify-landing-page.js): a .vcl editor beside the result. The toolbar holds the
+// main action (Verify / Cancel), the specification's inputs and the app's status. When the app is
+// not reachable (no key, stopped), the result pane says what to do. Vehicle's output is read into one
 // row per property; the raw text stays available under "Full output".
 //
 // Typing never redraws the editor: runner events, streamed output and edits update the toolbar
 // and the result pane in place (current.refresh), so the editor keeps focus and selection.
 
 const METHOD = "#/verify-method";
-const DOCKER_URL = "https://docs.docker.com/get-started/get-docker/";
 
 const form = {
   specification: "",
@@ -48,7 +43,6 @@ const form = {
 const selectedProperties = (found) => found.properties.filter((name) => !form.skip.has(name));
 
 const view = {
-  showFullCommand: false,
   fullOutputOpen: false,
   expanded: new Map(), // property name -> open
 };
@@ -122,7 +116,7 @@ function verify() {
     properties: chosen,
     job,
     info: runner.info,
-    memory: memoryLimit(),
+    limits: runner.info?.limits ?? null,
     started: new Date().toISOString(),
   };
   runJob(job, scheduleOutput);
@@ -207,12 +201,6 @@ function buildToolbar() {
   primary.addEventListener("click", () => {
     if (isRunning()) cancelJob();
     else if (isConnected()) verify();
-    else if (runner.connection !== "connecting") {
-      connect();
-      if (window.matchMedia("(max-width: 799px)").matches) {
-        current?.output.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }
   });
   const needs = el("span", "vw-needs");
 
@@ -430,10 +418,9 @@ function buildToolbar() {
       pill.lastChild.append(el("span", "vw-wide-only", ` · Vehicle ${versionOf(runner.info?.versions?.vehicle)}`));
     }
     else if (c === "connecting") pill = statusPill("busy", "Connecting…");
-    else if (c === "lost") pill = statusPill("warn", "Disconnected");
-    else if (c === "wrong-token") pill = statusPill("error", "Token refused");
-    else if (c === "refused") pill = statusPill("error", "Connection refused");
-    else pill = statusPill("idle", "Not connected");
+    else if (c === "stopped") pill = statusPill("idle", "Stopped");
+    else if (c === "lost") pill = statusPill("warn", "Stopped");
+    else pill = statusPill("error", "No key");
     pillButton.replaceChildren(pill, el("span", "vw-pill-caret", "▾"));
 
     const parts = [];
@@ -441,15 +428,15 @@ function buildToolbar() {
       const v = runner.info?.versions ?? {};
       parts.push(
         el("p", "", `Vehicle ${versionOf(v.vehicle)} · Marabou ${v.maraboupy ?? "?"}`),
-        el("p", "vw-muted", `Runner image ${v.image ?? "unknown"}`),
-        el("p", "", "The runner stops when you close this page, or when you disconnect."),
-        button("Disconnect", {
-          onClick: disconnect,
-          title: isRunning() ? "Cancels the running job" : "Stops the runner unless another easyNNV tab uses it",
+        el("p", "vw-muted", `Image ${v.image ?? "unknown"}`),
+        el("p", "", "easyNNV stops when you close this tab, or now:"),
+        button("Stop easyNNV", {
+          onClick: stopApp,
+          title: isRunning() ? "Cancels the running job and stops the container" : "Stops the container (unless another easyNNV tab uses it)",
         }),
       );
     } else {
-      parts.push(el("p", "", `Runs on your machine. This page talks only to ${RUNNER_URL}, and only after you press Connect.`));
+      parts.push(el("p", "", "easyNNV runs on your machine, in Docker."));
     }
     const more = el("a", "inline-link", "How it works →");
     more.href = METHOD;
@@ -472,9 +459,9 @@ function buildToolbar() {
       primary.className = "run-button vw-primary";
       primary.disabled = missing.length > 0;
     } else {
-      primary.textContent = runner.connection === "connecting" ? "Connecting…" : "Connect runner";
+      primary.textContent = "Verify";
       primary.className = "run-button vw-primary";
-      primary.disabled = runner.connection === "connecting";
+      primary.disabled = true;
     }
     needs.textContent = form.loading
       ? `Loading ${form.loading}…`
@@ -518,118 +505,37 @@ function buildToolbar() {
 
 // ---- result pane: runner setup ----------------------------------------------------------------
 
-function renderSetup() {
+function renderAppState() {
   const box = el("div", "vw-setup");
-  const lost = runner.connection === "lost";
-  const title = el("h3", "vw-pane-title", lost ? "The runner has stopped " : "Start the runner ");
-  box.append(title);
-  title.append(
-    info(
-      `Verification runs in a Docker container on your own machine. This page talks only to ${RUNNER_URL}, and only after you press Connect runner. Your browser may ask to allow this.`,
-      METHOD,
-    ),
-  );
-
-  const steps = el("ol", "vw-steps");
-
-  const docker = el("li");
-  const dockerLink = el("a", "inline-link", "Install Docker ↗");
-  dockerLink.href = DOCKER_URL;
-  dockerLink.target = "_blank";
-  dockerLink.rel = "noopener noreferrer";
-  docker.className = "vw-step-inline";
-  docker.append(dockerLink, el("span", "vw-muted", " and start it"));
-
-  const command = el("li");
-  const commandLine = el("div", "vw-command");
-  const commandText = el("code", view.showFullCommand ? "vw-command-text is-full" : "vw-command-text", startCommand());
-  commandText.title = view.showFullCommand ? "" : "Show full command to read it all";
-  commandLine.append(commandText, copyButton(() => startCommand()));
-  const toggle = el("button", "vw-link-button", view.showFullCommand ? "Hide full command" : "Show full command");
-  toggle.type = "button";
-  toggle.addEventListener("click", () => {
-    view.showFullCommand = !view.showFullCommand;
-    current?.refreshOutput();
-  });
-  const memory = document.createElement("select");
-  memory.className = "vw-memory";
-  memory.setAttribute("aria-label", "Memory for the runner");
-  for (const gb of MEMORY_CHOICES) {
-    const option = el("option", "", `${gb} GB memory`);
-    option.value = String(gb);
-    option.selected = gb === memoryLimit();
-    memory.append(option);
-  }
-  memory.addEventListener("change", () => setMemoryLimit(Number(memory.value)));
-  const commandMeta = el("div", "vw-command-meta");
-  commandMeta.append(
-    toggle,
-    memory,
-    el("span", "", "First start downloads about 650 MB"),
-    info(
-      "The image is built for x86 (Marabou has no ARM build), so Apple Silicon Macs run it under emulation, several times slower. More memory lets larger datasets fit; Docker Desktop must have at least that much (Settings → Resources).",
-    ),
-  );
-  command.append(el("span", "", "Run in a terminal"), commandLine, commandMeta);
-
-  const press = el("li");
-  if (runner.connection === "connecting") {
-    press.append(
-      statusPill("busy", "Waiting for the runner…"),
-      " ",
-      button("Stop waiting", { onClick: stopConnecting }),
+  const c = runner.connection;
+  const restart = () => {
+    const line = el("div", "vw-command");
+    line.append(el("code", "vw-command-text", START_COMMAND), copyButton(() => START_COMMAND));
+    return line;
+  };
+  if (c === "connecting") {
+    box.append(statusPill("busy", "Connecting to easyNNV…"));
+  } else if (c === "no-token") {
+    box.append(
+      el("h3", "vw-pane-title", "Open the link from the terminal"),
+      hint("easyNNV prints a link with a one-time key when it starts. Open that link (this address alone has no key); the key stays with the tab."),
+    );
+  } else if (c === "wrong-token") {
+    box.append(
+      el("h3", "vw-pane-title", "This key is from an earlier start"),
+      hint("Open the link easyNNV printed most recently in its terminal."),
     );
   } else {
-    press.append(el("span", "", "Press "), el("strong", "", "Connect runner"));
-  }
-  steps.append(docker, command, press);
-  box.append(steps);
-
-  if (runner.connection === "wrong-token") {
     box.append(
-      el("p", "error-text", "The runner refused this page's token."),
-      hint("It was started from another tab or with an older command. Stop it (Ctrl+C) and run the command above."),
+      el("h3", "vw-pane-title", c === "stopped" ? "easyNNV has stopped" : "easyNNV is no longer running"),
+      hint(
+        c === "stopped"
+          ? "The container stops within 10 seconds. To verify again, start it in a terminal and open the new link it prints:"
+          : "Its terminal was closed, or Docker stopped. To verify again, start it in a terminal and open the new link it prints:",
+      ),
+      restart(),
     );
-  } else if (runner.connection === "refused") {
-    box.append(
-      el("p", "error-text", "The runner refused the connection."),
-      hint("An old runner or another program may be on port 8765. Stop it and run the command above."),
-    );
-  } else if (lost) {
-    title.after(hint("Its terminal was closed, or Docker stopped. To keep verifying, start it again:"));
-  } else if (runner.error) {
-    box.append(el("p", "error-text", runner.error));
-  } else if (runner.notice) {
-    title.after(hint(runner.notice));
   }
-  if (runner.blocked || runner.slow || (runner.error && runner.connection === "idle")) box.append(renderTroubleshooting());
-  return box;
-}
-
-/** What to check when the page cannot reach the runner, with the page served by the runner as a way round. */
-function renderTroubleshooting() {
-  const box = el("div", "vw-trouble");
-  const link = el("a", "inline-link", "Open this page from the runner ↗");
-  link.href = runnerPageUrl();
-  link.target = "_blank";
-  link.rel = "noopener";
-  if (runner.blocked) {
-    box.append(
-      el("p", "error-text", "Your browser blocks this site from reaching your computer."),
-      hint("Allow local network access in the site settings (the icon left of the address), then press Connect runner again, or:"),
-      link,
-    );
-    return box;
-  }
-  const list = el("ul", "vw-trouble-list");
-  list.append(
-    el("li", "", "Is the terminal showing “easyNNV runner ready”? The first start downloads the image first."),
-    el("li", "", "Did the browser ask to allow access to your computer or local network? Allow it."),
-  );
-  const fallback = el("li");
-  fallback.append("Safari, Brave and some settings block this site from reaching the runner. ", link, " instead (the runner must be running).");
-  list.append(fallback);
-  box.append(el("p", "vw-trouble-title", "Not connecting?"), list);
   return box;
 }
 
@@ -972,7 +878,7 @@ async function runRecord() {
       maraboupy: versions.maraboupy,
       python: versions.python,
       packages: versions.packages ?? [],
-      limits: { memoryGB: run.memory, cpus: 2, timeoutSeconds: run.job.timeout },
+      limits: { ...(run.limits ?? {}), timeoutSeconds: run.job.timeout },
     },
     inputs: { specification: run.job.specification, networks, datasets, parameters: run.job.parameters, properties: run.job.properties },
     repeat: {
@@ -1063,7 +969,7 @@ function renderOutputPane(pane) {
   const found = declarations(form.specification);
   const parts = [];
   if (form.error) parts.push(el("p", "error-text", form.error));
-  if (!isConnected()) parts.push(renderSetup());
+  if (!isConnected()) parts.push(renderAppState());
   if (runner.job) parts.push(renderResults(found));
   else if (isConnected()) parts.push(renderPending(found));
   pane.replaceChildren(...parts);
@@ -1072,6 +978,7 @@ function renderOutputPane(pane) {
 // ---- page -------------------------------------------------------------------------------------
 
 export function renderVehiclePage() {
+  if (!IN_APP) return renderVerifyLanding();
   if (!form.exampleLoaded && !form.specification) loadExample();
 
   const page = el("section", "page-flow vw-page");

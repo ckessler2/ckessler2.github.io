@@ -30,4 +30,28 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   `robustness-calculator/HANDOVER.md` into `STATE.md`, since separate handover files are not
   allowed.
 - Discussed reworking Verify into a self-contained Docker app with a built-in web interface (the
-  Jupyter pattern). Waiting on the owner's decision; no code changed.
+  Jupyter pattern).
+- **Decided by the owner:**
+  - stop when the tab closes;
+  - keep github.io as a landing page plus Estimate, with Windows and Linux quick starts;
+  - keep `.md` files off the site.
+- **Implemented:**
+  - `runner/server.py`:
+    - makes and prints a one-time key link;
+    - same-origin only (no CORS);
+    - serves the page with its libraries bundled from `/vendor`;
+    - waits 10 min at start for the link to be opened;
+    - reports its limits.
+  - `runner/Dockerfile`: a `vendor` stage (`npm pack`).
+  - `runner/smoke_test.py`: 39 checks.
+  - `src/vehicle/runner-client.js`, `src/pages/vehicle-page.js`,
+    `src/pages/vehicle-method-page.js` and `src/app/router.js` updated.
+  - New `src/pages/verify-landing-page.js`.
+  - `css/vehicle.css` updated.
+  - README updated.
+  - `_config.yml` excludes `.md` files from Pages; checked with a local Jekyll 3.10 build.
+- **Open design questions:**
+  - the image name;
+  - Windows and macOS testing;
+  - a screenshot on the landing page;
+  - whether the app should keep running across reloads longer than 10 s.

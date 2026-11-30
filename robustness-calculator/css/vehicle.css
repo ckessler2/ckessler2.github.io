@@ -716,40 +716,6 @@ details.vw-row[open] > summary .vw-row-head::after {
   align-items: center;
 }
 
-.vw-memory {
-  font: inherit;
-  padding: 1px 4px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
-  color: inherit;
-}
-
-/* Not connecting: what to check, and the page served by the runner as a way round. */
-.vw-trouble {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: var(--font-size-small);
-}
-
-.vw-trouble p {
-  margin: 0;
-}
-
-.vw-trouble-title {
-  font-weight: 600;
-}
-
-.vw-trouble-list {
-  margin: 0;
-  padding-left: 1.2em;
-  display: grid;
-  gap: 4px;
-}
-
 /* Counterexamples drawn as images */
 .vw-cex {
   display: grid;
@@ -801,4 +767,19 @@ details.vw-row[open] > summary .vw-row-head::after {
   white-space: pre-wrap;
   word-break: break-all;
   font-size: 11px;
+}
+
+/* Verify on the public site: the quick start */
+.landing-os {
+  margin: 4px 0 12px;
+  width: max-content;
+}
+
+.docs-steps .vw-command {
+  margin-top: 6px;
+}
+
+.landing-command .vw-command-text.is-full {
+  white-space: pre-wrap;
+  word-break: break-all;
 }

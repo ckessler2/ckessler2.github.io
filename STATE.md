@@ -1,7 +1,7 @@
 # easyNNV: detailed state
 
 The current state of easyNNV (`robustness-calculator/`) in more detail than `CLAUDE.md` has room
-for. Edit it in place; don't append to it. Last updated 2026-11-30, on `main`.
+for. Edit it in place; don't append to it. Last updated 2026-11-30 (the app redesign), on `main`.
 
 ## What it is
 
@@ -14,35 +14,41 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
   - Attacks with PGD/APGD (`src/attack/`), re-checked in onnxruntime-web.
   - tf.js and onnxruntime come from jsDelivr (`src/lib/cdn.js`) and run in a worker.
   - Benchmarks are VNN-COMP sets (`src/spec/benchmark.js`).
-- **Verify** (`#/verify`, `-method`): a `.vcl` editor that runs Vehicle and Marabou in a local
-  Docker container (the "runner").
-  - The user pastes a `docker run` command shown on the page and presses Connect runner.
-  - Runner: `runner/server.py`, a Python stdlib HTTP server wrapping `vehicle verify`. Image
-    `ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11.
-  - Browser side: `src/vehicle/runner-client.js` (connection, token, heartbeat, beacon),
-    `src/pages/vehicle-page.js` (UI), `src/vehicle/output.js` (parses Vehicle's text output),
-    `src/vehicle/examples.js` (examples), `src/vehicle/counterexample.js` (counterexample images
-    and the onnxruntime check).
+- **Verify**: one Docker image (`ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11)
+  that serves the whole page and runs Vehicle and Marabou for it, like JupyterLab.
+  - `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. The app prints
+    `http://127.0.0.1:8765/#/verify?token=<one-time key>`; the tab keeps the key.
+  - The app marks `index.html` with `data-app="1"` and rewrites jsDelivr URLs to `/vendor/npm/…`.
+    tf.js 4.22.0, onnxruntime-web 1.20.1 and MathJax 3.2.2 are bundled from `npm pack`; keep them
+    in step with `src/lib/cdn.js` (the smoke test checks).
+  - In the app the Verify tab is the editor (`src/pages/vehicle-page.js`). On the public site it
+    is a landing page with a Windows/Linux quick start (`src/pages/verify-landing-page.js`,
+    labelled "Get started"). Estimate works in both.
+  - Browser side: `src/vehicle/runner-client.js` (`IN_APP`, `START_COMMAND`, key, heartbeat,
+    beacon, Stop easyNNV), `src/vehicle/output.js` (parses Vehicle's text output),
+    `src/vehicle/examples.js`, `src/vehicle/counterexample.js`.
+  - Lifetime: the app stops 10 s after the last tab closes (or on Stop easyNNV), 2 min after the
+    last heartbeat, or 10 min after start if the link is never opened.
+  - Developing the page against the app: add `-v "$PWD":/app/site:ro` (from
+    `robustness-calculator/`).
 
-## Runner security model (keep it intact)
+## App security model (keep it intact)
 
-- **Request checks:**
+- **Request checks (API: `/status`, `/verify`, `/shutdown`):**
   - Host must be `127.0.0.1:PORT` or `localhost:PORT` (defeats DNS rebinding).
-  - Origin must be on the allowlist (`https://ckessler2.github.io`, plus `EASYNNV_ORIGINS`;
-    never `null`). The page the runner serves itself is the exception: its requests carry
-    `Sec-Fetch-Site: same-origin` and no Origin.
-  - Token: the container only knows its SHA-256 (`EASYNNV_TOKEN_SHA256`). The token is in the
-    tab's sessionStorage; the runner-served page receives it via the URL fragment
-    `#/verify?token=…` and strips it at once.
+  - Same origin only: Origin must be the app's own origin, or absent with
+    `Sec-Fetch-Site: same-origin`. No CORS headers at all; preflights get 403.
+  - Key: made at start with `secrets`, printed in the link's fragment; only its SHA-256 is kept.
   - `X-EasyNNV-Tab` header on every request.
   - Headers must not be repeated; chunked bodies are refused; JSON only; every error reply
     closes the connection.
+- **Static files:** any other GET is a file under `/app/site` or `/app/vendor`, by file type, with
+  path traversal checked and the Host checked (tested in the smoke test).
 - **Limits:** 32 connections and a 20 s socket timeout.
-- **Cleanup:** after every job the runner kills the process group plus `kill(-1)` and wipes `/tmp`.
-- **Static files:** `serve_site()` serves only files under `/app/site`, by file type
-  (path-traversal checked; tested in the smoke test).
+- **Cleanup:** after every job the app kills the process group plus `kill(-1)` and wipes `/tmp`.
 - **Container flags:** `--read-only --tmpfs /tmp --cap-drop=ALL no-new-privileges --memory
   --cpus=2 --pids-limit=256 -p 127.0.0.1:8765:8765`.
+- **Smoke test:** 39 checks.
 
 ## CI (`.github/workflows/runner-image.yml`)
 
@@ -55,7 +61,8 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
 - Publishes only on main, and only if the contents changed. Tags: `c-<hash>`, the revision
   `YYYY-MM-DD-<sha7>`, the date, and `latest`.
 - A failed scheduled build opens an issue.
-- The last run (on `a4ddaaf`) succeeded.
+- The image build has a `vendor` stage (`node:22-slim`, `npm pack`). The smoke test needs
+  `node` on the host to list the bundled libraries.
 
 ## Facts learned the hard way
 
@@ -97,8 +104,8 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
    route for the tutorial?) or contributing the image. Wait for the owner's decision.
 2. **Use `vehicle --json` events for verdicts,** keeping the text parser only for counterexample
    values. `/declarations` could use `vehicle --json list`.
-3. **Browser matrix:** test Safari, Firefox and Brave, and Chrome 142+'s local-network
-   permission. Also whether the `sendBeacon` to `/shutdown` gets through that permission.
+3. **Real machines:** test Docker Desktop on Windows (PowerShell, WSL 2) and macOS, and Firefox
+   and Safari as the app's browser. Only Linux Docker and Chromium were tested.
 4. **Estimate credibility:**
    - cross-check CROWN bounds against auto_LiRPA numerically;
    - compare with published VNN-COMP verdicts point by point;
@@ -111,9 +118,8 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
      activity);
    - a plan for Python 3.11's end of life (October 2027).
 7. **Smaller:**
-   - a Codespaces route (needs a token flow for the runner-served page);
-   - a start command for offline or cached use (`--pull=missing`);
-   - a configurable port (the client hard-codes 8765);
+   - a Codespaces route;
+   - a screenshot of the app on the landing page;
    - per-field `aria-label`s on the ⓘ buttons;
    - names for Fashion-MNIST class indices in the counterexample check.
 8. **Bigger, only when asked:**
