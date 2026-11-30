@@ -33,7 +33,7 @@ function saveSettings(settings) {
 }
 
 /** The start command with its settings: memory, CPUs, port, version, updates, sudo (Linux only). */
-function commandBuilder(os, onChange = () => {}) {
+function commandBuilder(os) {
   const settings = loadSettings();
   const box = el("div", "cmd-builder");
   const form = el("div", "cmd-settings");
@@ -44,7 +44,6 @@ function commandBuilder(os, onChange = () => {}) {
   const update = () => {
     text.textContent = buildCommand({ ...settings, sudo: os === "Linux" && settings.sudo });
     saveSettings(settings);
-    onChange(settings);
   };
   const field = (label, control, help) => {
     const wrap = el("label", "cmd-field");
@@ -129,21 +128,11 @@ function steps(os) {
           " ",
           info("Docker Engine is the plain, command-line Docker; Docker Desktop is not needed. Check it with: docker run hello-world. If that needs sudo, turn on sudo below."),
         ];
-  // The printed link carries a one-time key made at start, so only its address is known here.
-  const address = el("code", "landing-link");
-  const builder = commandBuilder(os, (settings) => {
-    address.textContent = `http://127.0.0.1:${settings.port}/#/verify?token=…`;
-  });
   return bullets(
     [
       install,
-      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", builder],
-      [
-        "Open the link it prints: ",
-        address,
-        " ",
-        info("The token is a one-time key, made when easyNNV starts; copy the whole link from the terminal. The first start downloads 650 MB."),
-      ],
+      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", commandBuilder(os)],
+      ["Open the generated link ", info("It holds a one-time key, made when easyNNV starts. The first start downloads 650 MB.")],
       "Close the tab to stop.",
     ],
     { ordered: true, className: "docs-steps" },

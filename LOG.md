@@ -147,8 +147,8 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Later still:
   - the home page (`index.html`) calls easyNNV "a browser interface for neural network
     verification", without Estimate, and no longer calls the tools client-side;
-  - landing steps: step 3 shows the link's address (`http://127.0.0.1:PORT/#/verify?token=…`,
-    following the port setting; the key is made at start so can't be shown); "pick an example"
+  - landing steps: step 3 is "Open the generated link" (ⓘ explains the one-time key),
+    "pick an example"
     removed; ⓘ notes that Linux needs only Docker Engine and that Windows can use Docker Engine
     inside WSL 2 instead of Docker Desktop;
   - the app has tabs Editor | Method and the site's tagline (`router.js`), replacing the back link.
