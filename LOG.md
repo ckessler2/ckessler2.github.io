@@ -138,3 +138,5 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   `.docs-section-untitled`); `verify-landing-page.js` has no heading or Mac note; the Mac line
   is in Method's "Using it" step 1 (`vehicle-method-page.js`); the tab and `index.html`'s static
   nav say "Estimate (deprecated)" (`router.js`). Tests and browser check at 1280/375 px pass.
+- Later: the landing page hides its "On this page" box on phones (`css/docs.css`,
+  `.docs-landing .docs-toc-inline`); the Method pages keep theirs.

@@ -148,6 +148,11 @@ body[data-theme="dark"] .docs-toc-side {
   border-radius: 8px;
 }
 
+/* The landing page is short enough without one. */
+.docs-landing .docs-toc-inline {
+  display: none;
+}
+
 .docs-toc-inline .docs-toc-list {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   column-gap: 8px;
