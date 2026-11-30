@@ -14,17 +14,17 @@ const STORE = "easynnv-command-v2"; // v2: saved settings from before (e.g. sudo
 const FIRST_START = {
   marabou: "First start: downloads 650 MB, about 2 minutes at 50 Mbit/s. Later starts take a few seconds.",
   abcrown: "First start: downloads about 3 GB, about 8 minutes at 50 Mbit/s. Later starts take a few seconds.",
-  "abcrown-gpu": "First start: downloads about GPU_SIZE, about GPU_MINUTES minutes at 50 Mbit/s. Later starts take a few seconds.",
+  "abcrown-gpu": "First start: downloads about 13 GB, about 35 minutes at 50 Mbit/s. Later starts take a few seconds.",
 };
 const VARIANTS = [
   ["marabou", "Marabou (650 MB)"],
   ["abcrown", "α,β-CROWN, CPU (about 3 GB)"],
-  ["abcrown-gpu", "α,β-CROWN, NVIDIA GPU (about GPU_SIZE)"],
+  ["abcrown-gpu", "α,β-CROWN, NVIDIA GPU (about 13 GB)"],
 ];
 const NOTES = {
   abcrown: "α,β-CROWN on the CPU: about 3 GB to download and 8 GB of memory. It has no Marabou; for that, choose Marabou.",
   "abcrown-gpu":
-    "α,β-CROWN on an NVIDIA GPU: about GPU_SIZE to download and 8 GB of memory. Needs a recent NVIDIA GPU and driver (CUDA 12.8); on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without a GPU it runs on the CPU. It has no Marabou.",
+    "α,β-CROWN on an NVIDIA GPU: about 13 GB to download and 8 GB of memory. Needs a recent NVIDIA GPU and driver (CUDA 12.8); on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without a GPU it runs on the CPU. It has no Marabou.",
 };
 
 const external = (href, text) => {
