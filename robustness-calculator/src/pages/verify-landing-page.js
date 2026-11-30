@@ -4,7 +4,7 @@
 
 import { el, code, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
-import { docsPage, pageTitle, cards, defs, bullets, callout, p } from "../components/docs-layout.js";
+import { docsPage, pageTitle, defs, bullets, callout, p } from "../components/docs-layout.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const METHOD = "#/verify-method";
@@ -181,12 +181,6 @@ export function renderVerifyLanding() {
       "A web frontend for ",
       external("https://vehicle-lang.readthedocs.io/", "Vehicle"),
       ", running in Docker on your computer.",
-    ]),
-    cards([
-      { title: "What", text: ["Write Vehicle specifications; ", external("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"), " proves or refutes each property."] },
-      { title: "Needs", text: "Docker only." },
-      { title: "Where", text: "Your computer. Nothing is uploaded." },
-      { title: "Until", text: "You close its tab." },
     ]),
   ];
 

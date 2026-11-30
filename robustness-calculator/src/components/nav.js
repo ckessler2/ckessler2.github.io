@@ -1,13 +1,4 @@
-// Two-level navigation: a switch between the tools, then the current tool's sub-tabs.
-
-function groupsOf(routes) {
-  const groups = new Map(); // group -> [[key, route], …] in order
-  for (const [key, route] of Object.entries(routes)) {
-    if (!groups.has(route.group)) groups.set(route.group, []);
-    groups.get(route.group).push([key, route]);
-  }
-  return groups;
-}
+// Navigation tabs (styles: .subtabs in style.css). The router decides which rows to show.
 
 function link(href, text, className, current) {
   const a = document.createElement("a");
@@ -18,34 +9,11 @@ function link(href, text, className, current) {
   return a;
 }
 
-/** easyNNV | Estimate: each opens its tool's first tab. */
-// What each tool is, shown on hover (the Method tabs say more).
-const TOOL_SUMMARIES = {
-  easyNNV: "easyNNV: a web frontend for Vehicle, run in Docker",
-  Estimate: "Estimate: robustness bounds for ONNX models, in the browser",
-};
-
-export function renderToolSwitch(routes, activeRoute) {
+/** A row of tabs: items [[routeKey, label]]; `active` is the key to mark. */
+export function renderTabs(items, active, { label = "Page", className = "" } = {}) {
   const nav = document.createElement("nav");
-  nav.className = "tool-switch segmented";
-  nav.setAttribute("aria-label", "Tool");
-  const active = routes[activeRoute].group;
-  for (const [group, entries] of groupsOf(routes)) {
-    const node = link(`#/${entries[0][0]}`, group, "tool-link", group === active);
-    if (TOOL_SUMMARIES[group]) node.title = TOOL_SUMMARIES[group];
-    nav.append(node);
-  }
-  return nav;
-}
-
-/** The current tool's tabs (Run · Method · …). */
-export function renderSubtabs(routes, activeRoute) {
-  const nav = document.createElement("nav");
-  nav.className = "subtabs";
-  nav.setAttribute("aria-label", "Page");
-  const entries = groupsOf(routes).get(routes[activeRoute].group);
-  for (const [key, route] of entries) {
-    nav.append(link(`#/${key}`, route.label, "subtab", key === activeRoute));
-  }
+  nav.className = `subtabs ${className}`.trim();
+  nav.setAttribute("aria-label", label);
+  for (const [key, text] of items) nav.append(link(`#/${key}`, text, "subtab", key === active));
   return nav;
 }

@@ -46,7 +46,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd robustness-calculator && npm test` (39 tests).
+  - `cd robustness-calculator && npm test` (41 tests).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner:test .`,
     then `python3 runner/smoke_test.py easynnv-runner:test` (39 checks), then
@@ -68,15 +68,17 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   (one-time key). It stops when the tab closes.
 - **Renamed:** "Verify" is now easyNNV.
   - In the app there are no tabs; Method is reached via the status menu, with a back link.
-  - On github.io the tools are easyNNV (Get started, Method) and Estimate (Run, Method, Results);
-    easyNNV is the default.
+  - On github.io the header says easyNNV, with tabs Get started | Method | Estimate; Estimate's
+    pages (Run, Method, Results) show in a second row. The landing page's summary cards are gone.
+- **Syntax highlighting** in the editor: `src/vehicle/highlight.js`, drawn under a transparent
+  textarea, using token classes from vehicle-lang/vscode-vehicle-syntax-highlighting (MIT).
 - **Command builder:** the landing page's step 2 builds the command from memory, CPUs, port,
   version, an update check, and sudo on Linux. Settings are kept in localStorage.
 - **Shorter text:**
   - easyNNV landing page: 824 → 291 words;
   - easyNNV Method page: 2163 → 862 words;
   - Estimate Method and Results pages: about 30% shorter.
-- **Tested:** 39 smoke checks, the parser check, 39 unit tests, and browser checks of the app and
+- **Tested:** 39 smoke checks, the parser check, 41 unit tests, and browser checks of the app and
   site at 1280 and 375 px.
 
 **Open, waiting on the owner:**

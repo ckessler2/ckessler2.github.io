@@ -1,4 +1,4 @@
-import { renderToolSwitch, renderSubtabs } from "../components/nav.js";
+import { renderTabs } from "../components/nav.js";
 import { el } from "../components/ui.js";
 import { renderCheckPage } from "../pages/check-page.js";
 import { renderMethodPage } from "../pages/method-page.js";
@@ -8,7 +8,8 @@ import { renderVehicleMethodPage } from "../pages/vehicle-method-page.js";
 import { renderMath } from "./math.js";
 
 // The app (served by the Docker container) is easyNNV alone: the editor, and its Method page reached
-// from a link; no tabs. The public site has two tools, easyNNV (a landing page) and Estimate.
+// from a link; no tabs. The public site: easyNNV's landing page and Method, and Estimate (a
+// separate tool) in a third tab, whose own pages show in a second row.
 const IN_APP = document.documentElement.dataset.app === "1";
 export const APP_NAME = "easyNNV";
 
@@ -126,8 +127,34 @@ export function createRouter(root, state, worker) {
       bar.append(el("span", "header-spacer"), displayToggles(appState, state, render));
       header.append(bar);
     } else {
-      bar.append(renderToolSwitch(routes, activeRoute), el("span", "header-spacer"), displayToggles(appState, state, render));
-      header.append(bar, renderSubtabs(routes, activeRoute));
+      const title = el("a", "site-title", APP_NAME);
+      title.href = "#/verify";
+      bar.append(title, el("span", "header-spacer"), displayToggles(appState, state, render));
+      const inEstimate = activeRoute.startsWith("estimate");
+      header.append(
+        bar,
+        renderTabs(
+          [
+            ["verify", "Get started"],
+            ["verify-method", "Method"],
+            ["estimate", "Estimate"],
+          ],
+          inEstimate ? "estimate" : activeRoute,
+        ),
+      );
+      if (inEstimate) {
+        header.append(
+          renderTabs(
+            [
+              ["estimate", "Run"],
+              ["estimate-method", "Method"],
+              ["estimate-results", "Results"],
+            ],
+            activeRoute,
+            { label: "Estimate", className: "subtabs-secondary" },
+          ),
+        );
+      }
     }
 
     const pageRoot = document.createElement("main");

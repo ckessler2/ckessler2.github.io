@@ -75,3 +75,19 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   - READMEs updated.
 - **Proposed names** (not decided): Dashboard, Garage, Test Drive, Chauffeur, Carport.
 
+## 2026-11-30, evening (Claude)
+- **Owner's decisions:** keep the name easyNNV; the header title is easyNNV again; Estimate becomes a
+  third tab (Get started | Method | Estimate) with its pages in a second row; the landing page's
+  What/Needs/Where/Until cards are removed.
+- **Implemented:**
+  - `src/app/router.js` and `src/components/nav.js` (`renderTabs`).
+  - `style.css`: `.subtabs-secondary`.
+  - `verify-landing-page.js`: cards removed.
+  - Syntax highlighting in the editor: new `src/vehicle/highlight.js`, ported from the Vehicle team's
+    TextMate grammar (MIT, Wen Kokke) plus the standard-library names; an overlay `<pre>`, with
+    `.vcl-*` colours for light and dark in `css/vehicle.css`.
+  - `tests/highlight.test.js` (41 tests now).
+- **Compared** with Vehicle's own GUI (vehicle-specification-editor). Its extra features: line numbers,
+  inline error marks, the cursor position, New/Save, a Compile button with a query-graph view,
+  browsing counterexamples one by one, plug-in renderers, a choice of verifier, and a progress bar.
+

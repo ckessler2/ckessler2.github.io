@@ -14,6 +14,7 @@ import {
 import { displayText, parseVehicleOutput, verdictLabel } from "../vehicle/output.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
 import { renderVerifyLanding } from "./verify-landing-page.js";
+import { highlightVehicle } from "../vehicle/highlight.js";
 import { asMatrix, confirmCounterexample, datasetMatrix, drawMatrix, parseIdx } from "../vehicle/counterexample.js";
 
 // Verify Run tab in the app (served by the Docker container; on the public site this tab is the
@@ -989,9 +990,23 @@ export function renderVehiclePage() {
   editor.setAttribute("autocomplete", "off");
   editor.setAttribute("aria-label", "Vehicle specification (.vcl)");
   editor.placeholder = "Write a Vehicle specification here, or open the example.";
+  // Highlighting: a coloured copy of the text drawn under the (transparent) textarea, kept in step.
+  const colours = el("pre", "vw-highlight");
+  colours.setAttribute("aria-hidden", "true");
+  const paint = () => {
+    colours.innerHTML = highlightVehicle(editor.value);
+    colours.scrollTop = editor.scrollTop;
+    colours.scrollLeft = editor.scrollLeft;
+  };
+  editor.addEventListener("scroll", () => {
+    colours.scrollTop = editor.scrollTop;
+    colours.scrollLeft = editor.scrollLeft;
+  });
+  paint();
   let pause = null;
   editor.addEventListener("input", () => {
     form.specification = editor.value;
+    paint();
     clearTimeout(pause);
     pause = setTimeout(() => current?.refresh(), 400);
   });
@@ -1013,6 +1028,7 @@ export function renderVehiclePage() {
     },
     setSpec(text) {
       editor.value = text;
+      paint();
       this.refresh();
     },
     focusLine(line, column) {
@@ -1024,12 +1040,13 @@ export function renderVehiclePage() {
       editor.setSelectionRange(start, position === start ? start + (lines[line - 1]?.length ?? 0) : position);
       const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 18;
       editor.scrollTop = Math.max(0, (line - 4) * lineHeight);
+      colours.scrollTop = editor.scrollTop;
     },
   };
   renderOutputPane(output);
 
   const editorWrap = el("div", "vw-editor-wrap");
-  editorWrap.append(editor);
+  editorWrap.append(colours, editor);
   layout.append(editorWrap, output);
   page.append(toolbar.bar, layout);
   return page;

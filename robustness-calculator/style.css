@@ -1119,3 +1119,15 @@ body[data-theme="dark"] .segmented > .is-active {
 }
 
 /* Area styles: css/rapid.css, css/vehicle.css, css/docs.css. */
+
+/* Estimate's own pages, under the main tabs */
+.subtabs-secondary {
+  margin-top: 0;
+  padding-top: 2px;
+  border-top: 1px solid var(--border);
+  font-size: var(--font-size-small);
+}
+
+.subtabs-secondary .subtab {
+  padding: 6px 10px;
+}

@@ -8,9 +8,9 @@ This folder holds two separate tools that share one page:
   [Vehicle](https://vehicle-lang.readthedocs.io/) specifications, in Docker.
   See [below](#easynnv).
 
-On the public site the nav has a tab per tool, easyNNV first; the active
-tool's sub-tabs follow it (easyNNV: Get started, Method; Estimate: Run,
-Method, Results). The easyNNV app itself has no tabs. Older links (`#/check`, `#/method`,
+On the public site the header says easyNNV, with tabs Get started, Method and
+Estimate; Estimate's own pages (Run, Method, Results) show in a second row.
+The easyNNV app itself has no tabs. Older links (`#/check`, `#/method`,
 `#/results`, `#/rapid…`, `#/vehicle…`) still work.
 
 ## Estimate
@@ -207,7 +207,8 @@ command (memory, CPUs, port, image version, update check, sudo on Linux):
 5. Close the tab (or press **Stop easyNNV** in the status menu): the app stops
    within 10 seconds and Docker deletes the container.
 
-Results: one row per property; matrix-valued counterexamples (e.g. an image
+The editor highlights Vehicle syntax (`src/vehicle/highlight.js`, token classes
+from the Vehicle team's TextMate grammar, MIT). Results: one row per property; matrix-valued counterexamples (e.g. an image
 perturbation) are drawn next to the dataset image, and **Check with the
 network** confirms them with onnxruntime. **Run record** (under Full output)
 downloads a JSON file with the inputs' SHA-256 hashes, the image revision and

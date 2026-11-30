@@ -167,29 +167,95 @@
 }
 
 .vw-editor-wrap {
+  position: relative;
   min-width: 0;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+/* The textarea's text is transparent; the highlighted copy (.vw-highlight) shows through it.
+   Both share box, font and spacing exactly, so every character lines up. */
+.vw-editor,
+.vw-highlight {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  letter-spacing: normal;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 2;
 }
 
 .vw-editor {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: max(60vh, calc(100vh - 230px));
   min-height: 240px;
   resize: vertical;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--text);
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
   box-shadow: var(--shadow);
-  font-family: var(--font-mono);
-  font-size: 0.86rem;
-  line-height: 1.5;
-  white-space: pre;
-  overflow-wrap: normal;
   overflow: auto;
-  tab-size: 2;
 }
+
+.vw-editor::placeholder {
+  color: var(--muted);
+}
+
+.vw-editor::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.vw-highlight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--text);
+  border-color: transparent;
+  pointer-events: none;
+}
+
+/* Vehicle colours (light; dark below). Colour only: bold or italic could shift the caret. */
+.vw-highlight {
+  --vcl-comment: #6a737d;
+  --vcl-ann: #8a3fb8;
+  --vcl-kw: #0b5cad;
+  --vcl-type: #0b7d6e;
+  --vcl-fn: #b15c00;
+  --vcl-num: #1f7a1f;
+  --vcl-op: #7a5a2c;
+  --vcl-def: #a8123e;
+}
+
+body[data-theme="dark"] .vw-highlight {
+  --vcl-comment: #8b949e;
+  --vcl-ann: #d2a8ff;
+  --vcl-kw: #79c0ff;
+  --vcl-type: #56d4c3;
+  --vcl-fn: #ffa657;
+  --vcl-num: #7ee787;
+  --vcl-op: #e3b778;
+  --vcl-def: #ff7b9c;
+}
+
+.vcl-comment { color: var(--vcl-comment); }
+.vcl-ann { color: var(--vcl-ann); }
+.vcl-kw { color: var(--vcl-kw); }
+.vcl-type { color: var(--vcl-type); }
+.vcl-fn { color: var(--vcl-fn); }
+.vcl-num { color: var(--vcl-num); }
+.vcl-op { color: var(--vcl-op); }
+.vcl-def { color: var(--vcl-def); }
+.vcl-hole { color: var(--vcl-ann); text-decoration: underline dotted; }
 
 .vw-editor:focus {
   outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
