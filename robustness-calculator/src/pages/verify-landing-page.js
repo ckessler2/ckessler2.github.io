@@ -33,7 +33,7 @@ function saveSettings(settings) {
 }
 
 /** The start command with its settings: memory, CPUs, port, version, updates, sudo (Linux only). */
-function commandBuilder(os) {
+function commandBuilder(os, onChange = () => {}) {
   const settings = loadSettings();
   const box = el("div", "cmd-builder");
   const form = el("div", "cmd-settings");
@@ -44,6 +44,7 @@ function commandBuilder(os) {
   const update = () => {
     text.textContent = buildCommand({ ...settings, sudo: os === "Linux" && settings.sudo });
     saveSettings(settings);
+    onChange(settings);
   };
   const field = (label, control, help) => {
     const wrap = el("label", "cmd-field");
@@ -118,20 +119,31 @@ function steps(os) {
           "Install ",
           external("https://docs.docker.com/desktop/setup/install/windows-install/", "Docker Desktop"),
           " ",
-          info("Keep the WSL 2 option. Start Docker Desktop and wait for “Engine running”. On WSL errors, run wsl --update in PowerShell."),
+          info(
+            "Keep the WSL 2 option, start it and wait for “Engine running”. On WSL errors, run wsl --update. Lighter: Docker Engine inside WSL 2 (no Docker Desktop); then follow the Linux steps in a WSL terminal.",
+          ),
         ]
       : [
           "Install ",
           external("https://docs.docker.com/engine/install/", "Docker Engine"),
           " ",
-          info("Check it works with: docker run hello-world. If that needs sudo, turn on sudo below."),
+          info("Docker Engine is the plain, command-line Docker; Docker Desktop is not needed. Check it with: docker run hello-world. If that needs sudo, turn on sudo below."),
         ];
+  // The printed link carries a one-time key made at start, so only its address is known here.
+  const address = el("code", "landing-link");
+  const builder = commandBuilder(os, (settings) => {
+    address.textContent = `http://127.0.0.1:${settings.port}/#/verify?token=…`;
+  });
   return bullets(
     [
       install,
-      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", commandBuilder(os)],
-      "Open the link it prints (the first start downloads 650 MB).",
-      "Pick an example under Open, then press Verify.",
+      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", builder],
+      [
+        "Open the link it prints: ",
+        address,
+        " ",
+        info("The token is a one-time key, made when easyNNV starts; copy the whole link from the terminal. The first start downloads 650 MB."),
+      ],
       "Close the tab to stop.",
     ],
     { ordered: true, className: "docs-steps" },

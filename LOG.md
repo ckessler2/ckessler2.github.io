@@ -144,3 +144,11 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   The landing page is now only the start steps; its Features, Troubleshooting and Privacy
   sections moved to easyNNV's Method page (Features first, Troubleshooting after Reading the
   results, the privacy bullets at the top of Security). Proposed renaming Method (not decided).
+- Later still:
+  - the home page (`index.html`) calls easyNNV "a browser interface for neural network
+    verification", without Estimate, and no longer calls the tools client-side;
+  - landing steps: step 3 shows the link's address (`http://127.0.0.1:PORT/#/verify?token=…`,
+    following the port setting; the key is made at start so can't be shown); "pick an example"
+    removed; ⓘ notes that Linux needs only Docker Engine and that Windows can use Docker Engine
+    inside WSL 2 instead of Docker Desktop;
+  - the app has tabs Editor | Method and the site's tagline (`router.js`), replacing the back link.

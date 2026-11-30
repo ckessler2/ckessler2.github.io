@@ -9,7 +9,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
   (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
-  JupyterLab. The app has no tabs. On github.io, easyNNV's landing page is only the start steps
+  JupyterLab. The app has two tabs, Editor | Method. On github.io, easyNNV's landing page is only the start steps
   with a command builder; features, troubleshooting and security are on its Method page.
 - **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
   models.
@@ -67,7 +67,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   offline) and runs Vehicle and Marabou. The user runs one command and opens the printed link
   (one-time key). It stops when the tab closes.
 - **Renamed:** "Verify" is now easyNNV.
-  - In the app there are no tabs; Method is reached via the status menu, with a back link.
+  - In the app the tabs are Editor | Method, under the same header and tagline as the site.
   - On github.io the header says easyNNV, with tabs Get started | Method | Estimate (deprecated); Estimate's
     pages (Run, Method, Results) show in a second row. The landing page's summary cards are gone.
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,

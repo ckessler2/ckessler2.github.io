@@ -124,28 +124,19 @@ export function createRouter(root, state, worker) {
     const shell = el("div", "site-shell");
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
+    // The landing page's main heading is the site title; other pages have their own <h1>.
+    const brand = el(!IN_APP && ["verify", "estimate"].includes(activeRoute) ? "h1" : "p", "header-brand");
+    const title = el("a", "site-title", APP_NAME);
+    title.href = "#/verify";
+    const vehicle = el("a", "inline-link", "Vehicle");
+    vehicle.href = "https://vehicle-lang.readthedocs.io/";
+    const tagline = el("span", "site-tagline");
+    tagline.append("A web frontend for ", vehicle, ", running in Docker");
+    brand.append(title);
+    bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     if (IN_APP) {
-      const title = el("a", "site-title", APP_NAME);
-      title.href = "#/verify";
-      bar.append(title);
-      if (activeRoute !== "verify") {
-        const back = el("a", "inline-link header-back", "← Back to the editor");
-        back.href = "#/verify";
-        bar.append(back);
-      }
-      bar.append(el("span", "header-spacer"), displayToggles(appState, state, render));
-      header.append(bar);
+      header.append(bar, renderTabs([["verify", "Editor"], ["verify-method", "Method"]], activeRoute));
     } else {
-      // The landing page's main heading is the site title; other pages have their own <h1>.
-      const brand = el(["verify", "estimate"].includes(activeRoute) ? "h1" : "p", "header-brand");
-      const title = el("a", "site-title", APP_NAME);
-      title.href = "#/verify";
-      const vehicle = el("a", "inline-link", "Vehicle");
-      vehicle.href = "https://vehicle-lang.readthedocs.io/";
-      const tagline = el("span", "site-tagline");
-      tagline.append("A web frontend for ", vehicle, ", running in Docker");
-      brand.append(title);
-      bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
       const inEstimate = activeRoute.startsWith("estimate");
       header.append(
         bar,

@@ -889,9 +889,8 @@ details.vw-row[open] > summary .vw-row-head::after {
   border-color: var(--danger, #c62828);
 }
 
-.header-back {
-  font-size: var(--font-size-small);
-  margin-left: 8px;
+.landing-link {
+  overflow-wrap: anywhere;
 }
 
 .cmd-field input[type="text"] {
