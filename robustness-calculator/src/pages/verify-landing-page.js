@@ -4,11 +4,17 @@
 
 import { el, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
-import { docsPage, bullets } from "../components/docs-layout.js";
+import { docsPage, bullets, defs } from "../components/docs-layout.js";
+import { software, questions } from "../app/site-data.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const STORE = "easynnv-command";
-// The image's variants (runner/Dockerfile) and their download sizes.
+// The image's variants (runner/Dockerfile), their download sizes, and how long the first start
+// takes to download them (at 50 Mbit/s).
+const FIRST_START = {
+  marabou: "First start: downloads 650 MB, about 2 minutes at 50 Mbit/s. Later starts take a few seconds.",
+  abcrown: "First start: downloads about 3 GB, about 8 minutes at 50 Mbit/s. Later starts take a few seconds.",
+};
 const VARIANTS = [
   ["marabou", "Marabou (650 MB)"],
   ["abcrown", "Marabou + α,β-CROWN (about 3 GB)"],
@@ -46,12 +52,16 @@ function commandBuilder(os) {
   const form = el("div", "cmd-settings");
   const text = el("code", "vw-command-text is-full");
   const line = el("div", "vw-command landing-command");
-  line.append(text, copyButton(() => text.textContent));
+  const copy = copyButton(() => text.textContent);
+  copy.classList.add("is-primary"); // the page's main action
+  line.append(text, copy);
 
   const note = el("p", "cmd-note", ABCROWN_NOTE);
+  const wait = el("p", "cmd-wait");
   const update = () => {
     text.textContent = buildCommand({ ...settings, sudo: os === "Linux" && settings.sudo });
     note.hidden = settings.variant !== "abcrown";
+    wait.textContent = FIRST_START[settings.variant] ?? FIRST_START.marabou;
     saveSettings(settings);
   };
   const field = (label, control, help) => {
@@ -137,7 +147,7 @@ function commandBuilder(os) {
   if (os === "Linux") field("sudo", toggle("sudo"), "Needed unless your user is in the docker group.");
 
   update();
-  box.append(form, note, line);
+  box.append(form, note, line, wait);
   return box;
 }
 
@@ -162,7 +172,10 @@ function steps(os) {
     [
       install,
       [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", commandBuilder(os)],
-      ["Open the generated link ", info("It holds a one-time key, made when easyNNV starts. The first start downloads the size shown above.")],
+      [
+        "Open the link it prints when it is ready ",
+        info("http://127.0.0.1:8765/#/verify?token=…, with a one-time key made when easyNNV starts. On the first start, wait for the download (see above)."),
+      ],
       "Close the tab to stop.",
     ],
     { ordered: true, className: "docs-steps" },
@@ -194,6 +207,67 @@ function quickStart() {
   return [tabs, panel];
 }
 
+/** Version, licence, maintainer and so on, from index.html's schema.org data. */
+function quickFacts() {
+  const app = software();
+  const date = app.dateModified
+    ? new Date(`${app.dateModified}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    : "";
+  const box = el("section", "docs-short landing-facts");
+  box.setAttribute("aria-label", "Quick facts");
+  box.append(
+    el("p", "docs-eyebrow", "Quick facts"),
+    defs([
+      ["What", "A web interface for Vehicle, the neural network specification language."],
+      [
+        "How",
+        [
+          external("https://vehicle-lang.readthedocs.io/", "Vehicle"),
+          " compiles each property into queries; ",
+          external("https://github.com/NeuralNetworkVerification/Marabou", "Marabou"),
+          " proves them or finds a counterexample (",
+          external("https://github.com/Verified-Intelligence/alpha-beta-CROWN", "α,β-CROWN"),
+          " optional).",
+        ],
+      ],
+      ["Runs in", "Docker, on your own computer (Windows, Linux, macOS)."],
+      ["Licence", ["Open source, ", external("https://github.com/ckessler2/ckessler2.github.io/blob/main/robustness-calculator/LICENSE", "MIT"), "."]],
+      ["Maintainer", [external(app.maintainer?.url ?? "https://ckessler2.github.io/", app.maintainer?.name ?? "Colin Kessler"), "."]],
+      ["Version", `${app.softwareVersion ?? "rolling"}${date ? `, released ${date}` : ""}; the image is rebuilt daily with the newest Vehicle and Marabou.`],
+      ["Source", [external(app.codeRepository ?? "https://github.com/ckessler2/ckessler2.github.io", "GitHub"), " · ", external("./llms.txt", "llms.txt"), " (directions for machines)"]],
+    ]),
+  );
+  return box;
+}
+
+function screenshot() {
+  const figure = el("figure", "landing-shot");
+  const img = document.createElement("img");
+  img.src = "./screenshot.png";
+  img.alt = "easyNNV: a Vehicle specification in the editor, with Marabou's verdicts beside it (one property proved, one with a counterexample).";
+  img.width = 1280;
+  img.height = 746;
+  img.loading = "lazy";
+  figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
+  return figure;
+}
+
+function faq() {
+  return questions().map(({ question, answer }) => {
+    const item = el("div", "landing-faq");
+    item.append(el("h3", "docs-h3", question), el("p", "", answer));
+    return item;
+  });
+}
+
 export function renderVerifyLanding() {
-  return docsPage({ sections: [{ id: "quick-start", body: quickStart() }], className: "docs-method docs-vehicle docs-landing" });
+  return docsPage({
+    sections: [
+      { id: "facts", body: [quickFacts()] },
+      { id: "quick-start", body: quickStart() },
+      { id: "screenshot", body: [screenshot()] },
+      { id: "faq", title: "Questions and answers", body: faq() },
+    ],
+    className: "docs-method docs-vehicle docs-landing",
+  });
 }

@@ -9,8 +9,11 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
   (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
-  JupyterLab. The app has two tabs, Editor | Method. On github.io, easyNNV's landing page is only the start steps
-  with a command builder; features, troubleshooting and security are on its Method page.
+  JupyterLab. Two image versions from one Dockerfile and one page: `marabou` (default, 650 MB)
+  and `abcrown` (adds α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`). The app has two
+  tabs, Editor | Method. On github.io, easyNNV's landing page has Quick facts, the start steps with
+  a command builder, a screenshot and Questions and answers; features, troubleshooting and
+  security are on its Method page.
 - **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
   models.
 
@@ -46,11 +49,15 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd robustness-calculator && npm test` (43 tests).
+  - `cd robustness-calculator && npm test` (48 tests); `python3 runner/test_adapter.py` (11).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
-  - Runner: `docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner:test .`,
-    then `python3 runner/smoke_test.py easynnv-runner:test` (43 checks), then
-    `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`).
+  - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
+    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (47
+    checks), then `node runner/check_parser.mjs <events file> Marabou` (`EASYNNV_SMOKE_OUTPUT`).
+    The abcrown target: see STATE.md (it can't be built normally in the cloud sandbox; CI builds
+    it; its smoke test has 54 checks).
+  - **Releasing a version:** the version and date live in `index.html` (JSON-LD
+    `softwareVersion`, `dateModified`), `CITATION.cff` and `llms.txt`.
 - **Cloud sandbox notes:**
   - Start Docker with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
   - pip inside `docker build` needs the proxy CA: re-tag a local `python:3.11-slim` with it added,
@@ -88,8 +95,18 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   - easyNNV landing page: 824 → 291 words;
   - easyNNV Method page: 2163 → 862 words;
   - Estimate Method and Results pages: about 30% shorter.
-- **Tested (Vehicle 0.30.0):** 43 smoke checks, the parser check, 43 unit tests, and browser checks of the app and
-  site at 1280 and 375 px.
+- **α,β-CROWN (2026-11-30):** an optional second solver in the `abcrown` image, through the
+  adapter `runner/vehicle-abcrown` (rewrites queries and networks into what α,β-CROWN reads; see
+  STATE.md). One web interface for both: the Solver menu shows each backend's options. The
+  landing page's Solvers dropdown picks the image; choosing α,β-CROWN sets 8 GB and shows a note.
+  CI builds, tests and publishes both images independently. Measured: same verdicts as Marabou
+  on the examples, but slower on the tutorial's small networks (PyTorch starts per query).
+- **Landing page (2026-11-30):** tagline "easyNNV is an open-source web interface for the Vehicle
+  language that verifies neural network specifications using Marabou."; Quick facts and Q&A
+  rendered from `index.html`'s schema.org JSON-LD (`src/app/site-data.js`); `screenshot.png`;
+  `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`; version 2026.11.30.
+- **Tested (Vehicle 0.30.0):** smoke tests (47 Marabou, 54 α,β-CROWN), parser checks, 48 unit
+  tests, 11 adapter tests, CI for both images, and browser checks at 1280, 375 and 320 px.
 
 **Open, waiting on the owner:**
 

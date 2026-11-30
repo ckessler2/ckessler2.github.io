@@ -873,9 +873,83 @@ p.cmd-note {
 .cmd-settings {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px 18px;
   align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--control-fill);
   font-size: var(--font-size-small);
+}
+
+.cmd-settings .cmd-label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cmd-settings select,
+.cmd-settings input[type="text"] {
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+}
+
+/* The start command: a terminal-style block, set apart from the settings above it. */
+.landing-command {
+  margin-top: 10px;
+}
+
+.landing-command .vw-command-text {
+  padding: 10px 12px;
+  border-color: #1f2328;
+  background: #24292f;
+  color: #f0f3f6;
+  line-height: 1.65;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+body[data-theme="dark"] .landing-command .vw-command-text {
+  background: #0d1117;
+  border-color: #3d4146;
+}
+
+.page-card p.cmd-wait,
+p.cmd-wait {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+}
+
+/* Landing page: quick facts, screenshot, questions */
+.landing-facts .docs-defs {
+  margin: 0;
+}
+
+.landing-shot {
+  margin: 4px 0 0;
+}
+
+.landing-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.landing-shot figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--font-size-small);
+}
+
+.landing-faq h3 {
+  margin: 1em 0 0.2em;
+  font-size: 0.95rem;
+}
+
+.landing-faq p {
+  margin: 0;
 }
 
 .cmd-field {
@@ -1084,4 +1158,47 @@ p.vw-solver-about {
 
 .vw-solver-row .vw-number {
   width: 7ch;
+}
+
+/* Phones: the settings panel and the command never widen the page. */
+.cmd-builder,
+.docs-steps > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmd-field {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmd-field select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+  .cmd-field:first-child {
+    flex-wrap: wrap;
+  }
+
+  .cmd-field:first-child select {
+    flex: 1 1 100%;
+  }
+}
+
+.cmd-field input[type="text"] {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+@media (max-width: 360px) {
+  .cmd-settings {
+    padding: 8px;
+  }
+
+  .docs-landing .docs-steps {
+    padding-left: 1.1em;
+  }
 }

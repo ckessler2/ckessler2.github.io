@@ -1,0 +1,33 @@
+# easyNNV
+
+> easyNNV is an open-source web interface for the Vehicle language that verifies neural network specifications using Marabou. It runs in Docker on the user's own computer and opens in their browser.
+
+- Version: 2026.11.30 (released 30 November 2026); the Docker image is rebuilt daily with the newest Vehicle and Marabou.
+- Licence: MIT. Maintainer: Colin Kessler (https://ckessler2.github.io/).
+- Source: https://github.com/ckessler2/ckessler2.github.io/tree/main/robustness-calculator
+- Image: ghcr.io/ckessler2/easynnv-runner (tags: latest, or a revision such as 2026-11-30-abc1234; the larger alpha-beta-CROWN version adds "-abcrown", e.g. latest-abcrown).
+
+## Roles
+
+- Vehicle (https://vehicle-lang.readthedocs.io/): a language for properties of neural networks. Its compiler turns each property into queries for a verifier.
+- Marabou (https://github.com/NeuralNetworkVerification/Marabou): the verifier. It proves each query or finds a counterexample.
+- alpha-beta-CROWN (https://github.com/Verified-Intelligence/alpha-beta-CROWN): an optional second verifier, in the larger image, run on the CPU.
+- easyNNV: the editor, inputs, results and query views around them, served by a small Python server in the same container.
+
+## Directions
+
+1. Install Docker: Docker Engine on Linux (https://docs.docker.com/engine/install/), Docker Desktop on Windows or macOS.
+2. Run, in a terminal (Linux, macOS) or PowerShell (Windows):
+
+   docker run --rm --init --pull=always --platform=linux/amd64 -p 127.0.0.1:8765:8765 --read-only --tmpfs /tmp:size=2g --cap-drop=ALL --security-opt=no-new-privileges --memory=4g --cpus=2 --pids-limit=256 ghcr.io/ckessler2/easynnv-runner
+
+   For alpha-beta-CROWN, use the image ghcr.io/ckessler2/easynnv-runner:latest-abcrown and --memory=8g --tmpfs /tmp:size=4g.
+3. Wait for the link it prints: http://127.0.0.1:8765/#/verify?token=... (the token is a one-time key). The first start downloads 650 MB (about 2 minutes at 50 Mbit/s; about 3 GB for the alpha-beta-CROWN image); later starts take a few seconds.
+4. Open the link. Write or open a .vcl specification (or pick an example under Open), give the networks (.onnx), datasets (.idx) and parameters it declares, and press Verify. Compile shows the solver queries without solving them.
+5. Close the tab to stop easyNNV (it stops within 10 seconds), or press Ctrl+C in the terminal.
+
+## Pages
+
+- Get started (this tool's landing page): https://ckessler2.github.io/robustness-calculator/#/verify
+- How easyNNV works (method, security, reference): https://ckessler2.github.io/robustness-calculator/#/verify-method
+- Cite: https://github.com/ckessler2/ckessler2.github.io/blob/main/robustness-calculator/CITATION.cff

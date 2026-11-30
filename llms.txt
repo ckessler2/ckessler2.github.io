@@ -1,0 +1,9 @@
+# Colin Kessler
+
+> Personal academic site of Colin Kessler, a PhD student at the Edinburgh Centre for Robotics, with web tools.
+
+## Tools
+
+- [easyNNV](https://ckessler2.github.io/robustness-calculator/): an open-source web interface for the Vehicle language that verifies neural network specifications using Marabou. Directions: https://ckessler2.github.io/robustness-calculator/llms.txt
+- [FFPsim](https://ckessler2.github.io/plate-model/): a simulator for two-dimensional quasi-steady falling plates.
+- [Dandidrone generator](https://ckessler2.github.io/dandidrone-generator/): filamentous structure outlines from parameters.

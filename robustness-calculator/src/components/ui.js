@@ -125,16 +125,21 @@ export function sectionHeading(text, ...extra) {
 
 /** Copy text to the clipboard from a button, with brief feedback. */
 export function copyButton(getText, label = "Copy") {
-  const node = el("button", "secondary-button", label);
+  const node = el("button", "secondary-button copy-button", label);
   node.type = "button";
+  node.setAttribute("aria-live", "polite"); // screen readers hear "Copied"
   node.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(getText());
-      node.textContent = "Copied";
+      node.textContent = "✓ Copied";
+      node.classList.add("is-copied");
     } catch {
       node.textContent = "Select and copy";
     }
-    setTimeout(() => (node.textContent = label), 1500);
+    setTimeout(() => {
+      node.textContent = label;
+      node.classList.remove("is-copied");
+    }, 2000);
   });
   return node;
 }

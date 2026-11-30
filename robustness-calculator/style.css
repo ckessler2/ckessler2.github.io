@@ -840,15 +840,15 @@ body[data-theme="dark"] {
 /* ---------- Header: one bar (title, tool switch, settings) and the tool's tabs ---------- */
 
 .site-header {
-  gap: 0;
-  padding: 8px var(--pad-block-x) 0;
+  gap: 4px;
+  padding: 14px 20px 0;
 }
 
 .header-bar {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .header-spacer {
@@ -922,7 +922,7 @@ body[data-theme="dark"] {
     gap: 14px;
   }
   .site-header {
-    padding: 6px 10px 0;
+    padding: 10px 14px 0;
   }
   .header-bar {
     gap: 8px;
@@ -1140,14 +1140,39 @@ body[data-theme="dark"] .segmented > .is-active {
 }
 
 .site-tagline {
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--muted);
   font-size: var(--font-size-small);
+  line-height: 1.45;
   margin-left: 4px;
+}
+
+/* Copy buttons confirm with a tick; .is-primary marks a page's main action. */
+.copy-button.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.copy-button.is-copied,
+.copy-button.is-primary.is-copied {
+  background: #2e7d32;
+  border-color: #2e7d32;
+  color: #fff;
 }
 
 @media (max-width: 520px) {
   .site-tagline {
     flex-basis: 100%;
     margin-left: 0;
+  }
+}
+
+/* Very narrow phones: the tabs wrap rather than widen the page. */
+@media (max-width: 360px) {
+  .subtabs {
+    flex-wrap: wrap;
   }
 }

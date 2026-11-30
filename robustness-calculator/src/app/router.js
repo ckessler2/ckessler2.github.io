@@ -130,8 +130,16 @@ export function createRouter(root, state, worker) {
     title.href = "#/verify";
     const vehicle = el("a", "inline-link", "Vehicle");
     vehicle.href = "https://vehicle-lang.readthedocs.io/";
+    const marabou = el("a", "inline-link", "Marabou");
+    marabou.href = "https://github.com/NeuralNetworkVerification/Marabou";
     const tagline = el("span", "site-tagline");
-    tagline.append("A web frontend for ", vehicle, ", running in Docker");
+    tagline.append(
+      "easyNNV is an open-source web interface for the ",
+      vehicle,
+      " language that verifies neural network specifications using ",
+      marabou,
+      ".",
+    );
     brand.append(title);
     bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     if (IN_APP) {

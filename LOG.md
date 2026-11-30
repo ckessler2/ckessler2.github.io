@@ -152,3 +152,23 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
     removed; ⓘ notes that Linux needs only Docker Engine and that Windows can use Docker Engine
     inside WSL 2 instead of Docker Desktop;
   - the app has tabs Editor | Method and the site's tagline (`router.js`), replacing the back link.
+
+## 2026-11-30, α,β-CROWN and the landing page (Claude)
+- **Owner's decisions:** add α,β-CROWN as a heavier alternative to Marabou (Marabou stays the
+  default), chosen in a dropdown before the command; one web interface for all solvers; two
+  images (recommended over one 3 GB image for everyone).
+- **α,β-CROWN:** `runner/Dockerfile` has targets `marabou` and `abcrown` (its newest commit in
+  `/opt/abcrown` with CPU-only PyTorch); `runner/vehicle-abcrown` adapts it to Vehicle's VNN-LIB
+  solver protocol (query rewriting to the ONNX shapes, `real`, a network copy with explicit
+  padding and batch-flexible reshapes, fallbacks for its kfsb and patches defaults, results back
+  in Vehicle's shapes); `server.py` offers only the solvers the image has, each with its own
+  option allowlist; the page's Solver menu, run records and verdict text follow the solver; a
+  solver timeout shows as ⏱. New tests: `runner/test_adapter.py`, `runner/example/conv.onnx`
+  (`conv.vcl`), smoke checks per variant, `tests/command.test.js`, results tests. CI: a matrix
+  over both variants; tags with `-abcrown`. Measured on the tutorial: same verdicts as Marabou,
+  slower (ACAS Xu 35 s vs 5 s; MNIST 140 s vs 38 s); the trained ACAS network timed out on 2 of 4.
+- **Landing page:** the new tagline; Quick facts; a terminal-style command block, settings in a
+  panel, a primary Copy button with a "✓ Copied" state, first-start download times; a screenshot;
+  Questions and answers; schema.org SoftwareApplication and FAQPage JSON-LD in `index.html`
+  (read by `src/app/site-data.js`); `llms.txt`, `robots.txt`, `sitemap.xml`; CITATION.cff version
+  2026.11.30; more room in the header; no overflow at 320 px.
