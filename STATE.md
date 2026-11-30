@@ -1,7 +1,7 @@
-# easyNNV handover
+# easyNNV: detailed state
 
-State as of 2026-11-19, commit `a4ddaaf` on `main`. This note is for the next working
-session. The README covers the details; this note covers what isn't written there.
+The current state of easyNNV (`robustness-calculator/`) in more detail than `CLAUDE.md` has room
+for. Edit it in place; don't append to it. Last updated 2026-11-30, on `main`.
 
 ## What it is
 
@@ -23,79 +23,6 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
     `src/pages/vehicle-page.js` (UI), `src/vehicle/output.js` (parses Vehicle's text output),
     `src/vehicle/examples.js` (examples), `src/vehicle/counterexample.js` (counterexample images
     and the onnxruntime check).
-
-## The owner's preferences and decisions (don't re-open these)
-
-- **Keep it a thin wrapper.** As little code as possible, and the **newest** Vehicle, Marabou and
-  image (unpinned, rebuilt daily). Reproducibility comes from revision tags and run records, not
-  from pinning.
-- **Keep the UI minimal.** Show little by default, with details on demand (ⓘ popovers,
-  disclosures). Keep the existing look and structure, with well-structured Method pages rather
-  than collapsed sections. Short names: easyNNV, **Estimate**, **Verify**. A **Train** tool
-  (Vehicle's property-driven training) comes later; don't start it unasked. VNNLIB verifiers
-  (α,β-CROWN) come later too.
-- **The runner is tied to the tab.** It stops when the tab closes or crashes: a beacon, a
-  heartbeat every 5 s, a 120 s idle timeout and a 10 s grace period for reloads. There is also a
-  Disconnect button.
-- **Accepted, documented security limits** (README "Security: known limits"; the owner said this
-  is enough security work for now):
-  - the tool shares the github.io origin (it gets its own site later);
-  - no cooldown before new releases are used;
-  - the container may make outbound network connections.
-- **Pushing:** the owner asked for finished work to go straight to `main`, as well as to the
-  session branch. Commit or push only finished, tested work.
-- **Licence:** MIT and CITATION.cff were added. Confirm the licence choice with the owner if it
-  comes up.
-
-## How to work on it
-
-```bash
-cd robustness-calculator
-npm test
-```
-
-The unit tests use node:test; 39 pass.
-
-To serve the site, run this from the repo root and open
-http://localhost:8000/robustness-calculator/:
-
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-In a local copy, the start command adds `-e EASYNNV_ORIGINS=http://localhost:8000` automatically.
-
-Build and test the runner:
-
-```bash
-docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner:test .
-```
-
-```bash
-EASYNNV_SMOKE_OUTPUT=/tmp/out.txt python3 runner/smoke_test.py easynnv-runner:test
-```
-
-```bash
-node runner/check_parser.mjs /tmp/out.txt
-```
-
-The smoke test has 33 checks: verification, request rules, the served page and the runner
-stopping itself.
-
-### Sandbox notes (cloud sessions)
-
-- **Docker:** if the daemon is down, start it with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
-- **pip inside `docker build` fails TLS** because of the agent proxy's CA. Earlier sessions
-  re-tagged `python:3.11-slim` locally as an image with the CA added (copy the CA into the image,
-  then set `PIP_CERT` and `SSL_CERT_FILE`). Never change the real Dockerfile for this.
-- **The jsDelivr and unpkg CDNs are blocked.** In Playwright, intercept them with `page.route`
-  and serve the files from `node_modules` (onnxruntime-web and tfjs are installed there).
-  `raw.githubusercontent.com` works, so the Verify examples load.
-- **Playwright** is preinstalled: `require('playwright')`, `chromium.launch()`. Don't install it.
-  Start the runner from the page's own command, swapping in `easynnv-runner:test` and dropping
-  `--pull=always`. Wait until the runner answers before opening `http://127.0.0.1:8765/`.
-- **Vehicle sources** for reference: `/home/user/vehicle-lang/vehicle`, `vehicle-tutorial`,
-  `vehicle-specification-editor` (clone them if missing; they are public).
 
 ## Runner security model (keep it intact)
 
@@ -193,12 +120,3 @@ stopping itself.
    - Vehicle's language server in the editor;
    - Estimate as a first pass that sends only undecided queries to Marabou;
    - Train, with a before/after comparison.
-
-## Conventions
-
-- **Writing:** plain, short sentences in UI and docs. Every tool or file name in docs must be
-  correct.
-- **Testing before reporting:** run the tests, the smoke test, and a browser check at 1280 px and
-  375 px (no horizontal scroll, no page errors).
-- **Repository text:** no model names in commits or code. End commit messages with the
-  attribution trailer the session's instructions give.
