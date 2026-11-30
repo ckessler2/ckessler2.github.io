@@ -153,7 +153,7 @@ export function createRouter(root, state, worker) {
           [
             ["verify", "Get started"],
             ["verify-method", "Method"],
-            ["estimate", "Estimate"],
+            ["estimate", "Estimate (deprecated)"],
           ],
           inEstimate ? "estimate" : activeRoute,
         ),

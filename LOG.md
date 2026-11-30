@@ -130,3 +130,11 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   `runner/smoke_test.py` checks the plans (43 checks).
 - **Checked on 0.30.0:** smoke test, parser check, 43 unit tests; ACAS Xu 1_8 (7 queries, 1 of 4
   hold) and and/or/exists specs give the right trees. The CLI is otherwise unchanged.
+
+## 2026-11-30, end of day (Claude)
+- **Owner's requests:** drop the landing page's "Quick start" heading, move the Mac note off the
+  landing page, and mark Estimate as deprecated.
+- **Done:** `docs-layout.js` allows untitled sections (`toc` still names them; `css/docs.css`
+  `.docs-section-untitled`); `verify-landing-page.js` has no heading or Mac note; the Mac line
+  is in Method's "Using it" step 1 (`vehicle-method-page.js`); the tab and `index.html`'s static
+  nav say "Estimate (deprecated)" (`router.js`). Tests and browser check at 1280/375 px pass.

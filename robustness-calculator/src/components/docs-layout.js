@@ -141,9 +141,11 @@ export function docsPage({ header = [], sections, className = "", tocDepth = 1 }
   for (const s of sections) {
     const section = el("section", "docs-section");
     section.id = `${prefix}${s.id}`;
-    const h = el("h2", "", s.title);
-    h.tabIndex = -1;
-    section.append(h);
+    if (s.title) {
+      const h = el("h2", "", s.title);
+      h.tabIndex = -1;
+      section.append(h);
+    } else section.classList.add("docs-section-untitled");
     if (s.summary) section.append(fill(el("p", "docs-summary"), s.summary));
     fill(section, s.body);
     s.subs = [...section.querySelectorAll("h3.docs-h3")].map((h, i) => {

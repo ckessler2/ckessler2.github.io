@@ -11,7 +11,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
   JupyterLab. The app has no tabs. On github.io, easyNNV is a landing page with the quick start and
   a command builder.
-- **Estimate:** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
+- **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
   models.
 
 **People:** Colin Kessler (owner). Claude sessions work on branches named `claude/…`.
@@ -68,7 +68,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   (one-time key). It stops when the tab closes.
 - **Renamed:** "Verify" is now easyNNV.
   - In the app there are no tabs; Method is reached via the status menu, with a back link.
-  - On github.io the header says easyNNV, with tabs Get started | Method | Estimate; Estimate's
+  - On github.io the header says easyNNV, with tabs Get started | Method | Estimate (deprecated); Estimate's
     pages (Run, Method, Results) show in a second row. The landing page's summary cards are gone.
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
   plans and saved counterexamples (`src/vehicle/results.js`; the server streams them: `vehicle`,

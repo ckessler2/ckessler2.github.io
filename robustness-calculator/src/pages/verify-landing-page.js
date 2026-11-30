@@ -4,7 +4,7 @@
 
 import { el, code, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
-import { docsPage, defs, bullets, callout, p } from "../components/docs-layout.js";
+import { docsPage, defs, bullets, p } from "../components/docs-layout.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const METHOD = "#/verify-method";
@@ -161,25 +161,14 @@ function quickStart() {
     panel.replaceChildren(steps(name));
   }
   show(initial);
-  return [
-    tabs,
-    panel,
-    callout(
-      [
-        "Mac: install ",
-        external("https://docs.docker.com/desktop/setup/install/mac-install/", "Docker Desktop"),
-        " and follow the Linux steps. Apple Silicon runs it emulated, so slower.",
-      ],
-      "note",
-    ),
-  ];
+  return [tabs, panel];
 }
 
 export function renderVerifyLanding() {
   const header = [];
 
   const sections = [
-    { id: "quick-start", title: "Quick start", body: quickStart() },
+    { id: "quick-start", toc: "Get started", body: quickStart() },
     {
       id: "features",
       title: "Features",

@@ -170,6 +170,10 @@ body[data-theme="dark"] .docs-toc-side {
   font-size: 1.15rem;
 }
 
+.docs-section-untitled {
+  padding-top: 0;
+}
+
 .docs-section > h2:focus {
   outline: none;
 }

@@ -8,6 +8,7 @@ import { START_COMMAND } from "../vehicle/runner-client.js";
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
 const QUICK_START = "https://ckessler2.github.io/robustness-calculator/#/verify";
+const MAC_DOCKER = "https://docs.docker.com/desktop/setup/install/mac-install/";
 
 export function renderVehicleMethodPage() {
   const header = [
@@ -27,7 +28,7 @@ export function renderVehicleMethodPage() {
       body: [
         bullets(
           [
-            ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Quick start"), ") and open the link it prints."],
+            ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Get started"), ") and open the link it prints. On a Mac, install ", link(MAC_DOCKER, "Docker Desktop"), " and use the Linux command."],
             ["Write a ", code(".vcl"), " specification, open one, or pick an example under Open (fetched from the Vehicle tutorial on GitHub)."],
             [
               "Give each declared ",
