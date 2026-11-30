@@ -49,7 +49,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   - `cd robustness-calculator && npm test` (43 tests).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 -f runner/Dockerfile -t easynnv-runner:test .`,
-    then `python3 runner/smoke_test.py easynnv-runner:test` (42 checks), then
+    then `python3 runner/smoke_test.py easynnv-runner:test` (43 checks), then
     `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`).
 - **Cloud sandbox notes:**
   - Start Docker with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
@@ -88,7 +88,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   - easyNNV landing page: 824 → 291 words;
   - easyNNV Method page: 2163 → 862 words;
   - Estimate Method and Results pages: about 30% shorter.
-- **Tested:** 42 smoke checks, the parser check, 43 unit tests, and browser checks of the app and
+- **Tested (Vehicle 0.30.0):** 43 smoke checks, the parser check, 43 unit tests, and browser checks of the app and
   site at 1280 and 375 px.
 
 **Open, waiting on the owner:**

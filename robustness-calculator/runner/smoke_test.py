@@ -132,6 +132,8 @@ try:
     check("true property is proved", finished.get("belowTwoAndAHalf") is True, body)
     check("false property is refuted", finished.get("belowOneAndAHalf") is False, body)
     check("plans and the counterexample are sent", {e["type"] for e in events} >= {"plan", "assignments", "queries"}, body)
+    plans = {e["property"]: e["queries"] for e in events if e["type"] == "plan"}
+    check("plans are read (one query each)", plans == {"belowOneAndAHalf": 1, "belowTwoAndAHalf": 1}, plans)
     check("no colour codes in output", "\x1b[" not in output)
     if os.environ.get("EASYNNV_SMOKE_OUTPUT"):  # the workflow checks the page's reading of it
         with open(os.environ["EASYNNV_SMOKE_OUTPUT"], "w") as handle:

@@ -50,7 +50,7 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
 - **Cleanup:** after every job the app kills the process group plus `kill(-1)` and wipes `/tmp`.
 - **Container flags:** `--read-only --tmpfs /tmp --cap-drop=ALL no-new-privileges --memory
   --cpus=2 --pids-limit=256 -p 127.0.0.1:8765:8765`.
-- **Smoke test:** 42 checks.
+- **Smoke test:** 43 checks.
 
 ## CI (`.github/workflows/runner-image.yml`)
 
@@ -73,6 +73,10 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
     That bug made Iris rows show as "unknown".
   - Vehicle has a stable machine-readable mode, `vehicle --json verify`, which streams events,
     and `vehicle --json list` lists declarations. Counterexample values are not in the JSON.
+  - The cache's `.vcl-plan` format changes between releases. 0.30.0 renamed `queryMetaData` to
+    `propertyPlan` and moved queries under `partitions`, each with its `queryAddress`; the
+    server reads either. The smoke test's "plans are read" check and `check_parser.mjs` catch
+    the next change.
 - **The official GUI:** `vehicle-lang/vehicle-specification-editor` (PyQt6, `pip install
   vehicle-gui`) is the Vehicle team's own GUI. It uses the JSON events.
 - **maraboupy 2.0.0** (April 2024, still the latest) has wheels only for x86 Linux and Intel

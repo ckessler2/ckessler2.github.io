@@ -120,3 +120,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   solver speaks VNN-LIB 2.0. Adding α,β-CROWN etc. needs an adapter (`--name`, `--version`,
   sat/unsat output).
 
+## 2026-11-30, late night (Claude)
+- The daily image build failed on f296aaa: Vehicle 0.30.0 (released today) changed the cache's
+  plan files (`propertyPlan`, queries under `partitions` with their own `queryAddress`). Plans
+  came back empty, so the progress bar and Queries view would have been blank. The parser check
+  stopped the image from being published; the live image stayed on 0.29.
+- **Fixed:** `runner/server.py` reads both formats (query numbers from the addresses);
+  `src/vehicle/results.js` keeps counterexample wording when a plan has no readable queries;
+  `runner/smoke_test.py` checks the plans (43 checks).
+- **Checked on 0.30.0:** smoke test, parser check, 43 unit tests; ACAS Xu 1_8 (7 queries, 1 of 4
+  hold) and and/or/exists specs give the right trees. The CLI is otherwise unchanged.

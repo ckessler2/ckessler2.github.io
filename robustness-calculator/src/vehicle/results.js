@@ -12,11 +12,16 @@ export function addressKey(address) {
   return indices.length ? `${address.propertyName}!${indices.join("!")}` : address?.propertyName;
 }
 
-/** True if any query of the plan is negated: Vehicle then looks for a counterexample, else a witness. */
+function planQueries(tree) {
+  if (!tree) return [];
+  if (tree.kind === "query") return [tree];
+  return (tree.children ?? []).flatMap(planQueries);
+}
+
+/** False only if the plan's queries all look for a witness; otherwise they look for a counterexample. */
 function negatedPlan(tree) {
-  if (!tree) return true;
-  if (tree.kind === "query") return tree.negated;
-  return (tree.children ?? []).some(negatedPlan);
+  const queries = planQueries(tree);
+  return !queries.length || queries.some((q) => q.negated);
 }
 
 function nested(dims, values, offset = 0) {

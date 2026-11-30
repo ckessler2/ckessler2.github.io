@@ -616,21 +616,38 @@ def plan_tree(item, counter):
     if tag == "Conjunct":
         return {"kind": "and", "children": [plan_tree(x, counter) for x in contents.get("unConjunctAll", [])]}
     if tag == "Query":
-        count = len(contents.get("queries", {}).get("unDisjunctAll", []))
-        ids = list(range(counter[0] + 1, counter[0] + count + 1))
-        counter[0] += count
+        # Vehicle 0.30+ gives each query its address; older versions only list them in order.
+        ids = sorted(set(query_ids(contents)))
+        if not ids:
+            count = len(contents.get("queries", {}).get("unDisjunctAll", []))
+            ids = list(range(counter[0] + 1, counter[0] + count + 1))
+        counter[0] = max([counter[0], *ids])
+        counter[1] += len(ids)
         return {"kind": "query", "negated": bool(contents.get("negated")), "ids": ids}
     return {"kind": "unknown"}
 
 
+def query_ids(item):
+    """The queryID of every queryAddress inside a plan's Query node."""
+    if isinstance(item, dict):
+        address = item.get("queryAddress")
+        if isinstance(address, dict) and isinstance(address.get("queryID"), int):
+            return [address["queryID"]]
+        return [i for value in item.values() for i in query_ids(value)]
+    if isinstance(item, list):
+        return [i for value in item for i in query_ids(value)]
+    return []
+
+
 def read_plan(path):
     with open(path, encoding="utf-8") as handle:
-        meta = json.load(handle).get("queryMetaData", {})
+        plan = json.load(handle)
+    meta = plan.get("propertyPlan") or plan.get("queryMetaData") or {}  # 0.30+ / earlier
     if meta.get("tag") == "Trivial":
         return {"kind": "trivial", "value": bool(meta.get("contents"))}, 0
-    counter = [0]
+    counter = [0, 0]  # highest query number so far, number of queries
     tree = plan_tree(meta.get("contents", {}), counter)
-    return tree, counter[0]
+    return tree, counter[1]
 
 
 class PlanWatcher:
