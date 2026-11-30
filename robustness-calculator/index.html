@@ -106,6 +106,14 @@
     },
     {
       "@type": "Question",
+      "name": "Does it stay on my computer after I close it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Closing the tab stops and deletes the container, but Docker keeps the downloaded image (650 MB, or about 3 GB for alpha-beta-CROWN) so the next start is fast, and each update leaves the old version behind. To free the space, run: docker image rm ghcr.io/ckessler2/easynnv-runner (add :latest-abcrown for that version), then docker image prune to delete old versions."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Which solver should I use?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -157,7 +165,7 @@
       <!-- Replaced by the app when JavaScript runs; also what search engines and link previews read. -->
       <header>
         <h1>easyNNV</h1>
-        <p>easyNNV is an open-source web interface for the <a href="https://vehicle-lang.readthedocs.io/">Vehicle</a> language that verifies neural network specifications using <a href="https://github.com/NeuralNetworkVerification/Marabou">Marabou</a>.</p>
+        <p>Web interface for <a href="https://vehicle-lang.readthedocs.io/">Vehicle</a>, that verifies neural network specifications</p>
         <nav aria-label="Page">
           <a href="#/verify">Get started with easyNNV</a>
           <a href="#/verify-method">How easyNNV works</a>

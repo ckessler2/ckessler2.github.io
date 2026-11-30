@@ -25,6 +25,7 @@
 3. Wait for the link it prints: http://127.0.0.1:8765/#/verify?token=... (the token is a one-time key). The first start downloads 650 MB (about 2 minutes at 50 Mbit/s; about 3 GB for the alpha-beta-CROWN image); later starts take a few seconds.
 4. Open the link. Write or open a .vcl specification (or pick an example under Open), give the networks (.onnx), datasets (.idx) and parameters it declares, and press Verify. Compile shows the solver queries without solving them.
 5. Close the tab to stop easyNNV (it stops within 10 seconds), or press Ctrl+C in the terminal.
+6. To free the disk space afterwards (Docker keeps the image, and old versions after updates): docker image rm ghcr.io/ckessler2/easynnv-runner (or :latest-abcrown), then docker image prune.
 
 ## Pages
 

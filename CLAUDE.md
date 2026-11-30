@@ -12,7 +12,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   JupyterLab. Two image versions from one Dockerfile and one page: `marabou` (default, 650 MB)
   and `abcrown` (α,β-CROWN on the CPU instead of Marabou, about 3 GB; tags end in `-abcrown`):
   one solver per image. The app has two tabs, Editor | Method. On github.io, easyNNV's landing
-  page has the start steps with a command builder and a collapsible FAQ; features,
+  page has the start steps with a command builder and a collapsed FAQ; features,
   troubleshooting, security and the screenshot are on its Method page.
 - **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
   models.
@@ -103,8 +103,9 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   and shows a note.
   CI builds, tests and publishes both images independently. Measured: same verdicts as Marabou
   on the examples, but slower on the tutorial's small networks (PyTorch starts per query).
-- **Landing page (2026-11-30):** tagline "easyNNV is an open-source web interface for the Vehicle
-  language that verifies neural network specifications using Marabou."; a collapsible FAQ
+- **Landing page (2026-11-30):** header tagline "Web interface for Vehicle, that verifies neural
+  network specifications" (the longer sentence stays in the meta description and JSON-LD); the
+  FAQ is one collapsed section, including how to free the disk space
   rendered from `index.html`'s schema.org JSON-LD (`src/app/site-data.js`); `screenshot.png` at the
   top of Method (site only); `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`;
   version 2026.11.30. Quick facts were tried and removed (owner).

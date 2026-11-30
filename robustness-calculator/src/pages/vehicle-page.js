@@ -319,7 +319,8 @@ function buildToolbar() {
   let inputsShown = null;
 
   // Time limit.
-  const timeButton = el("button", "secondary-button vw-tool");
+  // Settings: the run's time limit and the solver with its options, in one menu.
+  const settingsButton = el("button", "secondary-button vw-tool");
   const timeInput = document.createElement("input");
   timeInput.type = "number";
   timeInput.id = "vw-timeout";
@@ -333,14 +334,17 @@ function buildToolbar() {
     timeInput.value = String(form.timeout);
     update();
   });
-  const timeLabel = el("label", "vw-field-label", "Time limit for the whole run (s)");
+  const timeLabel = el("label", "vw-field-label", "Time limit for the run (s)");
   timeLabel.htmlFor = "vw-timeout";
-  const timeMenu = popover(timeButton, [timeLabel, timeInput, timeHint]);
 
   // Solver: the backend and its options.
-  const solverButton = el("button", "secondary-button vw-tool");
   const solverPanel = el("div", "vw-solver-panel");
-  const solverMenu = popover(solverButton, solverPanel);
+  const timeRow = el("div", "vw-solver-row");
+  timeLabel.className = "";
+  timeRow.append(timeLabel, timeInput);
+  const settingsPanel = el("div", "vw-solver-panel");
+  settingsPanel.append(el("p", "vw-panel-title", "Run"), timeRow, timeHint, solverPanel);
+  const settingsMenu = popover(settingsButton, settingsPanel);
   let panelSolvers = "";
   function renderSolverPanel() {
     const available = availableSolvers();
@@ -422,7 +426,7 @@ function buildToolbar() {
     }
     const missing = Object.keys(SOLVERS).filter((n) => !available.includes(n)).map((n) => SOLVERS[n].label);
     solverPanel.replaceChildren(
-      el("p", "vw-panel-title", "Solver"),
+      el("p", "vw-panel-title vw-panel-gap", "Solver"),
       row(
         "Backend",
         backend,
@@ -445,7 +449,7 @@ function buildToolbar() {
 
   // On wide screens the tools sit above the editor and the main action above the result pane.
   const tools = el("div", "vw-tools");
-  tools.append(openMenu, inputsMenu, propsMenu, solverMenu, timeMenu, vclInput);
+  tools.append(openMenu, inputsMenu, propsMenu, settingsMenu, vclInput);
   const actions = el("div", "vw-actions");
   actions.append(primary, compile, needs, el("span", "vw-spacer"), pillMenu);
   bar.append(tools, actions);
@@ -652,16 +656,17 @@ function buildToolbar() {
     const max = runner.info?.maxTimeout ?? 3600;
     timeInput.max = String(max);
     timeHint.textContent = `1 to ${max} s.`;
-    timeButton.replaceChildren(el("span", "vw-wide-only", "Time limit "), `${form.timeout} s`);
-    timeButton.setAttribute("aria-label", `Time limit ${form.timeout} seconds`);
 
     compile.disabled = !canVerify(found);
     compile.hidden = running;
     if (availableSolvers().join() !== panelSolvers) renderSolverPanel(); // the image's solvers arrived
     const changed = Object.keys(changedOptions()).length;
     const solverLabel = solverInfo(form.solver).label;
-    solverButton.textContent = changed ? `${solverLabel} · ${changed} option${changed > 1 ? "s" : ""}` : solverLabel;
-    solverButton.setAttribute("aria-label", `Solver: ${solverButton.textContent}`);
+    settingsButton.replaceChildren("Settings", el("span", "vw-wide-only vw-muted", ` · ${solverLabel} · ${form.timeout} s`));
+    settingsButton.setAttribute(
+      "aria-label",
+      `Settings: ${solverLabel}${changed ? `, ${changed} changed option${changed > 1 ? "s" : ""}` : ""}, time limit ${form.timeout} seconds`,
+    );
 
     updatePill();
   }

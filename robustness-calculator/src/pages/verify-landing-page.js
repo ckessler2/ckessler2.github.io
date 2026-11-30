@@ -8,7 +8,7 @@ import { docsPage, bullets } from "../components/docs-layout.js";
 import { questions } from "../app/site-data.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
-const STORE = "easynnv-command";
+const STORE = "easynnv-command-v2"; // v2: saved settings from before (e.g. sudo on) start fresh
 // The image's variants (runner/Dockerfile), their download sizes, and how long the first start
 // takes to download them (at 50 Mbit/s).
 const FIRST_START = {
@@ -176,7 +176,10 @@ function steps(os) {
         "Open the link it prints when it is ready ",
         info("http://127.0.0.1:8765/#/verify?token=…, with a one-time key made when easyNNV starts. On the first start, wait for the download (see above)."),
       ],
-      "Close the tab to stop.",
+      [
+        "Close the tab to stop. ",
+        info("Docker keeps the downloaded image for fast restarts. To remove it: docker image rm ghcr.io/ckessler2/easynnv-runner (or :latest-abcrown), then docker image prune for old versions."),
+      ],
     ],
     { ordered: true, className: "docs-steps" },
   );
@@ -207,20 +210,19 @@ function quickStart() {
   return [tabs, panel];
 }
 
-/** Each question opens to its answer. */
+/** The questions and answers, in one disclosure. */
 function faq() {
-  return questions().map(({ question, answer }) => {
-    const item = el("details", "landing-faq");
-    item.append(el("summary", "", question), el("p", "", answer));
-    return item;
-  });
+  const box = el("details", "landing-faq");
+  box.append(el("summary", "", "FAQ"));
+  for (const { question, answer } of questions()) box.append(el("h3", "", question), el("p", "", answer));
+  return box;
 }
 
 export function renderVerifyLanding() {
   return docsPage({
     sections: [
       { id: "quick-start", body: quickStart() },
-      { id: "faq", title: "FAQ", body: faq() },
+      { id: "faq", body: [faq()] },
     ],
     className: "docs-method docs-vehicle docs-landing",
   });

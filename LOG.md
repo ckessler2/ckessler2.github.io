@@ -182,3 +182,8 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   - Landing page: Quick facts removed; FAQ as `<details>`; the dropdown is "Solver". Method page:
     the screenshot at the top (site only).
   - Suggested renaming Method to "Guide" (not decided).
+- Later: the FAQ collapses as a whole; sudo starts unchecked (the saved settings key is now
+  `easynnv-command-v2`, so old saved settings start fresh); a shorter header tagline; how to free
+  the disk space (step 4's ⓘ, the FAQ, Method's Troubleshooting, `llms.txt`). The app's toolbar
+  has one **Settings** menu (time limit, solver, its options) in place of the Solver and Time
+  limit buttons; it fits the screen down to 320 px. GPU for α,β-CROWN: discussed, not built.

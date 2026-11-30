@@ -939,18 +939,20 @@ p.cmd-wait {
   font-size: var(--font-size-small);
 }
 
-.landing-faq {
-  border-bottom: 1px solid var(--border);
-}
-
 .landing-faq > summary {
-  padding: 8px 0;
-  font-weight: 600;
+  padding: 4px 0;
+  font-size: 1.15rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .landing-faq > summary:hover {
   color: var(--accent);
+}
+
+.landing-faq > h3 {
+  margin: 1em 0 0.2em;
+  font-size: 0.95rem;
 }
 
 .landing-faq > p {
@@ -1139,7 +1141,18 @@ p.cmd-wait {
 .vw-solver-panel {
   display: grid;
   gap: 6px;
-  max-width: 340px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The Settings menu may be wider than other menus, but never wider than the screen. */
+.popover-panel:has(.vw-solver-panel) {
+  max-width: min(340px, calc(100vw - 32px));
+}
+
+.vw-solver-row select {
+  min-width: 0;
+  max-width: 60%;
 }
 
 .page-card p.vw-solver-about,
@@ -1205,5 +1218,23 @@ p.vw-solver-about {
 
   .docs-landing .docs-steps {
     padding-left: 1.1em;
+  }
+}
+
+/* Settings menu: the run's time limit above the solver's settings. */
+.vw-panel-title.vw-panel-gap {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 360px) {
+  .vw-solver-row {
+    flex-wrap: wrap;
+  }
+
+  .vw-solver-row > span:first-child,
+  .vw-solver-row > label:first-child {
+    flex-basis: 100%;
   }
 }
