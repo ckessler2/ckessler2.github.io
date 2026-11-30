@@ -2,7 +2,8 @@
 # publishes it to ghcr.io/ckessler2/easynnv-runner. Runs daily, so the image tracks new releases.
 # Two variants (runner/Dockerfile targets), each with one solver, built and published
 # independently: marabou (tags latest, REVISION, …) and abcrown, with alpha-beta-CROWN instead of
-# Marabou (the same tags + "-abcrown").
+# Marabou (the same tags + "-abcrown"), and abcrown-gpu, the same on NVIDIA GPUs ("-abcrown-gpu";
+# tested without a GPU, so on its CPU fallback).
 # An image is published only if the smoke test passes and something changed (base image,
 # any installed package version, or the runner's own files), so users don't re-download daily.
 # Each published image is also tagged with its revision (date-commit), which /status reports, so a
@@ -33,15 +34,23 @@ jobs:
     strategy:
       fail-fast: false  # a broken alpha-beta-CROWN must not stop the Marabou image
       matrix:
-        variant: [marabou, abcrown]
+        variant: [marabou, abcrown, abcrown-gpu]
     env:
       VARIANT: ${{ matrix.variant }}
-      SUFFIX: ${{ matrix.variant == 'abcrown' && '-abcrown' || '' }}
-      SOLVER: ${{ matrix.variant == 'abcrown' && 'alpha-beta-CROWN' || 'Marabou' }}
+      SUFFIX: ${{ matrix.variant != 'marabou' && format('-{0}', matrix.variant) || '' }}
+      SOLVER: ${{ matrix.variant != 'marabou' && 'alpha-beta-CROWN' || 'Marabou' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
           persist-credentials: false  # nothing later needs git credentials
+
+      # The GPU image (CUDA libraries) needs more disk than the build machine has free.
+      - name: Free disk space
+        if: matrix.variant == 'abcrown-gpu'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af > /dev/null
+          df -h /
 
       - name: Adapter unit tests
         run: python3 robustness-calculator/runner/test_adapter.py
@@ -67,7 +76,7 @@ jobs:
             # otherwise be skipped silently in favour of an older one.
             [ "$installed" = "$newest" ] || { echo "::error::$package $newest has no build for this image; $installed was installed"; exit 1; }
           done
-          if [ "$VARIANT" = abcrown ]; then
+          if [ "$VARIANT" != marabou ]; then
             newest="$(git ls-remote https://github.com/Verified-Intelligence/alpha-beta-CROWN.git HEAD | cut -f1)"
             installed="$(docker run --rm --entrypoint cat candidate /opt/abcrown/commit)"
             echo "alpha-beta-CROWN: installed $installed, newest $newest"
@@ -91,7 +100,7 @@ jobs:
             docker image inspect python:3.11-slim --format '{{index .RepoDigests 0}}'
             docker run --rm --entrypoint pip candidate freeze
             docker run --rm --entrypoint sh candidate -c 'cat /opt/abcrown/commit /opt/abcrown/packages.txt 2>/dev/null || true'
-            cat runner/Dockerfile runner/server.py runner/vehicle-abcrown
+            cat runner/Dockerfile runner/server.py runner/vehicle-abcrown runner/install-abcrown.sh
             find index.html style.css css src runner/example -type f | sort | xargs sha256sum
           } > "$RUNNER_TEMP/contents.txt"
           { echo '### Image contents'; echo '```'; head -40 "$RUNNER_TEMP/contents.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

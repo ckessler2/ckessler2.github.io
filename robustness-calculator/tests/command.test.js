@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCommand, imageRef, IMAGE } from "../src/vehicle/command.js";
+import { buildCommand, imageRef, removeCommands, IMAGE } from "../src/vehicle/command.js";
 
 test("Marabou is the default image", () => {
   assert.equal(imageRef(), IMAGE);
@@ -24,4 +24,18 @@ test("settings shape the command; bad values fall back", () => {
   assert.doesNotMatch(cmd, /--pull=always/);
   assert.match(buildCommand({ port: 80 }), /-p 127\.0\.0\.1:8765:8765/);
   assert.equal(imageRef("bad tag; rm -rf /"), IMAGE);
+});
+
+test("the GPU variant adds --gpus all and its own tags", () => {
+  assert.equal(imageRef("latest", "abcrown-gpu"), `${IMAGE}:latest-abcrown-gpu`);
+  assert.equal(imageRef("2026-11-30-abc1234-abcrown-gpu", "abcrown-gpu"), `${IMAGE}:2026-11-30-abc1234-abcrown-gpu`);
+  assert.match(buildCommand({ variant: "abcrown-gpu" }), /--gpus all ghcr\.io\/ckessler2\/easynnv-runner:latest-abcrown-gpu$/);
+  assert.doesNotMatch(buildCommand({ variant: "abcrown" }), /--gpus/);
+});
+
+test("remove commands follow the chosen image and sudo", () => {
+  const [rm, prune] = removeCommands({ variant: "abcrown", sudo: true });
+  assert.equal(rm, `sudo docker image rm ${IMAGE}:latest-abcrown`);
+  assert.match(prune, /^sudo docker image prune -f --filter "label=org\.opencontainers\.image\.source=/);
+  assert.equal(removeCommands()[0], `docker image rm ${IMAGE}`);
 });

@@ -49,6 +49,14 @@ const SOLVERS = {
   },
 };
 const solverInfo = (name) => SOLVERS[name] ?? SOLVERS.Marabou;
+/** The solver's description, saying where α,β-CROWN runs in this image. */
+function solverAbout(name) {
+  const v = runner.info?.versions ?? {};
+  if (name !== "alpha-beta-CROWN" || v.variant !== "abcrown-gpu") return solverInfo(name).about;
+  return v.gpu
+    ? "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), on your NVIDIA GPU. Each query first starts PyTorch (a few seconds)."
+    : "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025). No GPU was found, so it runs on the CPU: start easyNNV with --gpus all (Get started).";
+}
 /** The solvers this image has (one per image version); form.solver is kept to one of them. */
 const availableSolvers = () => runner.info?.solvers ?? ["Marabou"];
 function useAvailableSolver() {
@@ -434,7 +442,7 @@ function buildToolbar() {
           ? `Each version of easyNNV has one solver. For ${missing.join(" or ")}, start that version instead (Get started, Solvers).`
           : "Vehicle compiles each property into queries, and the backend solves them.",
       ),
-      el("p", "vw-solver-about", solverInfo(form.solver).about),
+      el("p", "vw-solver-about", solverAbout(form.solver)),
       ...rows,
       reset,
     );
@@ -587,7 +595,7 @@ function buildToolbar() {
         el(
           "p",
           "",
-          [`Vehicle ${versionOf(v.vehicle)}`, v.maraboupy && `Marabou ${v.maraboupy}`, v.abcrown && `α,β-CROWN ${v.abcrown}`]
+          [`Vehicle ${versionOf(v.vehicle)}`, v.maraboupy && `Marabou ${v.maraboupy}`, v.abcrown && `α,β-CROWN ${v.abcrown} (${v.gpu ? "GPU" : "CPU"})`]
             .filter(Boolean)
             .join(" · "),
         ),
@@ -1079,7 +1087,7 @@ async function runRecord() {
     inputs: { specification: run.job.specification, networks, datasets, parameters: run.job.parameters, properties: run.job.properties },
     repeat: {
       note: "Save the specification as spec.vcl next to the input files, then run this in that folder.",
-      command: `docker run --rm --platform=linux/amd64 -v "$PWD":/work -w /tmp --entrypoint sh ${image} -c 'cp -r /work/. . && vehicle ${args.join(" ")}'`,
+      command: `docker run --rm --platform=linux/amd64${variant === "abcrown-gpu" ? " --gpus all" : ""} -v "$PWD":/work -w /tmp --entrypoint sh ${image} -c 'cp -r /work/. . && vehicle ${args.join(" ")}'`,
     },
     output: displayText(job?.output ?? ""),
   };

@@ -126,6 +126,9 @@ def versions():
         **({"maraboupy": package("maraboupy")} if shutil.which("Marabou") else {}),
         **abcrown_version(),
         "variant": os.environ.get("EASYNNV_VARIANT", "marabou"),
+        # Whether alpha-beta-CROWN can use an NVIDIA GPU (abcrown-gpu image started with --gpus all).
+        "gpu": os.environ.get("EASYNNV_VARIANT") == "abcrown-gpu"
+        and (os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")),
         "python": platform.python_version(),
         "image": os.environ.get("EASYNNV_IMAGE_REVISION", "unknown"),
         "packages": packages(),
@@ -819,7 +822,10 @@ def main():
     if "maraboupy" in VERSIONS:
         tools += f", Marabou {VERSIONS['maraboupy']}"
     if "abcrown" in VERSIONS:
-        tools += f", alpha-beta-CROWN {VERSIONS['abcrown']}"
+        tools += f", alpha-beta-CROWN {VERSIONS['abcrown']} on the {'GPU' if VERSIONS['gpu'] else 'CPU'}"
+    if VERSIONS["variant"] == "abcrown-gpu" and not VERSIONS["gpu"]:
+        print("Warning: no GPU found, so alpha-beta-CROWN will run on the CPU. Start easyNNV with "
+              "--gpus all, on a computer with an NVIDIA GPU and NVIDIA's container toolkit.", flush=True)
     print(f"easyNNV is ready ({tools}). Open:\n\n"
           f"    {link}\n\nThe link holds a one-time key. easyNNV stops when you close its tab, or press Ctrl+C.",
           flush=True)

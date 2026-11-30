@@ -9,7 +9,7 @@ import { addressKey } from "./results.js";
 
 import { buildCommand } from "./command.js";
 
-export { IMAGE, COMMAND_DEFAULTS, imageRef, buildCommand } from "./command.js";
+export { IMAGE, COMMAND_DEFAULTS, imageRef, buildCommand, removeCommands } from "./command.js";
 /** True when this page was served by the app (the server marks index.html), false on the public site. */
 export const IN_APP = document.documentElement.dataset.app === "1";
 

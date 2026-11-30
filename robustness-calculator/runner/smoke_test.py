@@ -1,10 +1,11 @@
-"""Smoke test for the runner image: python3 smoke_test.py IMAGE [marabou|abcrown]
+"""Smoke test for the runner image: python3 smoke_test.py IMAGE [marabou|abcrown|abcrown-gpu]
 
 Starts the image the way the Quick start tells users to (hardened, port on 127.0.0.1 only), reads
 the one-time key from the link it prints, then checks the example verification, the page and its
 bundled libraries, the request checks, and that the app stops itself. The second argument is the
 image's variant (runner/Dockerfile), which decides its one solver: Marabou (marabou) or
-alpha-beta-CROWN (abcrown). Every verification runs with that solver; the other must be refused.
+alpha-beta-CROWN (abcrown, abcrown-gpu; without a GPU the latter runs on the CPU, as on the build
+machines). Every verification runs with that solver; the other must be refused.
 The daily image build publishes an image only if this passes.
 """
 
@@ -23,9 +24,10 @@ import urllib.request
 
 IMAGE = sys.argv[1]
 VARIANT = sys.argv[2] if len(sys.argv) > 2 else "marabou"
-if VARIANT not in ("marabou", "abcrown"):
-    raise SystemExit("the variant is marabou or abcrown")
-SOLVER, OTHER = ("alpha-beta-CROWN", "Marabou") if VARIANT == "abcrown" else ("Marabou", "alpha-beta-CROWN")
+if VARIANT not in ("marabou", "abcrown", "abcrown-gpu"):
+    raise SystemExit("the variant is marabou, abcrown or abcrown-gpu")
+ABCROWN = VARIANT.startswith("abcrown")
+SOLVER, OTHER = ("alpha-beta-CROWN", "Marabou") if ABCROWN else ("Marabou", "alpha-beta-CROWN")
 PORT = "8765"
 URL = f"http://127.0.0.1:{PORT}"
 ORIGIN = f"http://127.0.0.1:{PORT}"  # the app's own page
@@ -157,7 +159,10 @@ try:
     check(f"offers {SOLVER} only", info["solvers"] == [SOLVER], str(info["solvers"]))
     check("reports its variant", info["versions"].get("variant") == VARIANT, str(info["versions"].get("variant")))
     check(f"refuses {OTHER}", request("/verify", {**job, "solver": OTHER})[0] == 400)
-    if VARIANT == "abcrown":
+    # Where alpha-beta-CROWN runs: the build machines have no GPU, so the GPU image must fall back
+    # to the CPU (and say so); the CPU image never claims a GPU.
+    check("reports no GPU here", info["versions"].get("gpu") is False, str(info["versions"].get("gpu")))
+    if ABCROWN:
         check("reports alpha-beta-CROWN's version", re.fullmatch(r"[0-9.]+", info["versions"].get("abcrown", "")) is not None,
               str(info["versions"].get("abcrown")))
         check("compile gives VNN-LIB queries", "vnnlib-version" in queries.get("belowOneAndAHalf", {}).get("1", ""))
@@ -206,7 +211,7 @@ try:
     missing = [u for u in libraries if get(u.replace("https://cdn.jsdelivr.net/npm/", "/vendor/npm/"))[0] != 200]
     check(f"bundled libraries present ({len(libraries)})", len(libraries) >= 5 and not missing, " ".join(missing))
     listed = " ".join(json.loads(request("/status")[1])["versions"]["packages"])
-    own = "alpha-beta-CROWN: torch==" if VARIANT == "abcrown" else "maraboupy=="
+    own = "alpha-beta-CROWN: torch==" if ABCROWN else "maraboupy=="
     check("status lists packages", "vehicle" in listed.lower() and own in listed, listed[:300])
 
     check("wrong origin rejected", request("/status", origin="https://evil.example")[0] == 403)

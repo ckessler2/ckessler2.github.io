@@ -6,7 +6,7 @@ import { el, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
 import { docsPage, bullets } from "../components/docs-layout.js";
 import { questions } from "../app/site-data.js";
-import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
+import { buildCommand, removeCommands, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const STORE = "easynnv-command-v2"; // v2: saved settings from before (e.g. sudo on) start fresh
 // The image's variants (runner/Dockerfile), their download sizes, and how long the first start
@@ -14,13 +14,18 @@ const STORE = "easynnv-command-v2"; // v2: saved settings from before (e.g. sudo
 const FIRST_START = {
   marabou: "First start: downloads 650 MB, about 2 minutes at 50 Mbit/s. Later starts take a few seconds.",
   abcrown: "First start: downloads about 3 GB, about 8 minutes at 50 Mbit/s. Later starts take a few seconds.",
+  "abcrown-gpu": "First start: downloads about GPU_SIZE, about GPU_MINUTES minutes at 50 Mbit/s. Later starts take a few seconds.",
 };
 const VARIANTS = [
   ["marabou", "Marabou (650 MB)"],
-  ["abcrown", "α,β-CROWN (about 3 GB)"],
+  ["abcrown", "α,β-CROWN, CPU (about 3 GB)"],
+  ["abcrown-gpu", "α,β-CROWN, NVIDIA GPU (about GPU_SIZE)"],
 ];
-const ABCROWN_NOTE =
-  "α,β-CROWN version: about 3 GB to download, needs 8 GB of memory, and runs α,β-CROWN on the CPU. It has no Marabou; for that, choose the Marabou version.";
+const NOTES = {
+  abcrown: "α,β-CROWN on the CPU: about 3 GB to download and 8 GB of memory. It has no Marabou; for that, choose Marabou.",
+  "abcrown-gpu":
+    "α,β-CROWN on an NVIDIA GPU: about GPU_SIZE to download and 8 GB of memory. Needs a recent NVIDIA GPU and driver (CUDA 12.8); on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without a GPU it runs on the CPU. It has no Marabou.",
+};
 
 const external = (href, text) => {
   const a = link(href, text);
@@ -46,7 +51,7 @@ function saveSettings(settings) {
 }
 
 /** The start command with its settings: solver, memory, CPUs, port, version, updates, sudo (Linux only). */
-function commandBuilder(os) {
+function commandBuilder(os, onChange = () => {}) {
   const settings = loadSettings();
   const box = el("div", "cmd-builder");
   const form = el("div", "cmd-settings");
@@ -56,13 +61,16 @@ function commandBuilder(os) {
   copy.classList.add("is-primary"); // the page's main action
   line.append(text, copy);
 
-  const note = el("p", "cmd-note", ABCROWN_NOTE);
+  const note = el("p", "cmd-note");
   const wait = el("p", "cmd-wait");
   const update = () => {
-    text.textContent = buildCommand({ ...settings, sudo: os === "Linux" && settings.sudo });
-    note.hidden = settings.variant !== "abcrown";
+    const chosen = { ...settings, sudo: os === "Linux" && settings.sudo };
+    text.textContent = buildCommand(chosen);
+    note.textContent = NOTES[settings.variant] ?? "";
+    note.hidden = !NOTES[settings.variant];
     wait.textContent = FIRST_START[settings.variant] ?? FIRST_START.marabou;
     saveSettings(settings);
+    onChange(chosen);
   };
   const field = (label, control, help) => {
     const wrap = el("label", "cmd-field");
@@ -120,7 +128,7 @@ function commandBuilder(os) {
   }
   variant.addEventListener("change", () => {
     settings.variant = variant.value;
-    if (settings.variant === "abcrown" && settings.memory < 8) {
+    if (settings.variant.startsWith("abcrown") && settings.memory < 8) {
       settings.memory = 8; // PyTorch needs room; the note says so
       form.querySelector("select[data-key=memory]").value = "8";
     }
@@ -129,7 +137,7 @@ function commandBuilder(os) {
   field(
     "Solver",
     variant,
-    "Each version of easyNNV has one solver. Marabou: exact and light; the fastest on small networks like the tutorial's. α,β-CROWN: built for larger networks; here it runs on the CPU and is slower on small ones. Its version is a far larger download and needs 8 GB of memory.",
+    "Each version of easyNNV has one solver. Marabou: exact and light; the fastest on small networks like the tutorial's. α,β-CROWN: built for larger networks; a far larger download that needs 8 GB of memory. On the CPU it is slower than Marabou on small networks; the GPU version needs an NVIDIA GPU.",
   );
   field("Memory", select("memory", [2, 4, 8, 16], (gb) => `${gb} GB`), "Larger datasets need more. Docker Desktop must allow at least this much (Settings → Resources).");
   field("CPUs", select("cpus", [1, 2, 4, 8], (n) => String(n)));
@@ -168,17 +176,26 @@ function steps(os) {
           " ",
           info("Docker Engine is the plain, command-line Docker; Docker Desktop is not needed. Check it with: docker run hello-world. If that needs sudo, turn on sudo below."),
         ];
+  // Step 5 removes what step 2 downloaded, so it follows the chosen solver (and sudo).
+  const removeText = el("code", "vw-command-text is-full");
+  const removeLine = el("div", "vw-command landing-command landing-remove");
+  removeLine.append(removeText, copyButton(() => removeText.textContent));
+  const builder = commandBuilder(os, (chosen) => {
+    removeText.textContent = removeCommands(chosen).join("\n");
+  });
   return bullets(
     [
       install,
-      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", commandBuilder(os)],
+      [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", builder],
       [
         "Open the link it prints when it is ready ",
         info("http://127.0.0.1:8765/#/verify?token=…, with a one-time key made when easyNNV starts. On the first start, wait for the download (see above)."),
       ],
+      "Close the tab to stop.",
       [
-        "Close the tab to stop. ",
-        info("Docker keeps the downloaded image for fast restarts. To remove it: docker image rm ghcr.io/ckessler2/easynnv-runner (or :latest-abcrown), then docker image prune for old versions."),
+        "To remove easyNNV from your computer, run: ",
+        info("Docker keeps the image after easyNNV stops, so the next start is quick; updates also leave old versions behind. The first command removes this version; the second removes old easyNNV versions, and nothing else."),
+        removeLine,
       ],
     ],
     { ordered: true, className: "docs-steps" },

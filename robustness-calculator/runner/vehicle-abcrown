@@ -20,6 +20,8 @@ Some of its defaults fail on some networks; when its log shows one of those fail
 is run again with the setting that avoids it (FALLBACKS): the intercept branching heuristic (for
 a MatMul without a bias, common in Keras exports), or the matrix convolution mode (its default
 "patches" mode fails on convolutional networks given as VNN-LIB 2.0).
+It runs on an NVIDIA GPU when the container has one (the abcrown-gpu image, started with
+--gpus all), and on the CPU otherwise.
 Its log goes to stderr, which Vehicle shows only if a query fails.
 """
 
@@ -38,6 +40,12 @@ HOME = "/opt/abcrown"
 PYTHON = f"{HOME}/venv/bin/python"
 SCRIPT = f"{HOME}/src/complete_verifier/abcrown.py"
 NAME = "alpha-beta-CROWN"
+
+
+def device():
+    """cuda if this image has CUDA PyTorch and Docker gave the container a GPU, else cpu."""
+    has_gpu = os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")  # Linux / WSL 2
+    return "cuda" if has_gpu and os.environ.get("EASYNNV_VARIANT") == "abcrown-gpu" else "cpu"
 DECLARATION = re.compile(r"\(declare-(input|output)\s+(\S+)\s+(\S+)\s+\[([^\]]*)\]\s*\)")
 
 
@@ -213,11 +221,11 @@ def run(work, onnx, query, extra):
     # It needs a config file even when every option is on the command line.
     config = os.path.join(work, "config.yaml")
     with open(config, "w", encoding="utf-8") as handle:
-        handle.write("general:\n  device: cpu\n")
+        handle.write(f"general:\n  device: {device()}\n")
     command = [
         PYTHON, SCRIPT,
         "--config", config,
-        "--device", "cpu",
+        "--device", device(),
         "--onnx_path", onnx,
         "--vnnlib_path", query,
         "--results_file", results,
