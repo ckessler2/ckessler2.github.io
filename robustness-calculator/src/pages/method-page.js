@@ -81,7 +81,6 @@ export function renderMethodPage({ renderMath }) {
     {
       id: "crown",
       title: "Certification (CROWN)",
-      toc: "Certification",
       summary: "CROWN passes linear bounds backwards through the network to show that no input in the box changes the answer.",
       body: [
         subhead("The network as a chain of layers"),
@@ -126,7 +125,6 @@ export function renderMethodPage({ renderMath }) {
     {
       id: "attack",
       title: "The attack (PGD / APGD)",
-      toc: "The attack",
       summary: "Uncertified points and properties are attacked: gradient steps search the box for a failing input.",
       body: [
         p("For classification the attack minimises the margin"),
@@ -194,7 +192,6 @@ export function renderMethodPage({ renderMath }) {
     {
       id: "epsilon-range",
       title: "Optional: ε range per point",
-      toc: "ε range per point",
       summary: "Under Advanced, ε can be bisected per point. The true robustness radius lies between:",
       body: [
         defs([

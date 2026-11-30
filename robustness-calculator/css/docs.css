@@ -1,7 +1,7 @@
 /* docs pages: area-specific styles (shared primitives are in ../style.css).
    Method pages (Estimate, Verify) and Estimate Results. Built by src/components/docs-*.js. */
 
-/* ---------- Layout: article + sticky "On this page" on wide screens ---------- */
+/* ---------- Layout ---------- */
 
 .docs-layout {
   display: grid;
@@ -9,28 +9,6 @@
   gap: 24px;
   align-items: start;
   min-width: 0;
-}
-
-.docs-aside {
-  display: none;
-}
-
-@media (min-width: 1100px) {
-  .docs-layout {
-    grid-template-columns: minmax(0, 880px) 210px;
-  }
-
-  .docs-aside {
-    display: block;
-    position: sticky;
-    top: 20px;
-    max-height: calc(100vh - 40px);
-    overflow-y: auto;
-  }
-
-  .docs-toc-inline {
-    display: none;
-  }
 }
 
 .docs-article {
@@ -85,77 +63,6 @@
 
 .docs-short .bullet-list li + li {
   margin-top: 4px;
-}
-
-/* ---------- Table of contents ---------- */
-
-.docs-toc-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.docs-toc-link {
-  display: block;
-  width: 100%;
-  padding: 5px 10px;
-  border: 0;
-  border-left: 2px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--font-size-small);
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-
-.docs-toc-link:hover {
-  color: var(--text);
-  border-left-color: var(--border-strong);
-}
-
-.docs-toc-link.is-current {
-  color: var(--text);
-  font-weight: 700;
-  border-left-color: var(--accent);
-}
-
-.docs-toc-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.docs-toc-side {
-  padding: 14px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
-}
-
-body[data-theme="dark"] .docs-toc-side {
-  background: rgba(29, 31, 35, 0.96);
-}
-
-.docs-toc-inline {
-  margin: 16px 0 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-/* The landing page is short enough without one. */
-.docs-landing .docs-toc-inline {
-  display: none;
-}
-
-.docs-toc-inline .docs-toc-list {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  column-gap: 8px;
 }
 
 /* ---------- Sections ---------- */
@@ -631,39 +538,6 @@ body[data-theme="dark"] .docs-toc-side {
   .docs-title h1 {
     font-size: 1.25rem;
   }
-}
-
-/* ---------- Sub-entries in the sidebar table of contents ---------- */
-
-.docs-toc-sublist {
-  list-style: none;
-  margin: 0 0 4px;
-  padding: 0;
-}
-
-.docs-toc-sublink {
-  display: block;
-  width: 100%;
-  padding: 3px 10px 3px 22px;
-  border: 0;
-  border-left: 2px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-
-.docs-toc-sublink:hover {
-  color: var(--text);
-}
-
-.docs-toc-sublink:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 .docs-h3 {

@@ -140,3 +140,7 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   nav say "Estimate (deprecated)" (`router.js`). Tests and browser check at 1280/375 px pass.
 - Later: the landing page hides its "On this page" box on phones (`css/docs.css`,
   `.docs-landing .docs-toc-inline`); the Method pages keep theirs.
+- Later: removed the "On this page" contents box from every page (`docs-layout.js`, `css/docs.css`).
+  The landing page is now only the start steps; its Features, Troubleshooting and Privacy
+  sections moved to easyNNV's Method page (Features first, Troubleshooting after Reading the
+  results, the privacy bullets at the top of Security). Proposed renaming Method (not decided).

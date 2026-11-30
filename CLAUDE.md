@@ -9,8 +9,8 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
   (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
-  JupyterLab. The app has no tabs. On github.io, easyNNV is a landing page with the quick start and
-  a command builder.
+  JupyterLab. The app has no tabs. On github.io, easyNNV's landing page is only the start steps
+  with a command builder; features, troubleshooting and security are on its Method page.
 - **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
   models.
 

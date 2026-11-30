@@ -23,6 +23,21 @@ export function renderVehicleMethodPage() {
 
   const sections = [
     {
+      id: "features",
+      title: "Features",
+      body: [
+        defs([
+          ["Editor", "Write or open a .vcl file, or pick one of 15 examples (14 from the Vehicle tutorial)."],
+          ["Inputs", "Networks, datasets and parameters the specification declares; choose properties and a time limit."],
+          ["Results", "One row per property, a progress bar, and Vehicle's full output."],
+          ["Queries", "Compile to see each property's solver queries as a tree, coloured live as they are solved."],
+          ["Solvers", "Marabou, with its main options (threads, time limits, split and conquer)."],
+          ["Counterexamples", "Images are drawn and re-checked with the network."],
+          ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
+        ]),
+      ],
+    },
+    {
       id: "start",
       title: "Using it",
       body: [
@@ -79,6 +94,17 @@ export function renderVehicleMethodPage() {
       ],
     },
     {
+      id: "trouble",
+      title: "Troubleshooting",
+      body: [
+        defs([
+          ["docker not found / no daemon", "Start Docker Desktop, or the Docker service (sudo systemctl start docker)."],
+          ["Port already allocated", ["Close the other easyNNV tab, or change the port (", link(QUICK_START, "Get started"), ")."]],
+          ["“Open the link from the terminal”", "Use the full link it printed; it holds a one-time key."],
+        ]),
+      ],
+    },
+    {
       id: "how",
       title: "How it works",
       body: [
@@ -132,6 +158,11 @@ export function renderVehicleMethodPage() {
       id: "security",
       title: "Security",
       body: [
+        bullets([
+          "Listens only on your computer (127.0.0.1).",
+          "Only the tab opened from the printed link can use it; other websites are refused.",
+          "Files are deleted after each run, and the container when it stops.",
+        ]),
         subhead(
           "Requests",
           info("Any page open in your browser can try to send requests to localhost. Browsers stop other sites reading the replies, not sending, so every request is checked before any work is done."),
@@ -202,5 +233,5 @@ export function renderVehicleMethodPage() {
     },
   ];
 
-  return docsPage({ header, sections, className: "docs-method docs-vehicle", tocDepth: 2 });
+  return docsPage({ header, sections, className: "docs-method docs-vehicle" });
 }

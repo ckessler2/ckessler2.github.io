@@ -2,12 +2,11 @@
 // that shape the start command. The app itself runs in Docker and serves its own copy of this
 // site, where this tab is the editor (vehicle-page.js).
 
-import { el, code, link } from "../components/prose.js";
+import { el, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
-import { docsPage, defs, bullets, p } from "../components/docs-layout.js";
+import { docsPage, bullets } from "../components/docs-layout.js";
 import { buildCommand, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
-const METHOD = "#/verify-method";
 const STORE = "easynnv-command";
 
 const external = (href, text) => {
@@ -165,49 +164,5 @@ function quickStart() {
 }
 
 export function renderVerifyLanding() {
-  const header = [];
-
-  const sections = [
-    { id: "quick-start", toc: "Get started", body: quickStart() },
-    {
-      id: "features",
-      title: "Features",
-      body: [
-        defs([
-          ["Editor", "Write or open a .vcl file, or pick one of 15 examples (14 from the Vehicle tutorial)."],
-          ["Inputs", "Networks, datasets and parameters the specification declares; choose properties and a time limit."],
-          ["Results", "One row per property, a progress bar, and Vehicle's full output."],
-          ["Queries", "Compile to see each property's solver queries as a tree, coloured live as they are solved."],
-          ["Solvers", "Marabou, with its main options (threads, time limits, split and conquer)."],
-          ["Counterexamples", "Images are drawn and re-checked with the network."],
-          ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
-        ]),
-      ],
-    },
-    {
-      id: "trouble",
-      title: "Troubleshooting",
-      body: [
-        defs([
-          ["docker not found / no daemon", "Start Docker Desktop, or the Docker service (sudo systemctl start docker)."],
-          ["Port already allocated", "Close the other easyNNV tab, or change the port above."],
-          ["“Open the link from the terminal”", "Use the full link it printed; it holds a one-time key."],
-        ]),
-      ],
-    },
-    {
-      id: "privacy",
-      title: "Privacy and security",
-      body: [
-        bullets([
-          "Listens only on your computer (127.0.0.1).",
-          "Only the tab opened from the printed link can use it; other websites are refused.",
-          "Files are deleted after each run, and the container when it stops.",
-        ]),
-        p("Details: ", link(METHOD, "Method"), "."),
-      ],
-    },
-  ];
-
-  return docsPage({ header, sections, className: "docs-method docs-vehicle docs-landing" });
+  return docsPage({ sections: [{ id: "quick-start", body: quickStart() }], className: "docs-method docs-vehicle docs-landing" });
 }
