@@ -67,7 +67,7 @@ ENV EASYNNV_VARIANT=marabou
 # alpha-beta-CROWN (https://github.com/Verified-Intelligence/alpha-beta-CROWN, BSD-3), newest
 # commit, in its own virtual environment so its pinned PyTorch never meets Vehicle's packages.
 # Fetched once (abcrown-src) and installed twice: with CPU-only PyTorch (abcrown) and with PyTorch
-# for NVIDIA GPUs, CUDA 12.8 (abcrown-gpu; several GB of GPU libraries more). Built in the full
+# for NVIDIA GPUs, CUDA 12.6 (abcrown-gpu; several GB of GPU libraries more). Built in the full
 # python image, which has git (for its auto_LiRPA submodule and its onnx2pytorch fork) and the same
 # Python at the same path; only /opt/abcrown is copied into the app image.
 FROM python:3.11 AS abcrown-src
@@ -84,7 +84,8 @@ ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 RUN sh /opt/install-abcrown.sh "$TORCH_INDEX"
 
 FROM abcrown-src AS abcrown-gpu-build
-ARG TORCH_GPU_INDEX=https://download.pytorch.org/whl/cu128
+# CUDA 12.6: PyTorch's newer CUDA builds dropped older GPUs (Pascal, e.g. GTX 1080 Ti; Volta).
+ARG TORCH_GPU_INDEX=https://download.pytorch.org/whl/cu126
 RUN sh /opt/install-abcrown.sh "$TORCH_GPU_INDEX"
 
 FROM app AS abcrown

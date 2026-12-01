@@ -54,8 +54,8 @@ function solverAbout(name) {
   const v = runner.info?.versions ?? {};
   if (name !== "alpha-beta-CROWN" || v.variant !== "abcrown-gpu") return solverInfo(name).about;
   return v.gpu
-    ? "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), on your NVIDIA GPU. Each query first starts PyTorch (a few seconds)."
-    : "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025). No GPU was found, so it runs on the CPU: start easyNNV with --gpus all (Get started).";
+    ? `Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), on your ${v.gpuName ?? "NVIDIA GPU"}. Each query first starts PyTorch (a few seconds).`
+    : `Bound propagation with branch and bound (winner of VNN-COMP 2021–2025). It runs on the CPU here: ${v.gpuNote ?? "no usable GPU was found"}.`;
 }
 /** The solvers this image has (one per image version); form.solver is kept to one of them. */
 const availableSolvers = () => runner.info?.solvers ?? ["Marabou"];
@@ -595,7 +595,7 @@ function buildToolbar() {
         el(
           "p",
           "",
-          [`Vehicle ${versionOf(v.vehicle)}`, v.maraboupy && `Marabou ${v.maraboupy}`, v.abcrown && `α,β-CROWN ${v.abcrown} (${v.gpu ? "GPU" : "CPU"})`]
+          [`Vehicle ${versionOf(v.vehicle)}`, v.maraboupy && `Marabou ${v.maraboupy}`, v.abcrown && `α,β-CROWN ${v.abcrown} (${v.gpu ? v.gpuName ?? "GPU" : "CPU"})`]
             .filter(Boolean)
             .join(" · "),
         ),

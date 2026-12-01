@@ -24,7 +24,7 @@ const VARIANTS = [
 const NOTES = {
   abcrown: "α,β-CROWN on the CPU: about 3 GB to download and 8 GB of memory. It has no Marabou; for that, choose Marabou.",
   "abcrown-gpu":
-    "α,β-CROWN on an NVIDIA GPU: about 13 GB to download and 8 GB of memory. Needs a recent NVIDIA GPU and driver (CUDA 12.8); on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without a GPU it runs on the CPU. It has no Marabou.",
+    "α,β-CROWN on an NVIDIA GPU: about 13 GB to download and 8 GB of memory. Needs an NVIDIA GPU from the GTX 900 to the RTX 40 series (not yet RTX 50) and a recent driver; on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without a GPU it runs on the CPU. It has no Marabou.",
 };
 
 const external = (href, text) => {
@@ -163,11 +163,11 @@ function steps(os) {
   const install =
     os === "Windows"
       ? [
-          "Install ",
+          "Install and start ",
           external("https://docs.docker.com/desktop/setup/install/windows-install/", "Docker Desktop"),
           " ",
           info(
-            "Keep the WSL 2 option, start it and wait for “Engine running”. On WSL errors, run wsl --update. Lighter: Docker Engine inside WSL 2 (no Docker Desktop); then follow the Linux steps in a WSL terminal.",
+            "Keep the WSL 2 option. Docker Desktop must be running whenever you start easyNNV: open it and wait for “Engine running”. On WSL errors, run wsl --update. Lighter: Docker Engine inside WSL 2 (no Docker Desktop); then follow the Linux steps in a WSL terminal.",
           ),
         ]
       : [

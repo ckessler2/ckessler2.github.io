@@ -43,7 +43,10 @@ NAME = "alpha-beta-CROWN"
 
 
 def device():
-    """cuda if this image has CUDA PyTorch and Docker gave the container a GPU, else cpu."""
+    """cuda or cpu, as easyNNV's server decided at start (EASYNNV_DEVICE: it checks that PyTorch can
+    use the GPU); run by hand, cuda if the GPU image has a GPU device."""
+    if os.environ.get("EASYNNV_DEVICE") in ("cuda", "cpu"):
+        return os.environ["EASYNNV_DEVICE"]
     has_gpu = os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")  # Linux / WSL 2
     return "cuda" if has_gpu and os.environ.get("EASYNNV_VARIANT") == "abcrown-gpu" else "cpu"
 DECLARATION = re.compile(r"\(declare-(input|output)\s+(\S+)\s+(\S+)\s+\[([^\]]*)\]\s*\)")

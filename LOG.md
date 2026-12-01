@@ -198,3 +198,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   - Tests: 50 unit tests; smoke test variants marabou (49), abcrown (52) and abcrown-gpu on its
     CPU fallback (52, locally with a CUDA build of PyTorch); CI matrix of three, with a disk
     clean-up for the GPU build.
+
+## 2026-12-01 (Claude)
+- The owner is testing the GPU image on Windows 11 with a GTX 1080 Ti. Found: PyTorch's CUDA 12.8
+  builds dropped Pascal (sm_61) and Volta GPUs, so that card could not have worked.
+  - `runner/Dockerfile`: the GPU image now uses CUDA 12.6 PyTorch (GTX 900 to RTX 40 series; not
+    RTX 50, which needs CUDA 12.8+). PyTorch plans to stop CUDA 12.6 builds at 2.15.
+  - `runner/server.py` (`gpu_check`): at start, the GPU image asks PyTorch whether it can use the
+    GPU (and whether this build supports its architecture); sets `EASYNNV_DEVICE` for the adapter,
+    reports `gpu`, `gpuName`, `gpuNote` in /status, and warns at start when it falls back to the CPU.
+  - Windows step 1: "Install and start Docker Desktop" (it must be running).

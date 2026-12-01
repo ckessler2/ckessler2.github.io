@@ -108,6 +108,47 @@ def abcrown_version():
         return {}
 
 
+GPU_CHECK = """
+import json, torch
+out = {"available": torch.cuda.is_available()}
+if out["available"]:
+    major, minor = torch.cuda.get_device_capability(0)
+    out.update(name=torch.cuda.get_device_name(0), arch=f"sm_{major}{minor}", built=torch.cuda.get_arch_list())
+print(json.dumps(out))
+"""
+
+
+def gpu_check():
+    """In the abcrown-gpu image: can alpha-beta-CROWN's PyTorch use the container's GPU? A GPU that
+    Docker passes in may still be too old (or too new) for the CUDA build of PyTorch. Sets
+    EASYNNV_DEVICE (cuda or cpu), which the adapter (vehicle-abcrown) inherits through Vehicle."""
+    result = {"gpu": False}
+    if os.environ.get("EASYNNV_VARIANT") != "abcrown-gpu":
+        return result
+    if not (os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")):
+        result["gpuNote"] = "no GPU was passed to the container (start it with --gpus all)"
+    else:
+        try:
+            done = subprocess.run(["/opt/abcrown/venv/bin/python", "-c", GPU_CHECK], capture_output=True,
+                                  text=True, timeout=120)
+            found = json.loads(done.stdout.strip().splitlines()[-1])
+        except Exception as error:  # noqa: BLE001 - report, fall back to the CPU
+            found = {"available": False, "error": str(error)}
+        if not found.get("available"):
+            result["gpuNote"] = "PyTorch cannot reach the GPU (is the NVIDIA driver installed and recent?)"
+        elif found["arch"] not in found["built"]:
+            result["gpuName"] = found["name"]
+            result["gpuNote"] = (f"{found['name']} ({found['arch']}) is not supported by this PyTorch build "
+                                 f"(it supports {', '.join(found['built'])})")
+        else:
+            result.update(gpu=True, gpuName=found["name"])
+    os.environ["EASYNNV_DEVICE"] = "cuda" if result["gpu"] else "cpu"
+    return result
+
+
+GPU = gpu_check()
+
+
 def versions():
     def run(*args):
         try:
@@ -126,9 +167,8 @@ def versions():
         **({"maraboupy": package("maraboupy")} if shutil.which("Marabou") else {}),
         **abcrown_version(),
         "variant": os.environ.get("EASYNNV_VARIANT", "marabou"),
-        # Whether alpha-beta-CROWN can use an NVIDIA GPU (abcrown-gpu image started with --gpus all).
-        "gpu": os.environ.get("EASYNNV_VARIANT") == "abcrown-gpu"
-        and (os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")),
+        # Whether alpha-beta-CROWN runs on an NVIDIA GPU, and why not (see gpu_check).
+        **GPU,
         "python": platform.python_version(),
         "image": os.environ.get("EASYNNV_IMAGE_REVISION", "unknown"),
         "packages": packages(),
@@ -823,9 +863,11 @@ def main():
         tools += f", Marabou {VERSIONS['maraboupy']}"
     if "abcrown" in VERSIONS:
         tools += f", alpha-beta-CROWN {VERSIONS['abcrown']} on the {'GPU' if VERSIONS['gpu'] else 'CPU'}"
+    if VERSIONS["gpu"]:
+        tools = tools.replace(" on the GPU", f" on the GPU ({VERSIONS['gpuName']})")
     if VERSIONS["variant"] == "abcrown-gpu" and not VERSIONS["gpu"]:
-        print("Warning: no GPU found, so alpha-beta-CROWN will run on the CPU. Start easyNNV with "
-              "--gpus all, on a computer with an NVIDIA GPU and NVIDIA's container toolkit.", flush=True)
+        print(f"Warning: {VERSIONS.get('gpuNote', 'no usable GPU')}, so alpha-beta-CROWN will run on the CPU.",
+              flush=True)
     print(f"easyNNV is ready ({tools}). Open:\n\n"
           f"    {link}\n\nThe link holds a one-time key. easyNNV stops when you close its tab, or press Ctrl+C.",
           flush=True)

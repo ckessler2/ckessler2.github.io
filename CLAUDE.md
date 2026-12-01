@@ -102,7 +102,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   into what α,β-CROWN reads; see STATE.md). One web interface for both: the page picks the
   image's solver, and the Solver menu shows its options (the other is listed as "not in this
   version"). The landing page's Solver dropdown picks the image; choosing α,β-CROWN sets 8 GB
-  and shows a note. A third image, `abcrown-gpu` (CUDA 12.8 PyTorch; the adapter uses the GPU
+  and shows a note. A third image, `abcrown-gpu` (CUDA 12.6 PyTorch, for Pascal-era GPUs too; the server checks at start that PyTorch can use the GPU; the adapter uses the GPU
   when `/dev/nvidiactl` or `/dev/dxg` exists), was added at the owner's request; untested on a
   real GPU so far (waiting on the owner). Step 5 of the landing page gives the remove commands
   for the chosen image (`removeCommands`, `src/vehicle/command.js`).
