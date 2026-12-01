@@ -3,7 +3,7 @@ import { info } from "../components/ui.js";
 import { docsPage, pageTitle, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
 import { START_COMMAND } from "../vehicle/runner-client.js";
 
-// easyNNV Method page: using it, reading the results, how it works, security, reference.
+// easyNNV About page (route verify-method): using it, reading the results, how it works, security, reference.
 // The roadmap and open questions live in README.md.
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
@@ -26,7 +26,7 @@ function screenshot() {
 
 export function renderVehicleMethodPage() {
   const header = [
-    pageTitle("How easyNNV works", [
+    pageTitle("About easyNNV", [
       "A web frontend for ",
       link("https://vehicle-lang.readthedocs.io/", "Vehicle"),
       ". Vehicle compiles your specification; ",

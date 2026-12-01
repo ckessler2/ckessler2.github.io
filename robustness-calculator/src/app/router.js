@@ -17,11 +17,11 @@ export const APP_NAME = "easyNNV";
 const routes = IN_APP
   ? {
       verify: { group: APP_NAME, label: "Editor", render: renderVehiclePage },
-      "verify-method": { group: APP_NAME, label: "Method", render: renderVehicleMethodPage },
+      "verify-method": { group: APP_NAME, label: "About", render: renderVehicleMethodPage },
     }
   : {
       verify: { group: APP_NAME, label: "Get started", render: renderVehiclePage },
-      "verify-method": { group: APP_NAME, label: "Method", render: renderVehicleMethodPage },
+      "verify-method": { group: APP_NAME, label: "About", render: renderVehicleMethodPage },
       estimate: { group: "Estimate", label: "Run", render: renderCheckPage },
       "estimate-method": { group: "Estimate", label: "Method", render: renderMethodPage },
       "estimate-results": { group: "Estimate", label: "Results", render: renderResultsPage },
@@ -44,7 +44,7 @@ const DEFAULT_ROUTE = "verify";
 // Browser and search titles (30–60 characters).
 const TITLES = {
   verify: "easyNNV: a web frontend for Vehicle network verification",
-  "verify-method": "How easyNNV works: Vehicle and Marabou in Docker",
+  "verify-method": "About easyNNV: Vehicle and its verifiers in Docker",
   estimate: "Estimate: robustness bounds for ONNX models in the browser",
   "estimate-method": "Estimate method: CROWN bounds and PGD attacks",
   "estimate-results": "Estimate results on VNN-COMP benchmarks",
@@ -135,7 +135,7 @@ export function createRouter(root, state, worker) {
     brand.append(title);
     bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     if (IN_APP) {
-      header.append(bar, renderTabs([["verify", "Editor"], ["verify-method", "Method"]], activeRoute));
+      header.append(bar, renderTabs([["verify", "Editor"], ["verify-method", "About"]], activeRoute));
     } else {
       const inEstimate = activeRoute.startsWith("estimate");
       header.append(
@@ -143,7 +143,7 @@ export function createRouter(root, state, worker) {
         renderTabs(
           [
             ["verify", "Get started"],
-            ["verify-method", "Method"],
+            ["verify-method", "About"],
             ["estimate", "Estimate (deprecated)"],
           ],
           inEstimate ? "estimate" : activeRoute,

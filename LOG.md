@@ -208,3 +208,5 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
     GPU (and whether this build supports its architecture); sets `EASYNNV_DEVICE` for the adapter,
     reports `gpu`, `gpuName`, `gpuNote` in /status, and warns at start when it falls back to the CPU.
   - Windows step 1: "Install and start Docker Desktop" (it must be running).
+- Later: the Method tab is now **About** (owner), in the site and the app; page heading "About
+  easyNNV"; the route key stays `verify-method`. Estimate's own Method tab is unchanged.

@@ -30,5 +30,5 @@
 ## Pages
 
 - Get started (this tool's landing page): https://ckessler2.github.io/robustness-calculator/#/verify
-- How easyNNV works (method, security, reference): https://ckessler2.github.io/robustness-calculator/#/verify-method
+- About easyNNV (how it works, solvers, security, reference): https://ckessler2.github.io/robustness-calculator/#/verify-method
 - Cite: https://github.com/ckessler2/ckessler2.github.io/blob/main/robustness-calculator/CITATION.cff

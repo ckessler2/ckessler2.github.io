@@ -11,9 +11,9 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
   JupyterLab. Three image versions from one Dockerfile and one page, one solver each: `marabou`
   (default, 650 MB), `abcrown` (α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`) and
-  `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app has two tabs, Editor | Method. On github.io, easyNNV's landing
+  `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app has two tabs, Editor | About. On github.io, easyNNV's landing
   page has the start steps with a command builder and a collapsed FAQ; features,
-  troubleshooting, security and the screenshot are on its Method page.
+  troubleshooting, security and the screenshot are on its About page (route `verify-method`).
 - **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
   models.
 
@@ -76,8 +76,8 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   offline) and runs Vehicle and Marabou. The user runs one command and opens the printed link
   (one-time key). It stops when the tab closes.
 - **Renamed:** "Verify" is now easyNNV.
-  - In the app the tabs are Editor | Method, under the same header and tagline as the site.
-  - On github.io the header says easyNNV, with tabs Get started | Method | Estimate (deprecated); Estimate's
+  - In the app the tabs are Editor | About, under the same header and tagline as the site.
+  - On github.io the header says easyNNV, with tabs Get started | About | Estimate (deprecated); Estimate's
     pages (Run, Method, Results) show in a second row. The landing page's summary cards are gone.
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
   plans and saved counterexamples (`src/vehicle/results.js`; the server streams them: `vehicle`,
