@@ -191,6 +191,7 @@ export function renderVehicleMethodPage() {
           ["Query time limit", ["Per query (", code("--timeout"), "); the run's own limit still applies. α,β-CROWN's default is 360 s."]],
           ["Split and conquer", ["Marabou's ", code("--snc"), ": splits the input region; often faster on hard queries."]],
           ["Bound tightening", ["Marabou's ", code("--tightening-strategy"), ": deeppoly (default), sbt or none."]],
+          ["Batch size", ["α,β-CROWN's ", code("--batch_size"), ": splits bounded at once. 64 suits the CPU; on a GPU, Settings suggests a value for its memory (e.g. 8192 for 16 GB)."]],
           ["Seed", [code("--seed"), " (either solver)."]],
         ]),
         subhead(

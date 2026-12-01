@@ -49,7 +49,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd robustness-calculator && npm test` (48 tests); `python3 runner/test_adapter.py` (14).
+  - `cd robustness-calculator && npm test` (51 tests); `python3 runner/test_adapter.py` (14).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
     easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (48

@@ -13,6 +13,7 @@ import {
 } from "../vehicle/runner-client.js";
 import { displayText, verdictLabel } from "../vehicle/output.js";
 import { jobResults } from "../vehicle/results.js";
+import { suggestedBatchSize } from "../vehicle/gpu.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
 import { renderVerifyLanding } from "./verify-landing-page.js";
 import { highlightVehicle } from "../vehicle/highlight.js";
@@ -44,11 +45,14 @@ const SOLVERS = {
     about:
       "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), here on the CPU. Each query first starts PyTorch (a few seconds), so on small networks, like the tutorial's, Marabou is faster. Worth trying on larger networks, or where Marabou times out.",
     executable: "/opt/abcrown/vehicle-abcrown",
-    defaults: { queryTimeout: 360, seed: 100 },
-    flags: { queryTimeout: "--timeout", seed: "--seed" },
+    defaults: { queryTimeout: 360, batchSize: 64, seed: 100 },
+    flags: { queryTimeout: "--timeout", batchSize: "--batch_size", seed: "--seed" },
   },
 };
 const solverInfo = (name) => SOLVERS[name] ?? SOLVERS.Marabou;
+const BATCH_HELP =
+  "Branch-and-bound splits α,β-CROWN bounds at once (its --batch_size). Its default, 64, suits the CPU; on a GPU, larger keeps the GPU busy. Rough starting points for small networks such as the tutorial's: 8 GB GPU 2048; 11–12 GB (GTX 1080 Ti, RTX 3060, RTX 4070) 4096; 16 GB (RTX 4070 Ti Super, RTX 4080) 8192; 24 GB (RTX 3090, RTX 4090) 16384. Use about a quarter of that for large convolutional networks. If a query fails with “out of memory”, halve it.";
+
 /** The solver's description, saying where α,β-CROWN runs in this image. */
 function solverAbout(name) {
   const v = runner.info?.versions ?? {};
@@ -427,10 +431,27 @@ function buildToolbar() {
         row("Seed", number("seed", 0, 2 ** 31), "Marabou's random seed."),
       );
     } else {
+      const v = runner.info?.versions ?? {};
+      const suggested = v.gpu ? suggestedBatchSize(v.gpuMemoryGB) : null;
+      const batch = number("batchSize", 1, 1_000_000);
       rows.push(
         row("Query time limit (s)", number("queryTimeout", 1, 86400), "Per query (its --timeout; default 360). The run's own time limit still applies."),
+        row("Batch size", batch, BATCH_HELP),
         row("Seed", number("seed", 0, 2 ** 31), "α,β-CROWN's random seed (for its attacks)."),
       );
+      if (suggested && o.batchSize !== suggested) {
+        // e.g. "Suggested for your NVIDIA GeForce RTX 4070 Ti SUPER (16 GB): 8192 · Use"
+        const tip = el("p", "vw-solver-about", `Suggested batch size for your ${v.gpuName} (${Math.round(v.gpuMemoryGB)} GB): ${suggested} `);
+        const use = el("button", "vw-link-button", "Use");
+        use.type = "button";
+        use.addEventListener("click", () => {
+          o.batchSize = suggested;
+          renderSolverPanel();
+          update();
+        });
+        tip.append(use);
+        rows.push(tip);
+      }
     }
     const missing = Object.keys(SOLVERS).filter((n) => !available.includes(n)).map((n) => SOLVERS[n].label);
     solverPanel.replaceChildren(

@@ -113,7 +113,8 @@ import json, torch
 out = {"available": torch.cuda.is_available()}
 if out["available"]:
     major, minor = torch.cuda.get_device_capability(0)
-    out.update(name=torch.cuda.get_device_name(0), arch=f"sm_{major}{minor}", built=torch.cuda.get_arch_list())
+    out.update(name=torch.cuda.get_device_name(0), arch=f"sm_{major}{minor}", built=torch.cuda.get_arch_list(),
+               memory=round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1))
 print(json.dumps(out))
 """
 
@@ -158,7 +159,7 @@ def gpu_check():
             result["gpuNote"] = (f"{found['name']} ({found['arch']}) is not supported by this PyTorch build "
                                  f"(it supports {', '.join(found['built'])})")
         else:
-            result.update(gpu=True, gpuName=found["name"])
+            result.update(gpu=True, gpuName=found["name"], gpuMemoryGB=found.get("memory"))
     os.environ["EASYNNV_DEVICE"] = "cuda" if result["gpu"] else "cpu"
     return result
 
@@ -253,6 +254,7 @@ MARABOU_OPTIONS = {
 }
 ABCROWN_OPTIONS = {
     "queryTimeout": ("--timeout", _int(1, 86400)),
+    "batchSize": ("--batch_size", _int(1, 1_000_000)),  # parallel branch-and-bound splits
     "seed": ("--seed", _int(0, 2**31)),
 }
 

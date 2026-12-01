@@ -166,7 +166,7 @@ try:
         check("reports alpha-beta-CROWN's version", re.fullmatch(r"[0-9.]+", info["versions"].get("abcrown", "")) is not None,
               str(info["versions"].get("abcrown")))
         check("compile gives VNN-LIB queries", "vnnlib-version" in queries.get("belowOneAndAHalf", {}).get("1", ""))
-        check("its options are accepted", request("/verify", {**job, "solverOptions": {"queryTimeout": 60, "seed": 1}})[0] == 200)
+        check("its options are accepted", request("/verify", {**job, "solverOptions": {"queryTimeout": 60, "batchSize": 256, "seed": 1}})[0] == 200)
         check("Marabou-only options are refused", request("/verify", {**job, "solverOptions": {"workers": 2}})[0] == 400)
     else:
         check("compile gives Marabou queries", "vnnlib-version" not in queries.get("belowOneAndAHalf", {}).get("1", "x"))

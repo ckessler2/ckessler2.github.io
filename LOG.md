@@ -215,3 +215,9 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   higher minor; PTX on newer GPUs); tests in `runner/test_adapter.py` (14).
 - Later: tagline "Web interface for Vehicle and verifiers, running in Docker" (owner: the old one
   suggested easyNNV verifies); the description in index.html, its JSON-LD and both llms.txt match.
+- Later: the owner ran the GPU image on Linux (it needed NVIDIA's container toolkit first). GPU use
+  was 10–30% with gaps: expected for the tutorial's small networks and per-query PyTorch starts.
+  Added α,β-CROWN's **batch size** (`--batch_size`, default 64) to Settings and the server's
+  allowlist. The GPU check now reports the GPU's memory, and Settings suggests a batch size from it
+  (`src/vehicle/gpu.js`: 8 GB 2048, 11–12 GB 4096, 16 GB 8192, 24 GB 16384; scaled from
+  α,β-CROWN's own configs, tuned on 24 GB GPUs), with a "Use" button. Tests: 51 unit tests.
