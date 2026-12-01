@@ -165,7 +165,7 @@ export function renderVehicleMethodPage() {
         table(
           ["", "Marabou (default)", "α,β-CROWN, CPU", "α,β-CROWN, NVIDIA GPU"],
           [
-            ["Download", "650 MB", "About 3 GB (with PyTorch)", "About 13 GB (with CUDA)"],
+            ["Download", "650 MB", "About 3 GB (with PyTorch)", "About 12 GB (with CUDA)"],
             ["Memory", "4 GB is enough for the examples", "8 GB or more", "8 GB or more"],
             ["Needs", "Docker", "Docker", "An NVIDIA GPU from the GTX 900 to the RTX 40 series (not yet RTX 50) and a recent driver; NVIDIA's container toolkit on Linux, Docker Desktop with WSL 2 on Windows. Not on Macs."],
           ],
