@@ -210,3 +210,6 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   - Windows step 1: "Install and start Docker Desktop" (it must be running).
 - Later: the Method tab is now **About** (owner), in the site and the app; page heading "About
   easyNNV"; the route key stays `verify-method`. Estimate's own Method tab is unchanged.
+- Later: the owner's GTX 1080 Ti (sm_61) was refused by the GPU check, wrongly: CUDA code built for
+  sm_60 runs on sm_61. `server.arch_supported` now applies CUDA's rule (same major, equal or
+  higher minor; PTX on newer GPUs); tests in `runner/test_adapter.py` (14).

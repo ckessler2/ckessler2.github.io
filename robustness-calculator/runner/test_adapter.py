@@ -102,5 +102,30 @@ class RemoveBatchDimension(unittest.TestCase):
         self.assertEqual(adapter.remove_batch_dimension("timeout", {}), "timeout\n")
 
 
+class GpuArchitecture(unittest.TestCase):
+    """server.arch_supported: may PyTorch's CUDA build use this GPU? (The abcrown-gpu image.)"""
+
+    BUILT = ["sm_50", "sm_60", "sm_70", "sm_75", "sm_80", "sm_86", "sm_90"]  # CUDA 12.6 PyTorch
+
+    def setUp(self):
+        import sys
+
+        sys.path.insert(0, HERE)
+        import server
+
+        self.supported = server.arch_supported
+
+    def test_same_major_newer_minor(self):
+        for arch in ("sm_61", "sm_52", "sm_89", "sm_86"):  # GTX 1080 Ti, GTX 980, RTX 4090, RTX 3090
+            self.assertTrue(self.supported(arch, self.BUILT), arch)
+
+    def test_too_new_or_old(self):
+        for arch in ("sm_120", "sm_100", "sm_37"):  # RTX 50, B200, K80
+            self.assertFalse(self.supported(arch, self.BUILT), arch)
+
+    def test_ptx_runs_on_newer_gpus(self):
+        self.assertTrue(self.supported("sm_120", [*self.BUILT, "compute_90"]))
+
+
 if __name__ == "__main__":
     unittest.main()

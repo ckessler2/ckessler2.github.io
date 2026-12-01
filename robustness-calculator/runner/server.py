@@ -118,6 +118,23 @@ print(json.dumps(out))
 """
 
 
+def arch_supported(arch, built):
+    """Can a GPU of this architecture (sm_61) run a PyTorch built for these (sm_60, compute_90, ...)?
+    CUDA binaries run on the same major version with an equal or higher minor version (sm_60 code
+    on an sm_61 GPU), and PTX (compute_XY) on any GPU at least that new."""
+    def version(name):
+        digits = name.split("_")[-1]
+        return int(digits[:-1]), int(digits[-1])
+    major, minor = version(arch)
+    for target in built:
+        t_major, t_minor = version(target)
+        if target.startswith("sm_") and t_major == major and t_minor <= minor:
+            return True
+        if target.startswith("compute_") and (t_major, t_minor) <= (major, minor):
+            return True
+    return False
+
+
 def gpu_check():
     """In the abcrown-gpu image: can alpha-beta-CROWN's PyTorch use the container's GPU? A GPU that
     Docker passes in may still be too old (or too new) for the CUDA build of PyTorch. Sets
@@ -136,7 +153,7 @@ def gpu_check():
             found = {"available": False, "error": str(error)}
         if not found.get("available"):
             result["gpuNote"] = "PyTorch cannot reach the GPU (is the NVIDIA driver installed and recent?)"
-        elif found["arch"] not in found["built"]:
+        elif not arch_supported(found["arch"], found["built"]):
             result["gpuName"] = found["name"]
             result["gpuNote"] = (f"{found['name']} ({found['arch']}) is not supported by this PyTorch build "
                                  f"(it supports {', '.join(found['built'])})")
