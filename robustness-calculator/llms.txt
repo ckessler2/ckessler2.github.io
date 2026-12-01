@@ -1,6 +1,6 @@
 # easyNNV
 
-> easyNNV is an open-source web interface for the Vehicle language that verifies neural network specifications using Marabou. It runs in Docker on the user's own computer and opens in their browser.
+> easyNNV is an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker. It runs on the user's own computer and opens in their browser.
 
 - Version: 2026.11.30 (released 30 November 2026); the Docker image is rebuilt daily with the newest Vehicle and Marabou.
 - Licence: MIT. Maintainer: Colin Kessler (https://ckessler2.github.io/).

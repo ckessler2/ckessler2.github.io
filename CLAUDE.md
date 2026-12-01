@@ -108,8 +108,10 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
   for the chosen image (`removeCommands`, `src/vehicle/command.js`).
   CI builds, tests and publishes the three images independently. Measured: same verdicts as Marabou
   on the examples, but slower on the tutorial's small networks (PyTorch starts per query).
-- **Landing page (2026-11-30):** header tagline "Web interface for Vehicle, that verifies neural
-  network specifications" (the longer sentence stays in the meta description and JSON-LD); the
+- **Landing page (2026-11-30):** header tagline "Web interface for Vehicle and verifiers, running
+  in Docker" (owner; easyNNV itself verifies nothing). The meta description, JSON-LD and
+  `llms.txt` say "an open-source web interface for Vehicle and the neural network verifiers it
+  uses (Marabou or α,β-CROWN), running in Docker"; the
   FAQ is one collapsed section, including how to free the disk space
   rendered from `index.html`'s schema.org JSON-LD (`src/app/site-data.js`); `screenshot.png` at the
   top of Method (site only); `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`;

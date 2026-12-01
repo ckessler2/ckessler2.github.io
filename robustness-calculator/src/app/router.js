@@ -131,7 +131,7 @@ export function createRouter(root, state, worker) {
     const vehicle = el("a", "inline-link", "Vehicle");
     vehicle.href = "https://vehicle-lang.readthedocs.io/";
     const tagline = el("span", "site-tagline");
-    tagline.append("Web interface for ", vehicle, ", that verifies neural network specifications");
+    tagline.append("Web interface for ", vehicle, " and verifiers, running in Docker");
     brand.append(title);
     bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     if (IN_APP) {

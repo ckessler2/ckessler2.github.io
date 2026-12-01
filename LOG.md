@@ -213,3 +213,5 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Later: the owner's GTX 1080 Ti (sm_61) was refused by the GPU check, wrongly: CUDA code built for
   sm_60 runs on sm_61. `server.arch_supported` now applies CUDA's rule (same major, equal or
   higher minor; PTX on newer GPUs); tests in `runner/test_adapter.py` (14).
+- Later: tagline "Web interface for Vehicle and verifiers, running in Docker" (owner: the old one
+  suggested easyNNV verifies); the description in index.html, its JSON-LD and both llms.txt match.
