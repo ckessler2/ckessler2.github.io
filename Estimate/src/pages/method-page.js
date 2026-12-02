@@ -36,7 +36,7 @@ export function renderMethodPage({ renderMath }) {
         [
           el("strong", "", "Robust accuracy is a range: "),
           "at least the certified share, at most the share without a counterexample. For a complete answer, use ",
-          link("#/verify", "easyNNV"),
+          link("../easyNNV/", "easyNNV"),
           ".",
         ],
         ["Runs in your browser; nothing is uploaded. Benchmark accuracy is on the ", link("#/estimate-results", "Results"), " tab."],

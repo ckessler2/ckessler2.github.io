@@ -9,7 +9,8 @@ All pages are static HTML, CSS and JavaScript, with no build step. The MATLAB fi
 | [Homepage](https://ckessler2.github.io/) (`index.html`) | Bio, publications, proceedings and talks | HTML, CSS |
 | [Photography](https://ckessler2.github.io/photography.html) (`photography.html`) | Photo gallery; images are stored in `photos/` | HTML, CSS |
 | [Plate model](https://ckessler2.github.io/FFPsim/) (`FFPsim/`) | 2D quasi-steady falling plate simulator: tune nondimensional parameters, plot the trajectory and state variables over time, export CSV/SVG | JavaScript, HTML, CSS (MATLAB reference) |
-| [easyNNV and Estimate](https://ckessler2.github.io/easyNNV/) (`easyNNV/`) | Two tools: **easyNNV**, a web frontend for Vehicle that runs in Docker (Marabou proves the properties), and **Estimate**, robustness bounds for ONNX models in the browser. See its README | JavaScript, HTML, CSS (Python server) |
+| [easyNNV](https://ckessler2.github.io/easyNNV/) (`easyNNV/`) | A web interface for Vehicle and verifiers (Marabou or α,β-CROWN), running in Docker. See its README | JavaScript, HTML, CSS (Python server) |
+| [Estimate](https://ckessler2.github.io/Estimate/) (`Estimate/`) | Deprecated: robustness bounds for ONNX models in the browser. See its README | JavaScript, HTML, CSS |
 | [Dandidrone generator](https://ckessler2.github.io/dandidrone-generator/) (`dandidrone-generator/`) | Generates a dandelion-inspired filament outline from a diameter, filament width and count, with DXF/SVG export | JavaScript, HTML, CSS (MATLAB reference) |
 
 Other folders: `figures/` holds publication thumbnails and the background image, and `PDFs/` holds talk slides.

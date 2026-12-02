@@ -1,15 +1,10 @@
 import { renderTabs } from "../components/nav.js";
 import { el } from "../components/ui.js";
-import { renderCheckPage } from "../pages/check-page.js";
-import { renderMethodPage } from "../pages/method-page.js";
-import { renderResultsPage } from "../pages/results-page.js";
 import { renderVehiclePage } from "../pages/vehicle-page.js";
 import { renderVehicleMethodPage } from "../pages/vehicle-method-page.js";
-import { renderMath } from "./math.js";
 
-// The app (served by the Docker container) is easyNNV alone: the editor, and its Method page reached
-// from a link; no tabs. The public site: easyNNV's landing page and Method, and Estimate (a
-// separate tool) in a third tab, whose own pages show in a second row.
+// The app (served by the Docker container) has two tabs, Editor and About; the public site has Get
+// started and About. Estimate, which used to be a third tab here, is its own site at ../Estimate/.
 const IN_APP = document.documentElement.dataset.app === "1";
 export const APP_NAME = "easyNNV";
 
@@ -22,32 +17,23 @@ const routes = IN_APP
   : {
       verify: { group: APP_NAME, label: "Get started", render: renderVehiclePage },
       "verify-method": { group: APP_NAME, label: "About", render: renderVehicleMethodPage },
-      estimate: { group: "Estimate", label: "Run", render: renderCheckPage },
-      "estimate-method": { group: "Estimate", label: "Method", render: renderMethodPage },
-      "estimate-results": { group: "Estimate", label: "Results", render: renderResultsPage },
     };
 
 // Earlier tab names, so old links keep working.
 const aliases = {
-  check: "estimate",
-  method: "estimate-method",
-  results: "estimate-results",
-  rapid: "estimate",
-  "rapid-method": "estimate-method",
-  "rapid-results": "estimate-results",
   vehicle: "verify",
   "vehicle-method": "verify-method",
 };
+
+// Estimate's old addresses here (#/estimate…, #/check…, #/rapid…) now live at ../Estimate/.
+const ESTIMATE_ROUTES = /^(estimate|estimate-method|estimate-results|check|method|results|rapid|rapid-method|rapid-results)$/;
 
 const DEFAULT_ROUTE = "verify";
 
 // Browser and search titles (30–60 characters).
 const TITLES = {
-  verify: "easyNNV: a web frontend for Vehicle network verification",
+  verify: "easyNNV: web interface for Vehicle and verifiers, in Docker",
   "verify-method": "About easyNNV: Vehicle and its verifiers in Docker",
-  estimate: "Estimate: robustness bounds for ONNX models in the browser",
-  "estimate-method": "Estimate method: CROWN bounds and PGD attacks",
-  "estimate-results": "Estimate results on VNN-COMP benchmarks",
 };
 
 function resolveRoute() {
@@ -104,8 +90,13 @@ function footer() {
   return node;
 }
 
-export function createRouter(root, state, worker) {
+export function createRouter(root, state) {
   function render() {
+    const requested = window.location.hash.replace(/^#\/?/, "").split("?")[0];
+    if (!IN_APP && ESTIMATE_ROUTES.test(requested)) {
+      window.location.replace(`../Estimate/${window.location.hash}`);
+      return;
+    }
     const activeRoute = resolveRoute();
     const appState = state.getState();
     document.body.dataset.fontMode = appState.useSansSerif ? "sans" : "serif";
@@ -119,13 +110,13 @@ export function createRouter(root, state, worker) {
       /* storage unavailable: the settings last for this visit */
     }
     root.replaceChildren();
-    document.title = IN_APP ? APP_NAME : TITLES[activeRoute];
+    document.title = TITLES[activeRoute]; // the same in the app and on the site
 
     const shell = el("div", "site-shell");
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
     // The landing page's main heading is the site title; other pages have their own <h1>.
-    const brand = el(!IN_APP && ["verify", "estimate"].includes(activeRoute) ? "h1" : "p", "header-brand");
+    const brand = el(activeRoute === "verify" ? "h1" : "p", "header-brand");
     const title = el("a", "site-title", APP_NAME);
     title.href = "#/verify";
     const vehicle = el("a", "inline-link", "Vehicle");
@@ -134,39 +125,11 @@ export function createRouter(root, state, worker) {
     tagline.append("Web interface for ", vehicle, " and verifiers, running in Docker");
     brand.append(title);
     bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
-    if (IN_APP) {
-      header.append(bar, renderTabs([["verify", "Editor"], ["verify-method", "About"]], activeRoute));
-    } else {
-      const inEstimate = activeRoute.startsWith("estimate");
-      header.append(
-        bar,
-        renderTabs(
-          [
-            ["verify", "Get started"],
-            ["verify-method", "About"],
-            ["estimate", "Estimate (deprecated)"],
-          ],
-          inEstimate ? "estimate" : activeRoute,
-        ),
-      );
-      if (inEstimate) {
-        header.append(
-          renderTabs(
-            [
-              ["estimate", "Run"],
-              ["estimate-method", "Method"],
-              ["estimate-results", "Results"],
-            ],
-            activeRoute,
-            { label: "Estimate", className: "subtabs-secondary" },
-          ),
-        );
-      }
-    }
+    header.append(bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";
-    pageRoot.append(routes[activeRoute].render({ state, worker, renderMath, rerender: render }));
+    pageRoot.append(routes[activeRoute].render({ state, rerender: render }));
 
     shell.append(header, pageRoot, footer());
     root.append(shell);

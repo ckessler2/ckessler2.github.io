@@ -254,3 +254,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   - Not done (owner's choice): items 14, 15, 18–30 (see the review in this log's session).
   - Tests: 53 unit, 17 adapter, smoke 52 (Marabou) and 55 (α,β-CROWN, local image); browser
     checks of the dataset example's Queries view and the landing page at 1280, 375, 320 px.
+- Later (owner): **Estimate moved to its own folder `Estimate/`** (`git mv` of its pages, maths,
+  components, tests, CSS, brief, `package-lock.json`; copies of 11 shared helpers; its own
+  `index.html`, router (header "Estimate", tabs Run | Method | Results, footer) and README; its
+  `node_modules`). easyNNV no longer has the Estimate tab; old `#/estimate…` links forward to
+  `../Estimate/`; About ends with a short Estimate section. easyNNV's image bundles only
+  onnxruntime-web now (TensorFlow.js and MathJax were Estimate's). Tests: easyNNV 17, Estimate 36.
+- The **FAQ moved to About**; Get started is only the steps. The **browser-tab title** is the same
+  in the app and on the site ("easyNNV: web interface for Vehicle and verifiers, in Docker"); the
+  visible header already matched. **One image** (`screenshot.png`, 2400×1260, the current app
+  with a counterexample open) serves the About page and link previews; `og-image.png` deleted.

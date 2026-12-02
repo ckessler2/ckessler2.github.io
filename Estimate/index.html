@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estimate: robustness bounds for ONNX models in the browser</title>
+    <meta name="description" content="Estimate (deprecated): in-browser lower and upper bounds on the robust accuracy of ONNX models, from CROWN bounds and PGD attacks. For complete verification, use easyNNV." />
+    <link rel="canonical" href="https://ckessler2.github.io/Estimate/" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./css/rapid.css" />
+    <link rel="stylesheet" href="./css/docs.css" />
+    <script>
+      window.MathJax = {
+        startup: {
+          typeset: false,
+        },
+      };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L" crossorigin="anonymous"></script>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Replaced by the app when JavaScript runs; also what search engines read. -->
+      <header>
+        <h1>Estimate</h1>
+        <p>Deprecated: in-browser robustness bounds for ONNX models. For complete verification, use <a href="../easyNNV/">easyNNV</a>.</p>
+        <nav aria-label="Page">
+          <a href="#/estimate">Run</a>
+          <a href="#/estimate-method">Method</a>
+          <a href="#/estimate-results">Results</a>
+        </nav>
+      </header>
+      <noscript><p>Estimate needs JavaScript.</p></noscript>
+    </div>
+    <script type="module" src="./src/app/bootstrap.js"></script>
+  </body>
+</html>

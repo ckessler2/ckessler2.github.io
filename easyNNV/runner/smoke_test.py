@@ -228,12 +228,12 @@ try:
     # Every library the page loads from jsDelivr on the public site is bundled in the image.
     libraries = subprocess.run(
         ["node", "--input-type=module", "-e",
-         "import * as c from './src/lib/cdn.js'; console.log([c.TFJS_URL, c.ORT_URL, c.ORT_WASM_BASE + "
+         "import * as c from './src/lib/cdn.js'; console.log([c.ORT_URL, c.ORT_WASM_BASE + "
          "'ort-wasm-simd-threaded.wasm', c.ORT_WASM_BASE + 'ort-wasm-simd-threaded.mjs'].join('\\n'))"],
         cwd=os.path.dirname(HERE), capture_output=True, text=True, check=True).stdout.split()
     libraries += re.findall(r'src="(https://cdn\.jsdelivr\.net/npm/[^"]+)"', open(os.path.join(HERE, "..", "index.html")).read())
     missing = [u for u in libraries if get(u.replace("https://cdn.jsdelivr.net/npm/", "/vendor/npm/"))[0] != 200]
-    check(f"bundled libraries present ({len(libraries)})", len(libraries) >= 5 and not missing, " ".join(missing))
+    check(f"bundled libraries present ({len(libraries)})", len(libraries) >= 3 and not missing, " ".join(missing))
     listed = " ".join(json.loads(request("/status")[1])["versions"]["packages"])
     own = "alpha-beta-CROWN: torch==" if ABCROWN else "maraboupy=="
     check("status lists packages", "vehicle" in listed.lower() and own in listed, listed[:300])

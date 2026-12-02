@@ -6,6 +6,9 @@ Colin Kessler's personal academic site, served by GitHub Pages at https://ckessl
 Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages.
 Folders were renamed on 2026-12-02: `robustness-calculator/` is now `easyNNV/` and `plate-model/` is
 now `FFPsim/`. The old folders hold only a redirect `index.html` each (keep them, so old links work).
+**Estimate** (deprecated) moved out of easyNNV into its own folder `Estimate/` on 2026-12-02 (own
+tabs Run | Method | Results, own copies of the shared helpers, its tests and `node_modules`; kept as
+it was). easyNNV's old `#/estimate…` addresses forward there; easyNNV's About page links to it.
 **FFPsim** (`FFPsim/`, a falling-plate simulator) shares easyNNV's look: the same header, tabs
 (Simulator | Source code) and footer (Homepage · Source · Issues; no licence or citation yet).
 Most work so far is on **easyNNV** (`easyNNV/`, see its README):
@@ -15,11 +18,12 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
   JupyterLab. Three image versions from one Dockerfile and one page, one solver each: `marabou`
   (default, 650 MB), `abcrown` (α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`) and
-  `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app has two tabs, Editor | About. On github.io, easyNNV's landing
-  page has the start steps with a command builder and a collapsed FAQ; features,
-  troubleshooting, security and the screenshot are on its About page (route `verify-method`).
-- **Estimate (deprecated):** a separate tool, only on github.io: in-browser bounds on robust accuracy for ONNX
-  models.
+  `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app and the site both have two tabs (Editor or Get started, then About)
+  and the same header and browser-tab title. Get started has only the start steps with a command
+  builder; features, troubleshooting, security, the screenshot, the collapsed FAQ and a link to
+  Estimate are on the About page (route `verify-method`).
+- **Estimate (deprecated):** a separate tool in `Estimate/`: in-browser bounds on robust accuracy
+  for ONNX models (`cd Estimate && npm install && npm test`, 36 tests).
 
 **People:** Colin Kessler (owner). Claude sessions work on branches named `claude/…`.
 
@@ -53,7 +57,7 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (53 tests); `python3 runner/test_adapter.py` (17).
+  - `cd easyNNV && npm test` (17 tests, no dependencies); `python3 runner/test_adapter.py` (17).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
     easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (52
@@ -68,7 +72,7 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   - Start Docker with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
   - pip inside `docker build` needs the proxy CA: re-tag a local `python:3.11-slim` with it added,
     and never change the real Dockerfile for this.
-  - jsDelivr and unpkg are blocked: in Playwright, route them to `node_modules`.
+  - jsDelivr and unpkg are blocked: in Playwright, route them to `Estimate/node_modules`.
   - Playwright is preinstalled; don't install it.
   - Vehicle sources for reference are under `/home/user/vehicle-lang/`; clone them if missing.
 
@@ -81,8 +85,7 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   (one-time key). It stops when the tab closes.
 - **Renamed:** "Verify" is now easyNNV.
   - In the app the tabs are Editor | About, under the same header and tagline as the site.
-  - On github.io the header says easyNNV, with tabs Get started | About | Estimate (deprecated); Estimate's
-    pages (Run, Method, Results) show in a second row. The landing page's summary cards are gone.
+  - On github.io the header says easyNNV, with tabs Get started | About (Estimate has its own site).
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
   plans and saved counterexamples (`src/vehicle/results.js`; the server streams them: `vehicle`,
   `plan`, `queries`, `assignments` events).
@@ -92,7 +95,7 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   - A Solver menu: backend (Marabou only; any VNN-LIB 2.0 solver could be added) and Marabou
     options, validated by the server.
 - **SEO:** static `<h1>`, nav, meta description and Open Graph tags in `index.html`, with
-  `og-image.png`; 39–58-character titles for each tab; the subtitle sits in the header.
+  `screenshot.png` (also the link preview); 39–59-character titles for each tab; the subtitle sits in the header.
 - **Syntax highlighting** in the editor: `src/vehicle/highlight.js`, drawn under a transparent
   textarea, using token classes from vehicle-lang/vscode-vehicle-syntax-highlighting (MIT).
 - **Command builder:** the landing page's step 2 builds the command from memory, CPUs, port,

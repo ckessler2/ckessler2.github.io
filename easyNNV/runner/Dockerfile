@@ -14,15 +14,15 @@
 # `npm pack` fetches each package's published files only: no dependencies, no install scripts.
 FROM node:22-slim AS vendor
 WORKDIR /v
-RUN npm pack --silent @tensorflow/tfjs@4.22.0 onnxruntime-web@1.20.1 mathjax@3.2.2 \
+# easyNNV needs only onnxruntime-web (to check counterexamples with the network); TensorFlow.js and
+# MathJax were for Estimate, which moved to ../Estimate.
+RUN npm pack --silent onnxruntime-web@1.20.1 \
  && for t in *.tgz; do mkdir -p "x/$t" && tar -xzf "$t" -C "x/$t"; done \
  && n=/out/npm \
- && mkdir -p $n/@tensorflow/tfjs@4.22.0/dist $n/onnxruntime-web@1.20.1/dist $n/mathjax@3.2.2/es5 \
- && cp x/tensorflow-tfjs-4.22.0.tgz/package/dist/tf.fesm.min.js $n/@tensorflow/tfjs@4.22.0/dist/ \
+ && mkdir -p $n/onnxruntime-web@1.20.1/dist \
  && cp x/onnxruntime-web-1.20.1.tgz/package/dist/ort.wasm.min.mjs \
        x/onnxruntime-web-1.20.1.tgz/package/dist/ort-wasm-simd-threaded.mjs \
-       x/onnxruntime-web-1.20.1.tgz/package/dist/ort-wasm-simd-threaded.wasm $n/onnxruntime-web@1.20.1/dist/ \
- && cp -r x/mathjax-3.2.2.tgz/package/es5/. $n/mathjax@3.2.2/es5/
+       x/onnxruntime-web-1.20.1.tgz/package/dist/ort-wasm-simd-threaded.wasm $n/onnxruntime-web@1.20.1/dist/
 
 # What both variants share: Vehicle, the server and the page.
 FROM python:3.11-slim AS app

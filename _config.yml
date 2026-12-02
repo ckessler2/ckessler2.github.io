@@ -8,8 +8,9 @@ exclude:
   - STATE.md
   - README.md
   - easyNNV/README.md
-  - easyNNV/robustness_checker_brief.md
-  - easyNNV/node_modules
   - easyNNV/tests
   - easyNNV/package.json
-  - easyNNV/package-lock.json
+  - Estimate/node_modules
+  - Estimate/tests
+  - Estimate/package.json
+  - Estimate/package-lock.json

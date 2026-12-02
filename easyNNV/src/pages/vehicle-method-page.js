@@ -2,12 +2,23 @@ import { el, code, link } from "../components/prose.js";
 import { info } from "../components/ui.js";
 import { docsPage, pageTitle, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
 import { START_COMMAND } from "../vehicle/runner-client.js";
+import { questions } from "../app/site-data.js";
 
 // easyNNV About page (route verify-method): using it, reading the results, how it works, security, reference.
 // The roadmap and open questions live in README.md.
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
 const QUICK_START = "https://ckessler2.github.io/easyNNV/#/verify";
+
+/** The questions and answers (from index.html's schema.org data), in one disclosure. */
+function faq() {
+  const box = el("details", "landing-faq");
+  box.append(el("summary", "", "FAQ"));
+  for (const { question, answer } of questions()) box.append(el("h3", "", question), el("p", "", answer));
+  return box;
+}
+
+const ESTIMATE = "https://ckessler2.github.io/Estimate/";
 
 /** A screenshot of the app, on the public site only (inside the app it would show itself). */
 function screenshot() {
@@ -16,8 +27,8 @@ function screenshot() {
   const img = document.createElement("img");
   img.src = "./screenshot.png";
   img.alt = "easyNNV: a Vehicle specification in the editor, with Marabou's verdicts beside it (one property proved, one with a counterexample).";
-  img.width = 1280;
-  img.height = 746;
+  img.width = 1200;
+  img.height = 630;
   img.loading = "lazy";
   figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
   return [figure];
@@ -243,7 +254,7 @@ export function renderVehicleMethodPage() {
         defs([
           ["Plain text", "Vehicle's output is shown as text, never HTML."],
           ["Per-tab key", "Kept in this tab's sessionStorage; removed from the address bar at once."],
-          ["Bundled libraries", "TensorFlow.js, ONNX Runtime and MathJax come from the image at fixed versions."],
+          ["Bundled libraries", "ONNX Runtime (for checking counterexamples) comes from the image at a fixed version."],
         ]),
         subhead("Known limits"),
         defs([
@@ -289,5 +300,18 @@ export function renderVehicleMethodPage() {
     },
   ];
 
+  sections.push(
+    { id: "faq", body: [faq()] },
+    {
+      id: "estimate",
+      title: "Estimate",
+      body: [
+        p(
+          link(ESTIMATE, "Estimate"),
+          " is an earlier, separate tool (deprecated): in-browser lower and upper bounds on the robust accuracy of ONNX models, from CROWN bounds and PGD attacks. It is fast but incomplete; easyNNV decides each property.",
+        ),
+      ],
+    },
+  );
   return docsPage({ header, sections, className: "docs-method docs-vehicle" });
 }

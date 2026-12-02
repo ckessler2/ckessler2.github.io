@@ -5,7 +5,6 @@
 import { el, link } from "../components/prose.js";
 import { copyButton, info } from "../components/ui.js";
 import { docsPage, bullets } from "../components/docs-layout.js";
-import { questions } from "../app/site-data.js";
 import { buildCommand, removeCommands, COMMAND_DEFAULTS } from "../vehicle/runner-client.js";
 
 const STORE = "easynnv-command-v2"; // v2: saved settings from before (e.g. sudo on) start fresh
@@ -238,19 +237,10 @@ function quickStart() {
   return [tabs, panel];
 }
 
-/** The questions and answers, in one disclosure. */
-function faq() {
-  const box = el("details", "landing-faq");
-  box.append(el("summary", "", "FAQ"));
-  for (const { question, answer } of questions()) box.append(el("h3", "", question), el("p", "", answer));
-  return box;
-}
-
 export function renderVerifyLanding() {
   return docsPage({
     sections: [
       { id: "quick-start", body: quickStart() },
-      { id: "faq", body: [faq()] },
     ],
     className: "docs-method docs-vehicle docs-landing",
   });
