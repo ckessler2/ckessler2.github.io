@@ -287,3 +287,5 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   and on the site:** the site-only switches in `vehicle-method-page.js` are gone, so the app also
   shows the screenshot (now copied into the image; the server serves `.png`) and Inside easyNNV
   (read from GitHub; a note if offline). Checked: same text in both at 1280 and 375 px; smoke 52.
+- Later (owner cropped `screenshot.png` to 2400×1013): its og:image height and the About image's
+  width/height attributes now match.
