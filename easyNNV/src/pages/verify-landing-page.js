@@ -24,7 +24,7 @@ const VARIANTS = [
 const NOTES = {
   abcrown: "α,β-CROWN on the CPU: about 3 GB to download and 8 GB of memory. It has no Marabou; for that, choose Marabou.",
   "abcrown-gpu":
-    "α,β-CROWN on an NVIDIA GPU: about 12 GB to download and 8 GB of memory. Needs an NVIDIA GPU from the GTX 900 to the RTX 40 series (not yet RTX 50) and a recent driver; on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without a GPU it runs on the CPU. It has no Marabou.",
+    "α,β-CROWN on an NVIDIA GPU: about 12 GB to download and 8 GB of memory. Needs an NVIDIA GPU from the GTX 900 to the RTX 40 series (not yet RTX 50) and a recent driver; on Linux also NVIDIA's container toolkit, on Windows Docker Desktop with WSL 2. Without these, Docker will not start it: choose the CPU version instead. It has no Marabou.",
 };
 
 const external = (href, text) => {
@@ -63,12 +63,15 @@ function commandBuilder(os, onChange = () => {}) {
 
   const note = el("p", "cmd-note");
   const wait = el("p", "cmd-wait");
+  // Macs have no NVIDIA GPUs: there the GPU version is not offered (the saved choice is kept for
+  // the other systems' tabs, and the CPU version is used here instead).
+  const variantHere = () => (os === "Mac" && settings.variant === "abcrown-gpu" ? "abcrown" : settings.variant);
   const update = () => {
-    const chosen = { ...settings, sudo: os === "Linux" && settings.sudo };
+    const chosen = { ...settings, variant: variantHere(), sudo: os === "Linux" && settings.sudo };
     text.textContent = buildCommand(chosen);
-    note.textContent = NOTES[settings.variant] ?? "";
-    note.hidden = !NOTES[settings.variant];
-    wait.textContent = FIRST_START[settings.variant] ?? FIRST_START.marabou;
+    note.textContent = NOTES[chosen.variant] ?? "";
+    note.hidden = !NOTES[chosen.variant];
+    wait.textContent = FIRST_START[chosen.variant] ?? FIRST_START.marabou;
     saveSettings(settings);
     onChange(chosen);
   };
@@ -120,10 +123,10 @@ function commandBuilder(os, onChange = () => {}) {
   };
 
   const variant = document.createElement("select");
-  for (const [value, text] of VARIANTS) {
+  for (const [value, text] of VARIANTS.filter(([v]) => !(os === "Mac" && v === "abcrown-gpu"))) {
     const option = el("option", "", text);
     option.value = value;
-    option.selected = settings.variant === value;
+    option.selected = variantHere() === value;
     variant.append(option);
   }
   variant.addEventListener("change", () => {
@@ -161,7 +164,14 @@ function commandBuilder(os, onChange = () => {}) {
 
 function steps(os) {
   const install =
-    os === "Windows"
+    os === "Mac"
+      ? [
+          "Install and start ",
+          external("https://docs.docker.com/desktop/setup/install/mac-install/", "Docker Desktop"),
+          " ",
+          info("Docker Desktop must be running whenever you start easyNNV. On Apple Silicon (M1 and later) the image runs emulated, so it is slower."),
+        ]
+      : os === "Windows"
       ? [
           "Install and start ",
           external("https://docs.docker.com/desktop/setup/install/windows-install/", "Docker Desktop"),
@@ -189,7 +199,7 @@ function steps(os) {
       [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", builder],
       [
         "Open the link it prints when it is ready ",
-        info("http://127.0.0.1:8765/#/verify?token=…, with a one-time key made when easyNNV starts. On the first start, wait for the download (see above)."),
+        info("http://127.0.0.1:8765/#/verify?token=… (with your port, if you changed it): the token is a key made at each start, valid until easyNNV stops. On the first start, wait for the download (see above)."),
       ],
       "Close the tab to stop.",
       [
@@ -207,8 +217,9 @@ function quickStart() {
   const panel = el("div", "landing-steps");
   const tabs = el("div", "segmented landing-os");
   tabs.setAttribute("role", "tablist");
-  const initial = /win/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") ? "Windows" : "Linux";
-  const buttons = ["Windows", "Linux"].map((name) => {
+  const platform = navigator.userAgentData?.platform ?? navigator.platform ?? "";
+  const initial = /win/i.test(platform) ? "Windows" : /mac/i.test(platform) ? "Mac" : "Linux";
+  const buttons = ["Windows", "Mac", "Linux"].map((name) => {
     const b = el("button", "", name);
     b.type = "button";
     b.setAttribute("role", "tab");

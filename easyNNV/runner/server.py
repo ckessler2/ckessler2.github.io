@@ -45,7 +45,7 @@ ORIGINS = {f"http://127.0.0.1:{HOST_PORT}", f"http://localhost:{HOST_PORT}"}  # 
 SITE = os.path.realpath(os.environ.get("EASYNNV_SITE", "/app/site"))  # the page's files
 VENDOR = os.path.realpath(os.environ.get("EASYNNV_VENDOR", "/app/vendor"))  # its libraries
 # The page loads its libraries from jsDelivr on the public site; here they come from the image,
-# so the app works offline and loads nothing from elsewhere.
+# so the page and its libraries work offline (only tutorial examples are fetched, from GitHub).
 CDN = b"https://cdn.jsdelivr.net/npm/"
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
               ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -55,7 +55,9 @@ START_TIMEOUT = float(os.environ.get("EASYNNV_START_TIMEOUT", "600"))  # to open
 IDLE_TIMEOUT = float(os.environ.get("EASYNNV_IDLE_TIMEOUT", "120"))  # seconds without a tab
 SHUTDOWN_GRACE = 10.0  # after the last tab closes, a reloaded page has this long to reconnect
 MAX_TIMEOUT = int(os.environ.get("EASYNNV_MAX_TIMEOUT", "3600"))
-MAX_BODY = int(os.environ.get("EASYNNV_MAX_BODY_MB", "200")) * 1024 * 1024
+# 200 MB of files per run, all together; the page sends them base64-encoded (4/3 larger) in one JSON body.
+MAX_FILES_MB = int(os.environ.get("EASYNNV_MAX_BODY_MB", "200"))
+MAX_BODY = (MAX_FILES_MB * 4 // 3 + 2) * 1024 * 1024
 MAX_CONNECTIONS = 32
 SOCKET_TIMEOUT = 20  # seconds a connection may stall while sending a request or receiving output
 KEEPALIVE = 2.0  # seconds between keep-alive events while a job runs
@@ -323,6 +325,8 @@ def build_command(job, folder, mode="verify"):
             extension = entry.get("extension", "onnx" if kind == "networks" else "")
             if not isinstance(extension, str) or not EXTENSION.fullmatch(extension):
                 raise JobError(f"invalid file extension for {name}")
+            if kind == "datasets" and extension != "idx":
+                raise JobError(f"dataset {name}: Vehicle reads datasets only as IDX files (.idx)")
             filename = f"{kind}-{i}.{extension}"  # the runner chooses every file name
             try:
                 data = base64.b64decode(entry["data"], validate=True)
@@ -512,7 +516,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         tab_seen(self.header("X-EasyNNV-Tab"))
         self.reply(200, {"versions": VERSIONS, "solvers": list(SOLVERS), "busy": job_lock.locked(),
-                         "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT, "limits": LIMITS})
+                         "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT, "limits": LIMITS,
+                         "maxFilesMB": MAX_FILES_MB})
 
     def do_POST(self):
         if self.path == "/shutdown":
@@ -743,6 +748,14 @@ def read_plan(path):
     return tree, counter[1]
 
 
+def property_key(prefix):
+    """A property's key as Vehicle prints it (robust!3) from its file prefix (robust-3): Vehicle 0.30
+    names files with "-" between the name and the dataset indices, and prints them with "!". Both
+    list the indices in the same (reversed) order, and names cannot contain "-"."""
+    name, *indices = prefix.split("-")
+    return "!".join([name, *indices]) if all(i.isdigit() for i in indices) else prefix
+
+
 class PlanWatcher:
     """Reports each property's plan once Vehicle has written it (its size has stopped changing)."""
 
@@ -771,7 +784,8 @@ class PlanWatcher:
                 except (OSError, ValueError, RecursionError):
                     continue
                 self.sent.add(name)
-                found.append({"type": "plan", "property": name[: -len(".vcl-plan")], "tree": tree, "queries": count})
+                found.append({"type": "plan", "property": property_key(name[: -len(".vcl-plan")]), "tree": tree,
+                              "queries": count})
             self.sizes[name] = size
         return found
 
@@ -796,7 +810,7 @@ def query_files(cache):
         total += len(text)
         if len(text) > MAX_QUERY_TEXT:
             text = text[:MAX_QUERY_TEXT] + "\n… (cut here; the full file is larger)"
-        files.setdefault(match.group(1), {})[match.group(2)] = text
+        files.setdefault(property_key(match.group(1)), {})[match.group(2)] = text
     return files
 
 
@@ -888,7 +902,7 @@ def main():
         print(f"Warning: {VERSIONS.get('gpuNote', 'no usable GPU')}, so alpha-beta-CROWN will run on the CPU.",
               flush=True)
     print(f"easyNNV is ready ({tools}). Open:\n\n"
-          f"    {link}\n\nThe link holds a one-time key. easyNNV stops when you close its tab, or press Ctrl+C.",
+          f"    {link}\n\nThe link holds a key that works until easyNNV stops. It stops when you close its tab, or press Ctrl+C.",
           flush=True)
     del link
     try:

@@ -73,3 +73,17 @@ test("a solver timeout leaves the property undecided as a timeout", () => {
   assert.equal(r.properties[0].verdict, "timeout");
   assert.equal(r.properties[0].message, "Verification timed out");
 });
+
+test("property keys follow Vehicle's printed form (indices reversed)", async () => {
+  const { addressKey } = await import("../src/vehicle/results.js");
+  assert.equal(addressKey({ propertyName: "robust", propertyIndices: [] }), "robust");
+  assert.equal(addressKey({ propertyName: "robust", propertyIndices: [3] }), "robust!3");
+  assert.equal(addressKey({ propertyName: "p", propertyIndices: [2, 7] }), "p!7!2");
+});
+
+test("a scalar counterexample (rank-0 IDX) is shown as its value", () => {
+  const bytes = new Uint8Array(12);
+  bytes[2] = 0x0e; // float64, rank 0
+  new DataView(bytes.buffer).setFloat64(4, 0.75);
+  assert.deepEqual(assignmentValue("x", bytes), { name: "x", raw: "0.75", text: "0.75" });
+});

@@ -79,6 +79,23 @@ class OnnxShapes(unittest.TestCase):
         self.assertIn("(declare-input f_X real [1, 2])", text)
         self.assertIn("(<= f_X[0, 1] 1.0)", text)
 
+    def test_wrapped_declaration(self):
+        # Vehicle wraps lines at 80 columns: a long network name and a 4-D input split the shape.
+        query = """(declare-network aVeryLongPedestrianDetectionNetworkName
+  (declare-input aVeryLongPedestrianDetectionNetworkName_X Real
+    [ 1
+    , 3
+    , 2
+    , 2 ])
+)
+(assert (<= aVeryLongPedestrianDetectionNetworkName_X[0, 2,
+  1, 1] 1.0))
+"""
+        text, shapes = adapter.add_batch_dimension(query, {"aVeryLongPedestrianDetectionNetworkName": ([1, 3, 2, 2], [1, 2])})
+        self.assertIn("(declare-input aVeryLongPedestrianDetectionNetworkName_X real [1, 3, 2, 2])", text)
+        self.assertIn("(<= aVeryLongPedestrianDetectionNetworkName_X[0, 2, 1, 1] 1.0)", text)
+        self.assertEqual(shapes["aVeryLongPedestrianDetectionNetworkName_X"], ([1, 3, 2, 2], [1, 3, 2, 2]))
+
     def test_mismatched_sizes_fall_back(self):
         query = "(declare-network g\n  (declare-input g_X Real [3])\n)\n(assert (<= g_X[2] 1.0))\n"
         text, _ = adapter.add_batch_dimension(query, {"g": ([1, 4], [1, 1])})
@@ -100,6 +117,19 @@ class RemoveBatchDimension(unittest.TestCase):
     def test_unsat_and_timeout(self):
         self.assertEqual(adapter.remove_batch_dimension("unsat\n", {}), "unsat\n")
         self.assertEqual(adapter.remove_batch_dimension("timeout", {}), "timeout\n")
+
+
+class GaveUpEarly(unittest.TestCase):
+    """alpha-beta-CROWN writes "timeout" when undecided; early ones are reported as undecided."""
+
+    def test_early_timeout_is_undecided(self):
+        self.assertTrue(adapter.gave_up_early("timeout\n", 3.0, []))  # default limit 360 s
+        self.assertTrue(adapter.gave_up_early("timeout", 10.0, ["--timeout", "60"]))
+
+    def test_real_timeout_and_answers(self):
+        self.assertFalse(adapter.gave_up_early("timeout", 59.0, ["--timeout", "60"]))
+        self.assertFalse(adapter.gave_up_early("sat\nx real [2]\n1\n2\n", 1.0, []))
+        self.assertFalse(adapter.gave_up_early("unsat", 1.0, []))
 
 
 class GpuArchitecture(unittest.TestCase):

@@ -119,7 +119,9 @@ jobs:
             echo "Nothing changed since the published image ($TAG); not publishing."
             exit 0
           fi
-          for tag in "$TAG" "$REVISION$SUFFIX" "$(date -u +%Y-%m-%d)$SUFFIX" "latest$SUFFIX"; do
+          # The content tag ($TAG) goes last: it marks the image as published (checked above), so if
+          # any push fails, the next run publishes again.
+          for tag in "$REVISION$SUFFIX" "$(date -u +%Y-%m-%d)$SUFFIX" "latest$SUFFIX" "$TAG"; do
             docker tag candidate "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
           done

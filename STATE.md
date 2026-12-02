@@ -82,6 +82,10 @@ Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
     `propertyPlan` and moved queries under `partitions`, each with its `queryAddress`; the
     server reads either. The smoke test's "plans are read" check and `check_parser.mjs` catch
     the next change.
+- **Property keys (Vehicle 0.30):** per-element files are named `robust-3` (`-` between name and
+  indices), while Vehicle prints `robust!3`; both list indices reversed. The page keys everything by
+  the printed form (`addressKey`), and the server converts file names (`property_key`). The smoke
+  test's `example/points.vcl` checks that events, plans and query files agree.
 - **α,β-CROWN** (`runner/vehicle-abcrown`, the image's `abcrown` variant):
   - Vehicle 0.30 drives any non-Marabou solver by running `SOLVER QUERY --network NAME=FILE`
     (after `--name` and `--version`), reading sat/unsat/timeout and then `NAME real [SHAPE]`

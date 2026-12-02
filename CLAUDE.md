@@ -53,13 +53,13 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (51 tests); `python3 runner/test_adapter.py` (14).
+  - `cd easyNNV && npm test` (53 tests); `python3 runner/test_adapter.py` (17).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
-    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (48
+    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (52
     checks), then `node runner/check_parser.mjs <events file> Marabou` (`EASYNNV_SMOKE_OUTPUT`).
     The abcrown target: see STATE.md (it can't be built normally in the cloud sandbox; CI builds
-    it; its smoke test has 51 checks).
+    it; its smoke test has 55 checks).
   - The abcrown-gpu target can't be tested on a GPU here or in CI (no GPU): CI tests its CPU
     fallback; the owner tests it on a GPU.
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD

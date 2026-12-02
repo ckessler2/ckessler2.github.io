@@ -1,7 +1,7 @@
 """Smoke test for the runner image: python3 smoke_test.py IMAGE [marabou|abcrown|abcrown-gpu]
 
 Starts the image the way the Quick start tells users to (hardened, port on 127.0.0.1 only), reads
-the one-time key from the link it prints, then checks the example verification, the page and its
+the key from the link it prints, then checks the example verification, the page and its
 bundled libraries, the request checks, and that the app stops itself. The second argument is the
 image's variant (runner/Dockerfile), which decides its one solver: Marabou (marabou) or
 alpha-beta-CROWN (abcrown, abcrown-gpu; without a GPU the latter runs on the CPU, as on the build
@@ -170,6 +170,30 @@ try:
         check("Marabou-only options are refused", request("/verify", {**job, "solverOptions": {"workers": 2}})[0] == 400)
     else:
         check("compile gives Marabou queries", "vnnlib-version" not in queries.get("belowOneAndAHalf", {}).get("1", "x"))
+
+    # A property per dataset element (robust!0, robust!1, …): the page matches Vehicle's events to the
+    # plans and query files by these keys, so all three must agree.
+    data = lambda name: base64.b64encode(open(os.path.join(HERE, "example", name), "rb").read()).decode()
+    status, body = request("/verify", {
+        "specification": open(os.path.join(HERE, "example", "points.vcl")).read(),
+        "networks": {"f": {"data": data("model.onnx")}},
+        "datasets": {"points": {"data": data("points.idx"), "extension": "idx"}},
+        "solver": SOLVER, "timeout": 300,
+    })
+    events = [json.loads(line) for line in body.splitlines() if line]
+    key = lambda a: "!".join([a["propertyName"], *map(str, reversed(a.get("propertyIndices", [])))])
+    verdicts = {key(e["event"]["contents"][0]): e["event"]["contents"][1]
+                for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
+    plan_keys = {e["property"] for e in events if e["type"] == "plan"}
+    query_keys = set(next((e["files"] for e in events if e["type"] == "queries"), {}))
+    check("dataset elements: verdicts", verdicts == {"nearPoints!0": True, "nearPoints!1": False}, body[-3000:])
+    status, body = request("/verify", {
+        "specification": open(os.path.join(HERE, "example", "points.vcl")).read(),
+        "networks": {"f": {"data": data("model.onnx")}},
+        "datasets": {"points": {"data": data("points.idx"), "extension": "csv"}}, "solver": SOLVER})
+    check("datasets other than IDX are refused", status == 400 and "IDX" in body, body[:300])
+    check("dataset elements: plans and query files use the same keys",
+          plan_keys == query_keys == set(verdicts), f"{plan_keys} {query_keys} {set(verdicts)}")
 
     # A small convolutional network in the style of older ONNX files (SAME padding, a Reshape to a
     # fixed batch size; example/make-model.js), with every solver this image has.

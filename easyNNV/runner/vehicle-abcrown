@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 # (what its log shows when a default fails, the option to retry with)
 FALLBACKS = [
@@ -163,9 +164,13 @@ def add_batch_dimension(text, networks=None):
     Returns (text, {tensor name: (Vehicle's shape, the shape declared now)})."""
     networks = networks or {}
     shapes = {}
-    current = None
+    # Vehicle lays queries out at 80 columns, so a long declaration or index can wrap onto several
+    # lines: join each [...] onto one line, and match declarations across line breaks.
+    text = re.sub(r"\[([^\]]*)\]", lambda m: "[" + " ".join(m.group(1).split()) + "]", text)
+    network_starts = [(m.start(), m.group(1)) for m in re.finditer(r"\(declare-network\s+(\S+)", text)]
 
     def declaration(match):
+        current = next((name for start, name in reversed(network_starts) if start < match.start()), None)
         kind, name, element, dims = match.groups()
         source = [int(d) for d in dims.replace(",", " ").split()]
         onnx_shape = networks.get(current, (None, None))[0 if kind == "input" else 1]
@@ -176,14 +181,7 @@ def add_batch_dimension(text, networks=None):
         shapes[name] = (source, target)
         return f"(declare-{kind} {name} {element.lower()} [{', '.join(map(str, target))}])"
 
-    lines = []
-    for line in text.splitlines():
-        network = re.search(r"\(declare-network\s+(\S+)", line)
-        if network:
-            current = network.group(1)
-        if DECLARATION.search(line):
-            line = DECLARATION.sub(declaration, line)
-        lines.append(line)
+    lines = DECLARATION.sub(declaration, text).splitlines()  # each declaration now on one line
 
     def reference(match):
         name, index = match.group(1), match.group(2)
@@ -214,6 +212,20 @@ def remove_batch_dimension(result, shapes):
             line = f"{parts[0]} {parts[1]} [{','.join(map(str, shapes[parts[0]][0]))}]"
         out.append(line)
     return "\n".join(out) + "\n"
+
+
+def gave_up_early(result, seconds, extra):
+    """True if alpha-beta-CROWN answered "timeout" in under 80% of its time limit (--timeout,
+    default 360 s): it was undecided, not out of time."""
+    if result.strip().splitlines()[:1] != ["timeout"]:
+        return False
+    limit = 360.0
+    if "--timeout" in extra[:-1]:
+        try:
+            limit = float(extra[extra.index("--timeout") + 1])
+        except ValueError:
+            pass
+    return seconds < 0.8 * limit
 
 
 def run(work, onnx, query, extra):
@@ -277,12 +289,20 @@ def main(argv):
             handle.write(text)
         if "--conv_mode" not in extra and any(has_convolution(p) for _, p in networks):
             extra = [*extra, "--conv_mode", "matrix"]  # the default fails here (see FALLBACKS)
+        started = time.monotonic()
         result, log = run(work, onnx, rewritten, extra)
         for signs, option in FALLBACKS:
             if result is None and all(sign in log for sign in signs) and option[0] not in extra:
                 print(f"alpha-beta-CROWN's default failed here; running again with {' '.join(option)}.", file=sys.stderr)
                 extra = [*extra, *option]
+                started = time.monotonic()
                 result, log = run(work, onnx, rewritten, extra)
+        if result is not None and gave_up_early(result, time.monotonic() - started, extra):
+            # alpha-beta-CROWN writes "timeout" for any undecided query, including one where its bounds
+            # were inconclusive long before its time limit. Say so, rather than "time limit reached".
+            print("alpha-beta-CROWN could not decide this query: its bounds were inconclusive, well before its "
+                  "time limit.", file=sys.stderr)
+            return 1
         sys.stderr.write(log)
         if result is None:
             print("alpha-beta-CROWN stopped without a result; see its log above.", file=sys.stderr)

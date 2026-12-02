@@ -6,9 +6,12 @@
 import { parseVehicleOutput } from "./output.js";
 import { parseIdx } from "./counterexample.js";
 
-/** "robust" or "robust!3" (Vehicle's own naming, also used for its cache files). */
+/**
+ * "robust" or "robust!3": a property as Vehicle prints it, with its dataset indices in reverse
+ * (its PropertyAddress Pretty instance). The server keys plans and query files the same way.
+ */
 export function addressKey(address) {
-  const indices = address?.propertyIndices ?? [];
+  const indices = [...(address?.propertyIndices ?? [])].reverse();
   return indices.length ? `${address.propertyName}!${indices.join("!")}` : address?.propertyName;
 }
 

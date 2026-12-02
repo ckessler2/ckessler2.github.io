@@ -2,7 +2,7 @@
 // the connection and a running job survive re-renders and tab switches.
 //
 // The app is one Docker container: it serves this page and runs Vehicle and Marabou. At start
-// it prints a link with a one-time key in the fragment (#/verify?token=…), which this tab keeps in
+// it prints a link with a key (made at each start) in the fragment (#/verify?token=…), which this tab keeps in
 // sessionStorage. On the public site (github.io) there is no app: Verify shows how to start it.
 
 import { addressKey } from "./results.js";
@@ -112,11 +112,19 @@ async function connect() {
   }
 }
 
+// A heartbeat may fail once (a laptop waking from sleep, a brief network hiccup): the app is only
+// treated as gone after this many failures in a row, or at once if it refuses the key.
+const HEARTBEAT_FAILURES = 3;
+let failedBeats = 0;
+
 async function beat() {
   try {
     runner.info = await fetchStatus();
+    failedBeats = 0;
     return; // still connected: nothing to redraw (a redraw would steal focus from the editor)
   } catch (error) {
+    if (!error.kind && ++failedBeats < HEARTBEAT_FAILURES) return; // try again at the next beat
+    failedBeats = 0;
     runner.connection = error.kind ?? "lost";
     runner.info = null;
     clearInterval(heartbeat);

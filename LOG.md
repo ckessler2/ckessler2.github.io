@@ -236,3 +236,21 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   owner to decide; the MATLAB sources may not be only his).
 - Tested: easyNNV 51 unit tests, 14 adapter tests, Marabou smoke test (49) from the new folder;
   browser checks of both tools and the redirects at 1280, 375 and 320 px.
+- Later: a **bug review** as a workflow (5 area reviewers + 5 adversarial verifiers, read-only)
+  found 33 issues (30 after merging). The owner approved fixing 1–13, 16 and 17:
+  1. dataset properties never matched their plans/query files (`robust-3` vs `robust!3`): progress
+     stuck at 0, chips grey; fixed in `server.py` (`property_key`) and `results.js` (`addressKey`
+     reverses indices); new smoke example `runner/example/points.vcl` + `points.idx`;
+  2. GPU note claimed a CPU fallback that `--gpus all` prevents; 3. rank-0 (scalar) counterexamples
+     were "(unreadable)"; 4. a Mac tab (Docker Desktop, no sudo, no GPU option); 5. upload limit
+     is now 200 MB of files per run (server allows the base64 size), and the page says so before
+     uploading (`maxFilesMB` in /status); 6. CI pushes the content tag last; 7. the key is
+     "valid until easyNNV stops", not "one-time"; 8. three failed heartbeats, not one, before
+     "stopped"; 9. α,β-CROWN's early "timeout" is reported as undecided (`gave_up_early`);
+     10. the adapter handles declarations Vehicle wraps over lines; 11. docs (FAQ, llms.txt,
+     README, About) brought up to date; 12. "works offline" now excepts tutorial examples;
+     13. datasets IDX only (picker and server); 16. output parsing cached and Full output keeps
+     its scroll position; 17. parsed datasets cached.
+  - Not done (owner's choice): items 14, 15, 18–30 (see the review in this log's session).
+  - Tests: 53 unit, 17 adapter, smoke 52 (Marabou) and 55 (α,β-CROWN, local image); browser
+    checks of the dataset example's Queries view and the landing page at 1280, 375, 320 px.

@@ -15,7 +15,22 @@
  * Vehicle redraws progress bars with carriage returns; keep only what was drawn last (a line can
  * also end with one, when the result follows on the next line). Colour codes are removed.
  */
-export function displayText(output) {
+/** The last argument and result of a function of one string (redraws repeat the same output). */
+function lastOne(fn) {
+  let input;
+  let result;
+  return (value) => {
+    if (value !== input || result === undefined) {
+      input = value;
+      result = fn(value);
+    }
+    return result;
+  };
+}
+
+export const displayText = lastOne(cleanText);
+
+function cleanText(output) {
   return output
     .replace(/\x1b\[[0-9;]*[A-Za-z]/g, "")
     .trimStart()
@@ -56,7 +71,9 @@ export function formatValue(raw) {
  *   done, total, values: [{ name, raw, text }] }], strict: Set<name>, warnings: [string],
  *   error: string|null, verifying: boolean }.
  */
-export function parseVehicleOutput(output) {
+export const parseVehicleOutput = lastOne(parseOutput);
+
+function parseOutput(output) {
   const lines = displayText(output).split("\n");
   const result = { properties: [], strict: new Set(), warnings: [], error: null, verifying: false };
   let current = null;

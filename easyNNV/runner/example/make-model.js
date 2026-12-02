@@ -1,5 +1,6 @@
 // Writes the image's example networks (node make-model.js, from this folder):
 //   model.onnx (spec.vcl): the page's first example and the smoke test's main check;
+//   points.idx (points.vcl): two input points for model.onnx, for a property per dataset element;
 //   conv.onnx (conv.vcl): a small convolutional network in the style of older ONNX files (SAME
 //     padding, a Reshape to a fixed batch size of 1), which the smoke test verifies with each solver.
 // 2 inputs -> 2 ReLU units -> 1 output: y = relu(x0 + x1) + relu(x0 - x1).
@@ -38,3 +39,13 @@ const conv = model({
   output: ["y", [1, 1]],
 });
 writeFileSync(new URL("./conv.onnx", import.meta.url), conv);
+
+// points.idx: an IDX file (float64, shape [2, 2]) with the points (0.1, 0.1) and (0.9, 0.9).
+const points = [0.1, 0.1, 0.9, 0.9];
+const idx = new DataView(new ArrayBuffer(4 + 2 * 4 + points.length * 8));
+idx.setUint8(2, 0x0e); // float64
+idx.setUint8(3, 2); // two dimensions
+idx.setUint32(4, 2);
+idx.setUint32(8, 2);
+points.forEach((v, i) => idx.setFloat64(12 + 8 * i, v));
+writeFileSync(new URL("./points.idx", import.meta.url), new Uint8Array(idx.buffer));

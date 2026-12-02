@@ -8,7 +8,6 @@ import { START_COMMAND } from "../vehicle/runner-client.js";
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
 const QUICK_START = "https://ckessler2.github.io/easyNNV/#/verify";
-const MAC_DOCKER = "https://docs.docker.com/desktop/setup/install/mac-install/";
 
 /** A screenshot of the app, on the public site only (inside the app it would show itself). */
 function screenshot() {
@@ -58,7 +57,7 @@ export function renderVehicleMethodPage() {
       body: [
         bullets(
           [
-            ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Get started"), ") and open the link it prints. On a Mac, install ", link(MAC_DOCKER, "Docker Desktop"), " and use the Linux command."],
+            ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Get started"), ", with steps for Windows, Mac and Linux) and open the link it prints."],
             ["Write a ", code(".vcl"), " specification, open one, or pick an example under Open (fetched from the Vehicle tutorial on GitHub)."],
             [
               "Give each declared ",
@@ -115,7 +114,7 @@ export function renderVehicleMethodPage() {
         defs([
           ["docker not found / no daemon", "Start Docker Desktop, or the Docker service (sudo systemctl start docker)."],
           ["Port already allocated", ["Close the other easyNNV tab, or change the port (", link(QUICK_START, "Get started"), ")."]],
-          ["“Open the link from the terminal”", "Use the full link it printed; it holds a one-time key."],
+          ["“Open the link from the terminal”", "Use the full link it printed; it holds the key."],
           [
             "Free the disk space",
             [
@@ -139,7 +138,7 @@ export function renderVehicleMethodPage() {
         p(
           "The Docker image holds Vehicle, a solver (Marabou, or α,β-CROWN in its own version), this page with its libraries, and a small Python server. The server serves the page and runs Vehicle for it at ",
           code("http://127.0.0.1:8765"),
-          ", like JupyterLab. Nothing is loaded from elsewhere, so it works offline.",
+          ", like JupyterLab. The page and its libraries come from the image, so easyNNV works offline; only the tutorial examples under Open are downloaded from GitHub when chosen.",
         ),
         subhead("Lifetime"),
         defs([
@@ -177,7 +176,7 @@ export function renderVehicleMethodPage() {
           ],
           [
             link("https://github.com/Verified-Intelligence/alpha-beta-CROWN", "α,β-CROWN"),
-            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards: the GPU version uses yours (started with --gpus all; without a GPU it falls back to the CPU), the CPU version runs anywhere. Each query first starts PyTorch (a few seconds), so on small networks Marabou is faster: on the tutorial's ACAS Xu 35 s against 5 s, and on MNIST (2 images) 140 s against 38 s, with the same verdicts. Try it on larger networks, or where Marabou times out.",
+            "Bound propagation with branch and bound; winner of VNN-COMP 2021–2025. It is built for graphics cards: the GPU version uses yours, and needs NVIDIA's setup to start at all (otherwise choose the CPU version, which runs anywhere). Each query first starts PyTorch (a few seconds), so on small networks Marabou is faster: on the tutorial's ACAS Xu 35 s against 5 s, and on MNIST (2 images) 140 s against 38 s, with the same verdicts. Try it on larger networks, or where Marabou times out.",
           ],
         ]),
         subhead(
@@ -203,8 +202,10 @@ export function renderVehicleMethodPage() {
           code("--pull=always"),
           " fetches it at each start. Each image is tagged with its revision (e.g. ",
           code("2026-11-30-abc1234"),
-          "; the α,β-CROWN version adds ",
+          "; the α,β-CROWN versions add ",
           code("-abcrown"),
+          " or ",
+          code("-abcrown-gpu"),
           "), which run records name.",
         ),
       ],
@@ -215,7 +216,7 @@ export function renderVehicleMethodPage() {
       body: [
         bullets([
           "Listens only on your computer (127.0.0.1).",
-          "Only the tab opened from the printed link can use it; other websites are refused.",
+          "Only pages holding the key from the printed link can use it; other websites are refused.",
           "Files are deleted after each run, and the container when it stops.",
         ]),
         subhead(
@@ -226,7 +227,7 @@ export function renderVehicleMethodPage() {
           ["This machine only", ["Published on ", code("127.0.0.1"), " only."]],
           ["This page only", "Same-origin requests only; no CORS, so other sites are refused."],
           ["Host", ["Must be ", code("127.0.0.1:8765"), " or ", code("localhost:8765"), " (defeats DNS rebinding)."]],
-          ["One-time key", "From the printed link, sent with every request. The server keeps only its SHA-256."],
+          ["Key", "Made at each start and printed in the link; valid until easyNNV stops. Sent with every request; the server keeps only its SHA-256. Anyone who sees the link can use it until then."],
           ["Strict parsing", "JSON jobs only; repeated headers and chunked bodies refused; a refused request closes its connection."],
           ["Connections", "At most 32, each closed after 20 s without progress."],
         ]),
@@ -236,7 +237,7 @@ export function renderVehicleMethodPage() {
           ["Locked down", "Unprivileged user, read-only filesystem, no Linux privileges, capped resources."],
           ["Safe formats", "ONNX without external data; datasets only as IDX."],
           ["Fixed commands", "The server builds the Vehicle command itself, without a shell; fixed solver list; plain names; it picks every file name."],
-          ["Limits", "One run at a time, 200 MB per upload, a time limit per run."],
+          ["Limits", "One run at a time, 200 MB of files per run (all files together), a time limit per run."],
         ]),
         subhead("The page"),
         defs([

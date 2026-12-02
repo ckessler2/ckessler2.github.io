@@ -15,12 +15,15 @@ const IDX_TYPES = {
   0x0e: [8, (v, o) => v.getFloat64(o)],
 };
 
-/** An IDX file as { dims, values } (values as a Float64Array), or null if it is not one. */
+/**
+ * An IDX file as { dims, values } (values as a Float64Array), or null if it is not one. Rank 0 is a
+ * single number (dims []), which is how Vehicle saves a scalar counterexample variable.
+ */
 export function parseIdx(bytes) {
-  if (!bytes || bytes.length < 8 || bytes[0] !== 0 || bytes[1] !== 0) return null;
+  if (!bytes || bytes.length < 4 || bytes[0] !== 0 || bytes[1] !== 0) return null;
   const type = IDX_TYPES[bytes[2]];
   const rank = bytes[3];
-  if (!type || rank < 1) return null;
+  if (!type) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const dims = Array.from({ length: rank }, (_, i) => view.getUint32(4 + 4 * i));
   const count = dims.reduce((a, b) => a * b, 1);

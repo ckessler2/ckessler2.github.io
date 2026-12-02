@@ -126,6 +126,11 @@ function missingInputs(found) {
   for (const name of found.datasets) if (!form.datasets[name]) missing.push(`dataset ${name}`);
   for (const name of found.parameters) if (!form.parameters[name]) missing.push(`parameter ${name}`);
   if (found.properties.length && !selectedProperties(found).length) missing.push("a property");
+  // The server takes this much in files per run (all together); say so before uploading.
+  const maxMB = runner.info?.maxFilesMB ?? 200;
+  const bytes = [...found.networks.map((n) => form.networks[n]), ...found.datasets.map((n) => form.datasets[n])]
+    .reduce((sum, file) => sum + (file?.bytes?.length ?? 0), 0);
+  if (bytes > maxMB * 1e6) missing.push(`files under ${maxMB} MB in total (now ${Math.round(bytes / 1e6)} MB)`);
   return missing;
 }
 
@@ -155,6 +160,7 @@ function verify(mode = "verify") {
   const chosen = selectedProperties(found);
   view.expanded.clear();
   view.fullOutputOpen = false;
+  view.outputScroll = null;
   view.pane = mode === "compile" ? "queries" : "results";
   view.queryProperty = null;
   view.queryOpen = null;
@@ -550,7 +556,7 @@ function buildToolbar() {
       parts.push(el("p", "vw-panel-title", "Datasets"));
       for (const name of found.datasets) {
         parts.push(
-          fileRow("dataset", name, form.datasets[name], ".idx,.npy,.csv,.json", async (file) => {
+          fileRow("dataset", name, form.datasets[name], ".idx", async (file) => {
             const extension = (file.name.split(".").pop() ?? "").toLowerCase();
             form.datasets[name] = { fileName: file.name, bytes: await readFileBytes(file), extension };
           }),
@@ -720,7 +726,7 @@ function renderAppState() {
   } else if (c === "no-token") {
     box.append(
       el("h3", "vw-pane-title", "Open the link from the terminal"),
-      hint("It holds a one-time key; this address alone has none."),
+      hint("It holds the key; this address alone has none."),
     );
   } else if (c === "wrong-token") {
     box.append(
@@ -880,8 +886,16 @@ function renderRow(row, strict) {
 // ---- counterexamples as pictures -----------------------------------------------------------------
 
 /** The dataset of images and the dataset of labels the last run used, by shape. */
+// Parsed datasets by their bytes: a dataset can hold 60,000 images, and pictures are redrawn often.
+const parsedDatasets = new WeakMap();
+function parsedDataset(bytes) {
+  if (!bytes) return null;
+  if (!parsedDatasets.has(bytes)) parsedDatasets.set(bytes, parseIdx(bytes));
+  return parsedDatasets.get(bytes);
+}
+
 function runDatasets(height, width) {
-  const parsed = Object.values(lastRun?.job?.datasets ?? {}).map((d) => parseIdx(d.bytes));
+  const parsed = Object.values(lastRun?.job?.datasets ?? {}).map((d) => parsedDataset(d.bytes));
   const images = parsed.find((d) => d?.dims.length === 3 && d.dims[1] === height && d.dims[2] === width);
   const labels = parsed.find((d) => d?.dims.length === 1 && images && d.dims[0] === images.dims[0]);
   return { images, labels };
@@ -1032,7 +1046,17 @@ function renderFullOutput(job, fallback) {
   });
   record.classList.add("vw-small");
   actions.append(copy, download, record);
-  details.append(summary, actions, el("pre", "mono output-box vw-output-text", text || "(no output yet)"));
+  const pre = el("pre", "mono output-box vw-output-text", text || "(no output yet)");
+  // The pane is rebuilt as output streams in: keep the reader's place, or follow the end if they
+  // were at the end.
+  pre.addEventListener("scroll", () => {
+    view.outputScroll = { top: pre.scrollTop, atEnd: pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4 };
+  });
+  requestAnimationFrame(() => {
+    const saved = view.outputScroll;
+    if (saved) pre.scrollTop = saved.atEnd ? pre.scrollHeight : saved.top;
+  });
+  details.append(summary, actions, pre);
   return details;
 }
 
