@@ -289,3 +289,5 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   (read from GitHub; a note if offline). Checked: same text in both at 1280 and 375 px; smoke 52.
 - Later (owner cropped `screenshot.png` to 2400×1013): its og:image height and the About image's
   width/height attributes now match.
+- Later (owner): About's title and subtitle removed (the page opens with the screenshot); the
+  header's "easyNNV" is now the <h1> on every page (`src/app/router.js`). Smoke 52.

@@ -115,8 +115,8 @@ export function createRouter(root, state) {
     const shell = el("div", "site-shell");
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
-    // The landing page's main heading is the site title; other pages have their own <h1>.
-    const brand = el(activeRoute === "verify" ? "h1" : "p", "header-brand");
+    // The site title is every page's main heading (About has no title of its own).
+    const brand = el("h1", "header-brand");
     const title = el("a", "site-title", APP_NAME);
     title.href = "#/verify";
     const vehicle = el("a", "inline-link", "Vehicle");

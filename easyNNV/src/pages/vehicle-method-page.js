@@ -1,6 +1,6 @@
 import { el, code, link } from "../components/prose.js";
 import { info } from "../components/ui.js";
-import { docsPage, pageTitle, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
+import { docsPage, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
 import { START_COMMAND } from "../vehicle/runner-client.js";
 import { sizeSection } from "./about-size.js";
 
@@ -29,18 +29,7 @@ function screenshot() {
 }
 
 export function renderVehicleMethodPage() {
-  const header = [
-    pageTitle("About easyNNV", [
-      "A web interface for ",
-      link("https://vehicle-lang.readthedocs.io/", "Vehicle"),
-      ". Vehicle compiles your specification into queries; a verifier (",
-      link(MARABOU, "Marabou"),
-      " or ",
-      link(ABCROWN, "α,β-CROWN"),
-      ") proves or refutes each one.",
-    ]),
-    ...screenshot(),
-  ];
+  const header = screenshot();
 
   const sections = [
     {

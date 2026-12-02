@@ -1132,7 +1132,7 @@ body[data-theme="dark"] .segmented > .is-active {
   padding: 6px 10px;
 }
 
-/* Header: the title (an <h1> on the landing page) and the tagline beside it */
+/* Header: the title (the <h1> of every page) and the tagline beside it */
 .header-brand {
   margin: 0;
   font-size: inherit;
