@@ -1,12 +1,12 @@
 # easyNNV: detailed state
 
-The current state of easyNNV (`robustness-calculator/`) in more detail than `CLAUDE.md` has room
+The current state of easyNNV (`easyNNV/`) in more detail than `CLAUDE.md` has room
 for. Edit it in place; don't append to it. Last updated 2026-11-30 (the app redesign), on `main`.
 
 ## What it is
 
 easyNNV is a static site in this folder (no build step; vanilla ES modules), served by GitHub
-Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
+Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
 
 - **Estimate** (`#/estimate`, `-method`, `-results`): in-browser bounds on robust accuracy for an
   ONNX model.
@@ -31,7 +31,7 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
   - Lifetime: the app stops 10 s after the last tab closes (or on Stop easyNNV), 2 min after the
     last heartbeat, or 10 min after start if the link is never opened.
   - Developing the page against the app: add `-v "$PWD":/app/site:ro` (from
-    `robustness-calculator/`).
+    `easyNNV/`).
 
 ## App security model (keep it intact)
 
@@ -56,10 +56,10 @@ Pages at https://ckessler2.github.io/robustness-calculator/. It has two tools:
 
 ## CI (`.github/workflows/runner-image.yml`)
 
-- Runs daily, on push to main (the path filter covers `robustness-calculator/**` except `.md`)
+- Runs daily, on push to main (the path filter covers `easyNNV/**` except `.md`)
   and on pull requests.
 - A matrix over the two variants (`--target marabou|abcrown`, `fail-fast: false`), one solver each. Builds with
-  context `robustness-calculator/`, then:
+  context `easyNNV/`, then:
   1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed (and, for
      abcrown, α,β-CROWN's newest commit; it reports the image size);
   2. runs the adapter unit tests, the smoke test (`smoke_test.py candidate VARIANT`) and the

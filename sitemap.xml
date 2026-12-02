@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ckessler2.github.io/</loc></url>
-  <url><loc>https://ckessler2.github.io/robustness-calculator/</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://ckessler2.github.io/robustness-calculator/llms.txt</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://ckessler2.github.io/plate-model/</loc></url>
+  <url><loc>https://ckessler2.github.io/easyNNV/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://ckessler2.github.io/easyNNV/llms.txt</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://ckessler2.github.io/FFPsim/</loc></url>
   <url><loc>https://ckessler2.github.io/dandidrone-generator/</loc></url>
   <url><loc>https://ckessler2.github.io/photography.html</loc></url>
 </urlset>

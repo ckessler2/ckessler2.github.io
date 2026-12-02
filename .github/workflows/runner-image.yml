@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["robustness-calculator/**", "!robustness-calculator/**/*.md", ".github/workflows/runner-image.yml"]
+    paths: ["easyNNV/**", "!easyNNV/**/*.md", ".github/workflows/runner-image.yml"]
   pull_request:
-    paths: ["robustness-calculator/**", "!robustness-calculator/**/*.md", ".github/workflows/runner-image.yml"]
+    paths: ["easyNNV/**", "!easyNNV/**/*.md", ".github/workflows/runner-image.yml"]
 
 permissions:
   contents: read
@@ -53,10 +53,10 @@ jobs:
           df -h /
 
       - name: Adapter unit tests
-        run: python3 robustness-calculator/runner/test_adapter.py
+        run: python3 easyNNV/runner/test_adapter.py
 
       - name: Build with the newest packages
-        working-directory: robustness-calculator
+        working-directory: easyNNV
         run: |
           revision="$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
           echo "REVISION=$revision" >> "$GITHUB_ENV"
@@ -87,14 +87,14 @@ jobs:
       - name: Smoke test
         env:
           EASYNNV_SMOKE_OUTPUT: ${{ runner.temp }}/vehicle-output.txt
-        run: python3 robustness-calculator/runner/smoke_test.py candidate "$VARIANT"
+        run: python3 easyNNV/runner/smoke_test.py candidate "$VARIANT"
 
       - name: The page reads Vehicle's output
-        run: node robustness-calculator/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" "$SOLVER"
+        run: node easyNNV/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" "$SOLVER"
 
       - name: Fingerprint the contents
         id: fingerprint
-        working-directory: robustness-calculator
+        working-directory: easyNNV
         run: |
           {
             docker image inspect python:3.11-slim --format '{{index .RepoDigests 0}}'

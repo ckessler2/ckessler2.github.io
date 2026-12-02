@@ -1,0 +1,117 @@
+import { renderNav } from "../components/nav.js";
+import { renderSourcePage } from "../pages/source-page.js";
+import { renderQuiescentPage } from "../pages/quiescent-page.js";
+import { renderMath } from "./math.js";
+
+// Tabs, in the order shown; the simulator is the default page.
+const routes = {
+  quiescent: {
+    label: "Simulator",
+    render: renderQuiescentPage,
+  },
+  source: {
+    label: "Source code",
+    render: renderSourcePage,
+  },
+};
+
+const REPO = "https://github.com/ckessler2/ckessler2.github.io";
+const TITLES = {
+  quiescent: "FFPsim: a simulator for two-dimensional falling plates",
+  source: "FFPsim source code: the falling plate model in MATLAB",
+};
+
+function link(text, href, className = "inline-link") {
+  const a = document.createElement("a");
+  a.className = className;
+  a.textContent = text;
+  a.href = href;
+  return a;
+}
+
+/** Sans serif and Dark mode, as in easyNNV's header. */
+function displayToggles(appState, state, render) {
+  const toggle = (text, checked, onChange) => {
+    const label = document.createElement("label");
+    label.className = "header-check";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = checked;
+    input.addEventListener("change", () => {
+      onChange(input.checked);
+      render();
+    });
+    label.append(input, " ", text);
+    return label;
+  };
+  const box = document.createElement("div");
+  box.className = "header-checks";
+  box.append(
+    toggle("Sans serif", appState.useSansSerif, (v) => state.setUseSansSerif(v)),
+    toggle("Dark mode", appState.useDarkMode, (v) => state.setUseDarkMode(v)),
+  );
+  return box;
+}
+
+function footer() {
+  const node = document.createElement("footer");
+  node.className = "site-footer";
+  node.append(
+    "By Colin Kessler (",
+    link("Homepage", "https://ckessler2.github.io/"),
+    ") · ",
+    link("Source", `${REPO}/tree/main/FFPsim`),
+    " · ",
+    link("Issues", `${REPO}/issues`),
+  );
+  return node;
+}
+
+function resolveRoute() {
+  const routeKey = window.location.hash.replace(/^#\/?/, "") || "quiescent";
+  return routes[routeKey] ? routeKey : "quiescent";
+}
+
+export function createRouter(root, state) {
+  function render() {
+    const activeRoute = resolveRoute();
+    const appState = state.getState();
+    document.body.dataset.fontMode = appState.useSansSerif ? "sans" : "serif";
+    document.body.dataset.theme = appState.useDarkMode ? "dark" : "light";
+    document.title = TITLES[activeRoute];
+    root.replaceChildren();
+
+    const shell = document.createElement("div");
+    shell.className = "site-shell";
+
+    // Header: the title and its tagline, the display toggles, then the tabs.
+    const header = document.createElement("header");
+    header.className = "site-header";
+    const bar = document.createElement("div");
+    bar.className = "header-bar";
+    const brand = document.createElement("h1");
+    brand.className = "header-brand";
+    brand.append(link("FFPsim", "#/quiescent", "site-title"));
+    const tagline = document.createElement("span");
+    tagline.className = "site-tagline";
+    tagline.textContent = "Simulator for two-dimensional quasi-steady falling plates";
+    const spacer = document.createElement("span");
+    spacer.className = "header-spacer";
+    bar.append(brand, tagline, spacer, displayToggles(appState, state, render));
+    header.append(bar, renderNav(routes, activeRoute));
+
+    const pageRoot = document.createElement("main");
+    pageRoot.className = "page-stack";
+    pageRoot.append(routes[activeRoute].render({ state, renderMath }));
+
+    shell.append(header, pageRoot, footer());
+    root.append(shell);
+  }
+
+  return {
+    start() {
+      window.addEventListener("hashchange", render);
+      render();
+    },
+  };
+}

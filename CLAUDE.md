@@ -4,10 +4,14 @@
 
 Colin Kessler's personal academic site, served by GitHub Pages at https://ckessler2.github.io/.
 Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages.
-Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
+Folders were renamed on 2026-12-02: `robustness-calculator/` is now `easyNNV/` and `plate-model/` is
+now `FFPsim/`. The old folders hold only a redirect `index.html` each (keep them, so old links work).
+**FFPsim** (`FFPsim/`, a falling-plate simulator) shares easyNNV's look: the same header, tabs
+(Simulator | Source code) and footer (Homepage · Source · Issues; no licence or citation yet).
+Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
-  (`robustness-calculator/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
+  (`easyNNV/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
   JupyterLab. Three image versions from one Dockerfile and one page, one solver each: `marabou`
   (default, 650 MB), `abcrown` (α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`) and
@@ -49,7 +53,7 @@ Most work so far is on **easyNNV** (`robustness-calculator/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd robustness-calculator && npm test` (51 tests); `python3 runner/test_adapter.py` (14).
+  - `cd easyNNV && npm test` (51 tests); `python3 runner/test_adapter.py` (14).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
     easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (48
@@ -131,12 +135,12 @@ hard-won facts.
 
 **Key files:**
 
-- `robustness-calculator/README.md`
-- `robustness-calculator/runner/server.py`
-- `robustness-calculator/runner/Dockerfile`
-- `robustness-calculator/src/vehicle/runner-client.js` (`buildCommand`)
-- `robustness-calculator/src/app/router.js`
-- `robustness-calculator/src/pages/vehicle-page.js`
-- `robustness-calculator/src/pages/verify-landing-page.js`
+- `easyNNV/README.md`
+- `easyNNV/runner/server.py`
+- `easyNNV/runner/Dockerfile`
+- `easyNNV/src/vehicle/runner-client.js` (`buildCommand`)
+- `easyNNV/src/app/router.js`
+- `easyNNV/src/pages/vehicle-page.js`
+- `easyNNV/src/pages/verify-landing-page.js`
 - `STATE.md`
 - `LOG.md`

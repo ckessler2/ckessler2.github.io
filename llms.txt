@@ -4,6 +4,6 @@
 
 ## Tools
 
-- [easyNNV](https://ckessler2.github.io/robustness-calculator/): an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker. Directions: https://ckessler2.github.io/robustness-calculator/llms.txt
-- [FFPsim](https://ckessler2.github.io/plate-model/): a simulator for two-dimensional quasi-steady falling plates.
+- [easyNNV](https://ckessler2.github.io/easyNNV/): an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker. Directions: https://ckessler2.github.io/easyNNV/llms.txt
+- [FFPsim](https://ckessler2.github.io/FFPsim/): a simulator for two-dimensional quasi-steady falling plates.
 - [Dandidrone generator](https://ckessler2.github.io/dandidrone-generator/): filamentous structure outlines from parameters.

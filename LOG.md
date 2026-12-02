@@ -221,3 +221,18 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   allowlist. The GPU check now reports the GPU's memory, and Settings suggests a batch size from it
   (`src/vehicle/gpu.js`: 8 GB 2048, 11–12 GB 4096, 16 GB 8192, 24 GB 16384; scaled from
   α,β-CROWN's own configs, tuned on 24 GB GPUs), with a "Use" button. Tests: 51 unit tests.
+
+## 2026-12-02 (Claude)
+- **Renamed folders** (owner): `robustness-calculator/` → `easyNNV/`, `plate-model/` → `FFPsim/`
+  (`git mv`). Every reference updated (site links, canonical and Open Graph URLs, JSON-LD,
+  `llms.txt`, `sitemap.xml`, `_config.yml`, the image workflow's paths, READMEs, CLAUDE.md,
+  STATE.md); this log's older entries keep the old names. The old paths keep a redirect page that
+  preserves the `#/…` route. npm package name `easynnv`.
+- **FFPsim restyled like easyNNV** (no behaviour changes): header "FFPsim" with the tagline
+  "Simulator for two-dimensional quasi-steady falling plates", Sans serif / Dark mode toggles on
+  the right, underlined tabs Simulator | Source code (simulator first), a footer (Homepage ·
+  Source · Issues), page titles and a meta description; export file names start `ffpsim-`; the
+  source page's code no longer widens the page on phones. Not added: Cite and a licence (the
+  owner to decide; the MATLAB sources may not be only his).
+- Tested: easyNNV 51 unit tests, 14 adapter tests, Marabou smoke test (49) from the new folder;
+  browser checks of both tools and the redirects at 1280, 375 and 320 px.

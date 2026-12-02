@@ -7,9 +7,9 @@ exclude:
   - LOG.md
   - STATE.md
   - README.md
-  - robustness-calculator/README.md
-  - robustness-calculator/robustness_checker_brief.md
-  - robustness-calculator/node_modules
-  - robustness-calculator/tests
-  - robustness-calculator/package.json
-  - robustness-calculator/package-lock.json
+  - easyNNV/README.md
+  - easyNNV/robustness_checker_brief.md
+  - easyNNV/node_modules
+  - easyNNV/tests
+  - easyNNV/package.json
+  - easyNNV/package-lock.json
