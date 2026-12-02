@@ -50,7 +50,7 @@ CDN = b"https://cdn.jsdelivr.net/npm/"
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
               ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
               ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream",
-              ".json": "application/json", ".svg": "image/svg+xml", ".wasm": "application/wasm"}
+              ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".wasm": "application/wasm"}
 START_TIMEOUT = float(os.environ.get("EASYNNV_START_TIMEOUT", "600"))  # to open the link at first
 IDLE_TIMEOUT = float(os.environ.get("EASYNNV_IDLE_TIMEOUT", "120"))  # seconds without a tab
 SHUTDOWN_GRACE = 10.0  # after the last tab closes, a reloaded page has this long to reconnect

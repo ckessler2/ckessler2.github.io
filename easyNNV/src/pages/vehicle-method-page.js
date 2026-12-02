@@ -2,31 +2,21 @@ import { el, code, link } from "../components/prose.js";
 import { info } from "../components/ui.js";
 import { docsPage, pageTitle, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
 import { START_COMMAND } from "../vehicle/runner-client.js";
-import { questions } from "../app/site-data.js";
 import { sizeSection } from "./about-size.js";
 
-// easyNNV About page (route verify-method): features, use, results, solvers, how it works, security,
-// troubleshooting, reference, what is inside (site only), FAQ and Estimate. "On this page" lists the
-// sections. The roadmap and open questions live in README.md.
+// easyNNV About page (route verify-method), the same on the public site and in the app (the image
+// copies this file): features, use, results, solvers, how it works, security, troubleshooting,
+// reference, what is inside and Estimate. "On this page" lists the sections. The roadmap and open
+// questions live in README.md.
 
-const IN_APP = document.documentElement.dataset.app === "1";
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
 const QUICK_START = "https://ckessler2.github.io/easyNNV/#/verify";
 const ESTIMATE = "https://ckessler2.github.io/Estimate/";
 const MARABOU = "https://github.com/NeuralNetworkVerification/Marabou";
 const ABCROWN = "https://github.com/Verified-Intelligence/alpha-beta-CROWN";
 
-/** The questions and answers (from index.html's schema.org data), in one disclosure. */
-function faq() {
-  const box = el("details", "landing-faq");
-  box.append(el("summary", "", "FAQ"));
-  for (const { question, answer } of questions()) box.append(el("h3", "", question), el("p", "", answer));
-  return box;
-}
-
-/** A screenshot of the app, on the public site only (inside the app it would show itself). */
+/** A screenshot of the app. */
 function screenshot() {
-  if (IN_APP) return [];
   const figure = el("figure", "landing-shot");
   const img = document.createElement("img");
   img.src = "./screenshot.png";
@@ -154,7 +144,7 @@ export function renderVehicleMethodPage() {
           ],
           [
             "Offline",
-            "The page and its libraries come from the image; only the tutorial examples under Open are downloaded from GitHub when chosen.",
+            "The page and its libraries come from the image. Only the tutorial examples under Open, and the file sizes under Inside easyNNV, are read from GitHub.",
           ],
           [
             "Vehicle's output",
@@ -251,9 +241,8 @@ export function renderVehicleMethodPage() {
     },
   ];
 
-  if (!IN_APP) sections.push({ id: "inside", title: "Inside easyNNV", body: [sizeSection()] });
   sections.push(
-    { id: "faq", toc: "FAQ", body: [faq()] },
+    { id: "inside", title: "Inside easyNNV", body: [sizeSection()] },
     {
       id: "estimate",
       title: "Estimate",

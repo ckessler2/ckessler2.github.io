@@ -282,3 +282,8 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   Windows uses `ForEach-Object { …Start-Process… }` (untested: no PowerShell here). Tested with
   bash and dash and the real image (link opened; Ctrl+C still stops and removes the container).
   Tests: 18 unit, smoke 52; browser checks of Settings ⓘ and the toggle at 1280 and 375 px.
+- Later (owner): **FAQ removed** (About section, `src/app/site-data.js`, and the FAQPage JSON-LD in
+  `index.html`, which search engines want visible on the page). **About is identical in the app
+  and on the site:** the site-only switches in `vehicle-method-page.js` are gone, so the app also
+  shows the screenshot (now copied into the image; the server serves `.png`) and Inside easyNNV
+  (read from GitHub; a note if offline). Checked: same text in both at 1280 and 375 px; smoke 52.

@@ -15,8 +15,7 @@
     <meta property="og:image:height" content="1260" />
     <meta property="og:image:alt" content="The easyNNV editor beside Vehicle's verification results" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- Machine-readable: how to install and use easyNNV (plain text), and the facts and questions
-         below, which the landing page also shows (src/pages/verify-landing-page.js). -->
+    <!-- Machine-readable: how to install and use easyNNV (plain text), and the facts below. -->
     <link rel="help" type="text/plain" href="./llms.txt" title="easyNNV: directions for machines" />
     <script type="application/ld+json" id="easynnv-software">
 {
@@ -65,86 +64,6 @@
     "JavaScript"
   ],
   "keywords": "neural network verification, Vehicle, Marabou, alpha-beta-CROWN, formal verification, Docker"
-}
-    </script>
-    <script type="application/ld+json" id="easynnv-faq">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is easyNNV?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "easyNNV is an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker. It runs on your own computer and opens in your browser."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What do Vehicle and Marabou do?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Vehicle is a language for writing properties of neural networks; its compiler turns each property into queries for a verifier. Marabou is the verifier: it proves each query or finds a counterexample. easyNNV is the editor and results view around them."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What do I need to install?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Only Docker, for the Marabou and alpha-beta-CROWN CPU versions: each image contains Vehicle, its verifier and the web interface. The NVIDIA GPU version also needs a recent NVIDIA driver, and NVIDIA's container toolkit on Linux (or Docker Desktop with WSL 2 on Windows)."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How long does the first start take?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "The first start downloads the image: 650 MB, about 2 minutes at 50 Mbit/s. The alpha-beta-CROWN versions are larger: about 3 GB on the CPU, about 12 GB for NVIDIA GPUs. Later starts take a few seconds, plus any update."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does it stay on my computer after I close it?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Closing the tab stops and deletes the container, but Docker keeps the downloaded image so the next start is fast, and each update leaves the old version behind. Step 5 of Get started gives the commands that remove them, for the version you chose."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Which solver should I use?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Marabou, the default: it is exact and light, and the fastest on small networks such as the tutorial's. alpha-beta-CROWN is the alternative, in its own larger versions of easyNNV: one runs on the CPU, one on an NVIDIA GPU (much faster on large networks). Each version has one solver; pick it in the start command."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Are my networks and data sent anywhere?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. easyNNV runs on your computer and only listens on 127.0.0.1; files are deleted after each run, and the container when you close the tab."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Which systems does it run on?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Windows, Linux and macOS, wherever Docker runs. Marabou is built for x86 only, so Apple Silicon Macs run it emulated, which is slower."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Is it free, and how do I cite it?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes: easyNNV is open source under the MIT licence. Cite it with the CITATION.cff file in its repository."
-      }
-    }
-  ]
 }
     </script>
     <link rel="stylesheet" href="./style.css" />

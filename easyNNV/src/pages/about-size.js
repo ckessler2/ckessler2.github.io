@@ -103,12 +103,12 @@ function donut(rows, center, sub) {
 
 // What each part does: [label, paths it covers (prefixes of paths inside easyNNV/), what it does, children?]
 const TREE = [
-  ["index.html", ["index.html"], "The page shell: the static header search engines read, the software facts and FAQ for search engines, and the start-up script."],
+  ["index.html", ["index.html"], "The page shell: the static header search engines read, the software facts for search engines, and the start-up script."],
   ["style.css", ["style.css"], "The shared look: colours, fonts, header, tabs, panels and popovers."],
   ["screenshot.png", ["screenshot.png"], "The app's screenshot: shown on this page and as the link preview."],
   ["css/", ["css/"], "Page styles: the editor, toolbar, results and Get started (vehicle.css), and this page's layout (docs.css)."],
   ["src/", ["src/"], "The JavaScript that builds the pages in the browser. No build step: files load as they are.", [
-    ["app/", ["src/app/"], "Start-up, the header, tabs, footer and titles, saved settings, and the FAQ reader."],
+    ["app/", ["src/app/"], "Start-up, the header, tabs, footer and titles, and saved settings."],
     ["pages/", ["src/pages/"], "One file per page: the Editor (vehicle-page.js), Get started (verify-landing-page.js), and About (vehicle-method-page.js, with this section in about-size.js)."],
     ["vehicle/", ["src/vehicle/"], "Talking to the Docker server, the examples, reading Vehicle's results and counterexamples, syntax colours, the start and remove commands, and the GPU batch-size suggestion."],
     ["onnx/", ["src/onnx/"], "Reads ONNX network files, to check counterexamples with the network."],

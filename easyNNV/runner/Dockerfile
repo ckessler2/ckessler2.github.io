@@ -40,7 +40,7 @@ RUN pip install --no-cache-dir --only-binary=:all: --upgrade --no-deps \
 COPY runner/server.py /app/server.py
 # The page, served at http://127.0.0.1:8765/ (see server.py, serve_site), and its libraries.
 COPY --from=vendor /out /app/vendor
-COPY index.html style.css /app/site/
+COPY index.html style.css screenshot.png /app/site/
 COPY css /app/site/css
 COPY src /app/site/src
 COPY runner/example /app/site/runner/example

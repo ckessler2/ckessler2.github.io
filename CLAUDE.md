@@ -20,9 +20,10 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   (default, 650 MB), `abcrown` (α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`) and
   `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app and the site both have two tabs (Editor or Get started, then About)
   and the same header and browser-tab title. Get started has only the start steps with a command
-  builder; features, troubleshooting, security, the screenshot, the collapsed FAQ and a link to
-  Estimate are on the About page (route `verify-method`), which has an "On this page" box and, on
-  the site only, "Inside easyNNV": file sizes as charts, read live from GitHub (`src/pages/about-size.js`).
+  builder; features, troubleshooting, security, the screenshot and a link to Estimate are on the
+  About page (route `verify-method`), with an "On this page" box and "Inside easyNNV" (file sizes
+  as charts, read live from GitHub; `src/pages/about-size.js`). About is one file
+  (`src/pages/vehicle-method-page.js`), identical in the app and on the site. No FAQ (owner).
 - **Estimate (deprecated):** a separate tool in `Estimate/`: in-browser bounds on robust accuracy
   for ONNX models (`cd Estimate && npm install && npm test`, 36 tests).
 
@@ -120,10 +121,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Landing page (2026-11-30):** header tagline "Web interface for Vehicle and verifiers, running
   in Docker" (owner; easyNNV itself verifies nothing). The meta description, JSON-LD and
   `llms.txt` say "an open-source web interface for Vehicle and the neural network verifiers it
-  uses (Marabou or α,β-CROWN), running in Docker"; the
-  FAQ is one collapsed section, including how to free the disk space
-  rendered from `index.html`'s schema.org JSON-LD (`src/app/site-data.js`); `screenshot.png` at the
-  top of Method (site only); `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`;
+  uses (Marabou or α,β-CROWN), running in Docker"; `screenshot.png` at the
+  top of About (also in the image); `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`;
   version 2026.11.30. Quick facts were tried and removed (owner).
 - **Tested (Vehicle 0.30.0):** smoke tests (48 Marabou, 51 α,β-CROWN), parser checks, 48 unit
   tests, 11 adapter tests, CI for both images, and browser checks at 1280, 375 and 320 px.
