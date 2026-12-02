@@ -21,7 +21,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app and the site both have two tabs (Editor or Get started, then About)
   and the same header and browser-tab title. Get started has only the start steps with a command
   builder; features, troubleshooting, security, the screenshot, the collapsed FAQ and a link to
-  Estimate are on the About page (route `verify-method`).
+  Estimate are on the About page (route `verify-method`), which has an "On this page" box and, on
+  the site only, "Inside easyNNV": file sizes as charts, read live from GitHub (`src/pages/about-size.js`).
 - **Estimate (deprecated):** a separate tool in `Estimate/`: in-browser bounds on robust accuracy
   for ONNX models (`cd Estimate && npm install && npm test`, 36 tests).
 

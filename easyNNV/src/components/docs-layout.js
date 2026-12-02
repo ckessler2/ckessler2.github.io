@@ -92,23 +92,104 @@ export function callout(content, tone = "warn") {
  * header: nodes above the sections (title, "In short").
  * sections: [{ id, title?, summary, body: [nodes] }]; the summary is the section's first, plain-words sentence.
  */
-export function docsPage({ header = [], sections, className = "" }) {
-  const layout = el("div", `docs-layout ${className}`.trim());
+function tocList(sections, onPick) {
+  const list = el("ol", "docs-toc-list");
+  for (const s of sections) {
+    const li = el("li");
+    const b = el("button", "docs-toc-link", s.toc ?? s.title);
+    b.type = "button";
+    b.dataset.target = s.id;
+    b.addEventListener("click", () => onPick(s.id));
+    li.append(b);
+    list.append(li);
+  }
+  return list;
+}
+
+/**
+ * A documentation page. sections: [{ id, title?, toc?, summary, body: [nodes] }].
+ * toc: an "On this page" list of the sections (titled ones, or those with a toc label): beside the
+ * page on wide screens (it marks the section being read), under the header on narrow ones.
+ * Links scroll with scrollIntoView, so the hash route (#/verify-method) never changes.
+ */
+export function docsPage({ header = [], sections, className = "", toc = false }) {
+  const layout = el("div", `docs-layout ${className}${toc ? " has-toc" : ""}`.trim());
   const article = el("article", "page-card prose docs-article");
   fill(article, header);
+  const nodes = [];
   for (const s of sections) {
     const section = el("section", "docs-section");
     section.id = `docs-${s.id}`;
-    if (s.title) section.append(el("h2", "", s.title));
-    else section.classList.add("docs-section-untitled");
+    if (s.title) {
+      const h = el("h2", "", s.title);
+      h.tabIndex = -1;
+      section.append(h);
+    } else section.classList.add("docs-section-untitled");
     if (s.summary) section.append(fill(el("p", "docs-summary"), s.summary));
     fill(section, s.body);
-    article.append(section);
+    nodes.push(section);
   }
-  layout.append(article);
+  if (!toc) {
+    article.append(...nodes);
+    layout.append(article);
+    return layout;
+  }
+
+  const listed = sections.filter((s) => s.title || s.toc);
+  let picked = null;
+  const scrollTo = (id) => {
+    const target = article.querySelector(`#docs-${id}`);
+    if (!target) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    target.querySelector("h2")?.focus({ preventScroll: true });
+    picked = id;
+    setActive(id);
+  };
+  const inlineToc = el("nav", "docs-toc docs-toc-inline");
+  inlineToc.setAttribute("aria-label", "On this page");
+  inlineToc.append(el("p", "docs-eyebrow", "On this page"), tocList(listed, scrollTo));
+  const sideToc = el("nav", "docs-toc docs-toc-side");
+  sideToc.setAttribute("aria-label", "On this page (sidebar)");
+  sideToc.append(el("p", "docs-eyebrow", "On this page"), tocList(listed, scrollTo));
+  const aside = el("aside", "docs-aside");
+  aside.append(sideToc);
+  function setActive(id) {
+    for (const b of aside.querySelectorAll(".docs-toc-link")) {
+      const on = b.dataset.target === id;
+      b.classList.toggle("is-current", on);
+      if (on) b.setAttribute("aria-current", "location");
+      else b.removeAttribute("aria-current");
+    }
+  }
+  article.append(inlineToc, ...nodes);
+
+  // Mark the section being read: the last one whose top has passed the upper third of the screen.
+  let frame = 0;
+  const onScroll = () => {
+    if (!layout.isConnected) {
+      window.removeEventListener("scroll", onScroll);
+      return;
+    }
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      let current = listed[0]?.id;
+      for (const s of listed) {
+        const node = article.querySelector(`#docs-${s.id}`);
+        if (node && node.getBoundingClientRect().top < window.innerHeight * 0.33) current = s.id;
+      }
+      // At the very bottom, a short last section never reaches the top: keep the one clicked.
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (atBottom && picked) current = picked;
+      setActive(current);
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  queueMicrotask(onScroll);
+  layout.append(article, aside);
   return layout;
 }
-
 
 /** Page title with an optional one-line subtitle. */
 export function pageTitle(title, subtitle) {

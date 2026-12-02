@@ -264,3 +264,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   in the app and on the site ("easyNNV: web interface for Vehicle and verifiers, in Docker"); the
   visible header already matched. **One image** (`screenshot.png`, 2400×1260, the current app
   with a counterexample open) serves the About page and link previews; `og-image.png` deleted.
+- Later (owner): **About page.** New section "Inside easyNNV" (site only; `src/pages/about-size.js`):
+  the easyNNV folder's sizes read live from GitHub's git tree API, as donuts by part and by kind
+  of file, each part's subsections, and a tree of what each folder does; a short note if GitHub
+  can't be reached. The **"On this page" box is back** (`docsPage({ toc: true })` in
+  `src/components/docs-layout.js`; sidebar from 1100 px, inline below). The page is **24%
+  shorter** (1,604 → 1,217 words): result subheads merged into one list, Solvers its own section
+  (table of the three versions; timings and adapter detail behind ⓘ), Security condensed. It now
+  names **α,β-CROWN and the GPU version** wherever it named only Marabou (subtitle, features,
+  options, versions, new releases, `--gpus all`, GPU troubleshooting). Tests: 17 unit, 17 adapter,
+  smoke 52; browser checks at 1280, 375, 320 px (light, dark, GitHub unreachable) and in the app.
