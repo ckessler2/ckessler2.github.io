@@ -22,7 +22,7 @@ function screenshot() {
   img.src = "./screenshot.png";
   img.alt = "easyNNV: a Vehicle specification in the editor, with the verifier's verdicts beside it (one property proved, one with a counterexample).";
   img.width = 1200;
-  img.height = 630;
+  img.height = 507;
   img.loading = "lazy";
   figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
   return [figure];
