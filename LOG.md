@@ -274,3 +274,11 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   names **α,β-CROWN and the GPU version** wherever it named only Marabou (subtitle, features,
   options, versions, new releases, `--gpus all`, GPU troubleshooting). Tests: 17 unit, 17 adapter,
   smoke 52; browser checks at 1280, 375, 320 px (light, dark, GitHub unreachable) and in the app.
+- Later (owner): **ⓘ inside menus fixed:** only one popover could be open, so an ⓘ in Settings
+  closed Settings. `src/components/ui.js` now keeps a stack: an ⓘ opens on top of its menu; a
+  click outside or Esc closes the innermost first. **"Open in browser"** toggle in the command
+  builder (off by default; `open`/`os` in `buildCommand`): Linux and Mac pipe Docker's output
+  through `while read -r l; …` and run `xdg-open` (in the background) or `open` on the link line;
+  Windows uses `ForEach-Object { …Start-Process… }` (untested: no PowerShell here). Tested with
+  bash and dash and the real image (link opened; Ctrl+C still stops and removes the container).
+  Tests: 18 unit, smoke 52; browser checks of Settings ⓘ and the toggle at 1280 and 375 px.

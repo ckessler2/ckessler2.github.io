@@ -10,20 +10,23 @@ export function el(tag, className, text) {
 
 // ---- popovers (ⓘ help and small menus) ----------------------------------------------------------
 
-let openPopover = null;
+// Open popovers, outermost first: an ⓘ inside a menu opens on top of the menu without closing it.
+const openPopovers = [];
 
-function closeOpenPopover() {
-  if (!openPopover) return;
-  openPopover.panel.hidden = true;
-  openPopover.button.setAttribute("aria-expanded", "false");
-  openPopover = null;
+function closeTop() {
+  const top = openPopovers.pop();
+  top.panel.hidden = true;
+  top.button.setAttribute("aria-expanded", "false");
 }
 
-document.addEventListener("click", (event) => {
-  if (openPopover && !openPopover.root.contains(event.target)) closeOpenPopover();
-});
+/** Close open popovers, innermost first, until the top one contains node (all of them if null). */
+function closeOutside(node) {
+  while (openPopovers.length && !(node && openPopovers.at(-1).root.contains(node))) closeTop();
+}
+
+document.addEventListener("click", (event) => closeOutside(event.target));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeOpenPopover();
+  if (event.key === "Escape" && openPopovers.length) closeTop();
 });
 
 /** A button that opens a small panel on click (works on touch; closes on outside click or Esc). */
@@ -36,12 +39,12 @@ export function popover(button, panelContent, { className = "", align = "start" 
   button.setAttribute("aria-expanded", "false");
   button.addEventListener("click", (event) => {
     event.stopPropagation();
-    const wasOpen = openPopover?.panel === panel;
-    closeOpenPopover();
+    const wasOpen = !panel.hidden;
+    closeOutside(root.parentNode);
     if (wasOpen) return;
     panel.hidden = false;
     button.setAttribute("aria-expanded", "true");
-    openPopover = { root, panel, button };
+    openPopovers.push({ root, panel, button });
   });
   root.append(button, panel);
   return root;

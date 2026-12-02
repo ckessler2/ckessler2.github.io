@@ -58,7 +58,7 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (17 tests, no dependencies); `python3 runner/test_adapter.py` (17).
+  - `cd easyNNV && npm test` (18 tests, no dependencies); `python3 runner/test_adapter.py` (17).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
     easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (52
@@ -100,7 +100,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Syntax highlighting** in the editor: `src/vehicle/highlight.js`, drawn under a transparent
   textarea, using token classes from vehicle-lang/vscode-vehicle-syntax-highlighting (MIT).
 - **Command builder:** the landing page's step 2 builds the command from memory, CPUs, port,
-  version, an update check, and sudo on Linux. Settings are kept in localStorage.
+  version, an update check, sudo on Linux, and "Open in browser" (off by default: pipes Docker's
+  output through a loop that opens the printed link; Windows' PowerShell form is untested). Settings are kept in localStorage.
 - **Shorter text:**
   - easyNNV landing page: 824 → 291 words;
   - easyNNV Method page: 2163 → 862 words;

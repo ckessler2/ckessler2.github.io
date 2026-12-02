@@ -2,7 +2,7 @@
 // app). Kept free of browser APIs so the unit tests can load it.
 
 export const IMAGE = "ghcr.io/ckessler2/easynnv-runner";
-export const COMMAND_DEFAULTS = { variant: "marabou", memory: 4, cpus: 2, port: 8765, version: "latest", pull: true, sudo: false };
+export const COMMAND_DEFAULTS = { variant: "marabou", memory: 4, cpus: 2, port: 8765, version: "latest", pull: true, sudo: false, open: false, os: "Linux" };
 
 /**
  * The image's variants (runner/Dockerfile), one solver each: marabou (the default), abcrown
@@ -35,10 +35,22 @@ export function buildCommand(settings = {}) {
     `--memory=${o.memory}g --cpus=${o.cpus} --pids-limit=256`,
     o.variant === "abcrown-gpu" ? "--gpus all" : "",
     imageRef(o.version, o.variant),
+    o.open ? OPENER[o.os] ?? OPENER.Linux : "",
   ]
     .filter(Boolean)
     .join(" ");
 }
+
+/**
+ * With open on: Docker's output passes through a loop that prints each line and opens the browser
+ * at the line holding the link (the server prints it alone, indented; read trims it). The key stays
+ * in Docker's output, as without the loop. os: Linux, Mac or Windows (PowerShell).
+ */
+const OPENER = {
+  Linux: `| while read -r l; do printf '%s\\n' "$l"; case "$l" in http://*) (xdg-open "$l" >/dev/null 2>&1 &);; esac; done`,
+  Mac: `| while read -r l; do printf '%s\\n' "$l"; case "$l" in http://*) open "$l";; esac; done`,
+  Windows: "| ForEach-Object { $_; if ($_ -match '^\\s*(http://\\S+)') { Start-Process $Matches[1] } }",
+};
 
 /**
  * Commands that free the disk space afterwards: remove the image these settings start, then any

@@ -233,6 +233,7 @@ export function renderVehicleMethodPage() {
             [[code("--memory"), " ", code("--cpus"), " ", code("--pids-limit")], "Resource caps."],
             [code("--gpus all"), "The GPU version only: lets the container use your NVIDIA GPU."],
             [code("-e EASYNNV_HOST_PORT=…"), "Only with another host port (e.g. -p 127.0.0.1:9000:8765)."],
+            [code("| while read -r l; …"), "Only with Open in browser: prints Docker's output and opens the link when it appears (ForEach-Object on Windows)."],
           ],
           "docs-defs-code",
         ),

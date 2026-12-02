@@ -49,7 +49,7 @@ function saveSettings(settings) {
   }
 }
 
-/** The start command with its settings: solver, memory, CPUs, port, version, updates, sudo (Linux only). */
+/** The start command with its settings: solver, memory, CPUs, port, version, updates, sudo (Linux only), open in browser. */
 function commandBuilder(os, onChange = () => {}) {
   const settings = loadSettings();
   const box = el("div", "cmd-builder");
@@ -66,7 +66,7 @@ function commandBuilder(os, onChange = () => {}) {
   // the other systems' tabs, and the CPU version is used here instead).
   const variantHere = () => (os === "Mac" && settings.variant === "abcrown-gpu" ? "abcrown" : settings.variant);
   const update = () => {
-    const chosen = { ...settings, variant: variantHere(), sudo: os === "Linux" && settings.sudo };
+    const chosen = { ...settings, variant: variantHere(), sudo: os === "Linux" && settings.sudo, os };
     text.textContent = buildCommand(chosen);
     note.textContent = NOTES[chosen.variant] ?? "";
     note.hidden = !NOTES[chosen.variant];
@@ -155,6 +155,7 @@ function commandBuilder(os, onChange = () => {}) {
   );
   field("Check for updates", toggle("pull"), "Fetch the newest version at each start. Turn off to start offline.");
   if (os === "Linux") field("sudo", toggle("sudo"), "Needed unless your user is in the docker group.");
+  field("Open in browser", toggle("open"), "Opens the printed link in your browser when easyNNV is ready, so you need not click it. The command passes Docker's output through a short loop that spots the link.");
 
   update();
   box.append(form, note, line, wait);

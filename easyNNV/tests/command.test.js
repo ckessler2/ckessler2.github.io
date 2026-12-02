@@ -39,3 +39,10 @@ test("remove commands follow the chosen image and sudo", () => {
   assert.match(prune, /^sudo docker image prune -f --filter "label=org\.opencontainers\.image\.source=/);
   assert.equal(removeCommands()[0], `docker image rm ${IMAGE}`);
 });
+
+test("open in browser: off by default; per system it opens the printed link", () => {
+  assert.doesNotMatch(buildCommand(), /\|/);
+  assert.match(buildCommand({ open: true }), /easynnv-runner \| while read -r l; .*xdg-open "\$l"/);
+  assert.match(buildCommand({ open: true, os: "Mac" }), /\| while read -r l; .* open "\$l";;/);
+  assert.match(buildCommand({ open: true, os: "Windows" }), /\| ForEach-Object \{ \$_; .*Start-Process \$Matches\[1\]/);
+});
