@@ -135,26 +135,63 @@
   align-items: start;
 }
 
-.vw-editor {
-  display: block;
+/* The editor: a transparent textarea over its highlighted copy (.vw-highlight). Both share box,
+   font and spacing, so every character lines up. */
+.vw-editor-box {
+  position: relative;
+  min-width: 0;
+}
+
+.vw-editor,
+.vw-highlight {
   box-sizing: border-box;
   width: 100%;
-  height: max(60vh, calc(100vh - 230px));
-  min-height: 240px;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow);
   font-family: var(--font-mono);
   font-size: 0.86rem;
   line-height: 1.5;
   white-space: pre;
   tab-size: 2;
+}
+
+.vw-editor {
+  position: relative;
+  display: block;
+  height: max(60vh, calc(100vh - 230px));
+  min-height: 240px;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  box-shadow: var(--shadow);
   resize: vertical;
 }
+
+.vw-editor::placeholder {
+  color: var(--muted);
+}
+
+.vw-highlight {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.vcl-comment { color: #6a737d; }
+.vcl-ann { color: #8a3fb8; }
+.vcl-kw { color: #0b5cad; }
+.vcl-type { color: #0b7d6e; }
+.vcl-num { color: #1f7a1f; }
+body[data-theme="dark"] .vcl-comment { color: #8b949e; }
+body[data-theme="dark"] .vcl-ann { color: #d2a8ff; }
+body[data-theme="dark"] .vcl-kw { color: #79c0ff; }
+body[data-theme="dark"] .vcl-type { color: #56d4c3; }
+body[data-theme="dark"] .vcl-num { color: #7ee787; }
 
 .vw-editor:focus {
   outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);

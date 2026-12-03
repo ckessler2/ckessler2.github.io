@@ -32,7 +32,7 @@ command (use this folder; open the browser):
 5. Close the tab (or press **Stop easyNNV** in the status menu): the app stops
    within 10 seconds and Docker deletes the container.
 
-The editor is a plain text box. The app runs `vehicle --json verify` with
+The editor is a text box with Vehicle syntax colours (`src/vehicle/highlight.js`). The app runs `vehicle --json verify` with
 Marabou's defaults and the time limit set in the toolbar, reads Vehicle's
 events, plans and saved counterexamples (`src/vehicle/results.js`), and shows a
 progress bar and one row per property, with its counterexample values (Marabou's
@@ -162,8 +162,8 @@ from the container removed both.
    button, file-size charts and a command builder. Removed to keep easyNNV
    small (see `LOG.md`). Other VNN-LIB 2.0 verifiers could be added later.
 5. **Done:** verdict rows, counterexample values, run records, reading
-   `vehicle --json` events. **Removed for a smaller app (2026-12-03):** syntax
-   colours, counterexample pictures and the in-browser network check
+   `vehicle --json` events. **Removed for a smaller app (2026-12-03):**
+   counterexample pictures and the in-browser network check
    (onnxruntime), the Marabou options menu, the status menu, Copy and Download. Still to do: a better editor
    (Vehicle includes a language server).
 6. **Done (2026-12-03):** your folder (open and save), command-line mode for

@@ -329,3 +329,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
     updated.
   - Tests: 14 unit, smoke 58, parser check, tutorial 15/15, browser checks at 1280 and 375 px
     (light and dark; open from folder, input picker, verify, counterexample), landing and About.
+
+## 2026-12-03 (syntax colours back)
+
+- Restored Vehicle syntax colours, now compact: `src/vehicle/highlight.js` (17 lines, token kinds
+  from the Vehicle team's TextMate grammar), a `<pre>` under the transparent textarea, about 50
+  lines of CSS (light and dark), and `tests/highlight.test.js`. Not loaded from a CDN: no library
+  has a Vehicle grammar, and the app must work offline.
+- Files: `src/pages/vehicle-page.js`, `css/vehicle.css`, README, CLAUDE.md.
+- Tests: 15 unit; browser checks at 1280 and 375 px, light and dark (overlay aligned, scroll in
+  step). Server unchanged, so no image rebuild.

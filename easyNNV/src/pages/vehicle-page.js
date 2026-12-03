@@ -18,6 +18,7 @@ import { displayText, verdictLabel } from "../vehicle/output.js";
 import { jobResults } from "../vehicle/results.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
 import { renderVerifyLanding } from "./verify-landing-page.js";
+import { highlightVehicle } from "../vehicle/highlight.js";
 
 // Editor tab in the app (served by the Docker container; on the public site this tab is the
 // landing page, verify-landing-page.js): a .vcl editor beside the result. The toolbar holds Open,
@@ -702,9 +703,23 @@ export function renderVehiclePage() {
   editor.setAttribute("autocapitalize", "off");
   editor.setAttribute("aria-label", "Vehicle specification (.vcl)");
   editor.placeholder = "Write a Vehicle specification here, or open an example.";
+  // Colours: a highlighted copy of the text under the (transparent) textarea, kept in step.
+  const colours = el("pre", "vw-highlight");
+  colours.setAttribute("aria-hidden", "true");
+  const sync = () => {
+    colours.scrollTop = editor.scrollTop;
+    colours.scrollLeft = editor.scrollLeft;
+  };
+  const paint = () => {
+    colours.innerHTML = highlightVehicle(editor.value);
+    sync();
+  };
+  editor.addEventListener("scroll", sync);
+  paint();
   let pause = null;
   editor.addEventListener("input", () => {
     form.specification = editor.value;
+    paint();
     clearTimeout(pause);
     pause = setTimeout(() => current?.refresh(), 400);
   });
@@ -723,13 +738,16 @@ export function renderVehiclePage() {
     },
     setSpec(text) {
       editor.value = text;
+      paint();
       this.refresh();
     },
   };
   renderOutputPane(output);
 
   const layout = el("div", "vw-layout");
-  layout.append(editor, output);
+  const editorBox = el("div", "vw-editor-box");
+  editorBox.append(colours, editor);
+  layout.append(editorBox, output);
   page.append(toolbar.bar, layout);
   return page;
 }
