@@ -80,7 +80,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 - **easyNNV is a self-contained app:** one container serves the page (libraries bundled, works
   offline) and runs Vehicle and Marabou. The user runs one command and opens the printed link
-  (one-time key). It stops when the tab closes. **Works on Windows** (owner, 2026-12-03).
+  (one-time key). It stops when the tab closes. **Works on Windows**, Open in browser included
+  (owner, 2026-12-03).
 - **Simplified (2026-12-03, owner, after an adversarial review):** Marabou only. Removed:
   the α,β-CROWN and GPU images and adapter, the Compile button and Queries tree, the file-size
   charts ("Inside easyNNV") and the command builder (now two checkboxes). See STATE.md and
@@ -109,6 +110,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 - a new name for easyNNV (Vehicle pun) and the image name;
 - whether the tagline should drop "verifiers" now that it is Marabou only;
+- whether to trim dead code: about 100 lines of unused modules and roughly 100 unused CSS
+  classes, mostly left from Estimate (size review in `LOG.md`, 2026-12-03);
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);
 - the other design questions in `LOG.md`.

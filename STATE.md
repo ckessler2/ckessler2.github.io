@@ -123,9 +123,9 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
    route for the tutorial?) or contributing the image. Wait for the owner's decision.
 2. **Done:** `vehicle --json` events, plans and assignments. Still possible: `/declarations` via
    `vehicle --json list`.
-3. **Real machines:** Windows works (owner, 2026-12-03). Still to test: macOS (Apple Silicon
-   emulates x86), Firefox and Safari, the folder on Windows and Mac, and Open in browser in
-   PowerShell.
+3. **Real machines:** Windows works, including Open in browser in PowerShell (owner,
+   2026-12-03). Still to test: macOS (Apple Silicon emulates x86), Firefox and Safari, and the
+   folder on Windows and Mac.
 4. **Estimate credibility:**
    - cross-check CROWN bounds against auto_LiRPA numerically;
    - compare with published VNN-COMP verdicts point by point;

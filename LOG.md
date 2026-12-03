@@ -308,3 +308,8 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   CLAUDE.md, STATE.md.
 - Tests: 16 unit, smoke 65, parser check, tutorial 15/15, browser checks at 1280 and 375 px
   (open, inputs and save with a mounted folder; Settings ⓘ).
+- Later: owner confirms Windows works, Open in browser included. Size review: easyNNV has 55
+  files, 9,091 lines without `.md` (code about 5,000: `src/` 3,983, `server.py` 894; CSS 3,002;
+  tests and test data about 870). vehicle_gui 0.3.1 has about 4,500 lines of Python, no tests and
+  no CSS (Qt draws it). Unused: `src/components/accordion.js` and `field.js`, and about 100 CSS
+  classes, mostly in `style.css` and `css/docs.css`. The simplification removed a net 1,100 lines.
