@@ -13,12 +13,5 @@ export function createAppState(initialState) {
     set(key, value) {
       current = { ...current, [key]: value };
     },
-    /** Merge into an object-valued top-level key. */
-    patch(key, partial) {
-      current = { ...current, [key]: { ...(current[key] ?? {}), ...partial } };
-    },
-    setAccordionOpen(key, isOpen) {
-      this.patch("accordionState", { [key]: Boolean(isOpen) });
-    },
   };
 }

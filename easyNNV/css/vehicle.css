@@ -1,5 +1,3 @@
-/* vehicle pages: area-specific styles (shared primitives are in ../style.css). */
-
 /* ---------- Run tab: toolbar, editor beside output ---------- */
 
 .vw-page {
@@ -66,19 +64,6 @@
   flex: 1 1 0;
 }
 
-.vw-pill-button {
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-}
-
-.vw-pill-button:hover .status-pill,
-.vw-pill-button[aria-expanded="true"] .status-pill {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
 .vw-toolbar .popover-panel {
   min-width: 240px;
 }
@@ -97,13 +82,6 @@
 .vw-menu-item:hover,
 .vw-menu-item:focus-visible {
   background: var(--control-fill);
-}
-
-.vw-panel-title,
-.vw-field-label {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-size-small);
 }
 
 .vw-inputs-panel {
@@ -150,15 +128,6 @@
   color: var(--text);
 }
 
-.vw-small {
-  padding: 4px 9px !important;
-  font-size: var(--font-size-small);
-}
-
-.vw-muted {
-  color: var(--muted);
-}
-
 .vw-layout {
   display: grid;
   grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
@@ -166,96 +135,26 @@
   align-items: start;
 }
 
-.vw-editor-wrap {
-  position: relative;
-  min-width: 0;
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-/* The textarea's text is transparent; the highlighted copy (.vw-highlight) shows through it.
-   Both share box, font and spacing exactly, so every character lines up. */
-.vw-editor,
-.vw-highlight {
+.vw-editor {
+  display: block;
   box-sizing: border-box;
+  width: 100%;
+  height: max(60vh, calc(100vh - 230px));
+  min-height: 240px;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
   font-family: var(--font-mono);
   font-size: 0.86rem;
   line-height: 1.5;
-  letter-spacing: normal;
   white-space: pre;
-  overflow-wrap: normal;
   tab-size: 2;
-}
-
-.vw-editor {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: max(60vh, calc(100vh - 230px));
-  min-height: 240px;
   resize: vertical;
-  background: transparent;
-  color: transparent;
-  caret-color: var(--text);
-  box-shadow: var(--shadow);
-  overflow: auto;
 }
-
-.vw-editor::placeholder {
-  color: var(--muted);
-}
-
-.vw-editor::selection {
-  color: transparent;
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.vw-highlight {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  color: var(--text);
-  border-color: transparent;
-  pointer-events: none;
-}
-
-/* Vehicle colours (light; dark below). Colour only: bold or italic could shift the caret. */
-.vw-highlight {
-  --vcl-comment: #6a737d;
-  --vcl-ann: #8a3fb8;
-  --vcl-kw: #0b5cad;
-  --vcl-type: #0b7d6e;
-  --vcl-fn: #b15c00;
-  --vcl-num: #1f7a1f;
-  --vcl-op: #7a5a2c;
-  --vcl-def: #a8123e;
-}
-
-body[data-theme="dark"] .vw-highlight {
-  --vcl-comment: #8b949e;
-  --vcl-ann: #d2a8ff;
-  --vcl-kw: #79c0ff;
-  --vcl-type: #56d4c3;
-  --vcl-fn: #ffa657;
-  --vcl-num: #7ee787;
-  --vcl-op: #e3b778;
-  --vcl-def: #ff7b9c;
-}
-
-.vcl-comment { color: var(--vcl-comment); }
-.vcl-ann { color: var(--vcl-ann); }
-.vcl-kw { color: var(--vcl-kw); }
-.vcl-type { color: var(--vcl-type); }
-.vcl-fn { color: var(--vcl-fn); }
-.vcl-num { color: var(--vcl-num); }
-.vcl-op { color: var(--vcl-op); }
-.vcl-def { color: var(--vcl-def); }
-.vcl-hole { color: var(--vcl-ann); text-decoration: underline dotted; }
 
 .vw-editor:focus {
   outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
@@ -267,16 +166,6 @@ body[data-theme="dark"] .vw-highlight {
   gap: 12px;
   min-width: 0;
   padding: 14px 16px;
-}
-
-.vw-output > .empty-state {
-  padding: 6px 0;
-}
-
-.vw-pane-title {
-  margin: 0;
-  font-size: var(--font-size-body);
-  font-weight: 700;
 }
 
 .vw-link-button {
@@ -304,48 +193,6 @@ body[data-theme="dark"] .vw-highlight {
 .vw-setup .error-text,
 .vw-setup .field-hint {
   margin: 0;
-}
-
-.vw-steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: vw-step;
-  display: grid;
-  gap: 12px;
-}
-
-.vw-steps > li {
-  counter-increment: vw-step;
-  position: relative;
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  padding-left: 30px;
-  min-width: 0;
-}
-
-.vw-steps > li::before {
-  content: counter(vw-step);
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--control-fill);
-  color: var(--muted);
-  font-size: var(--font-size-small);
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-}
-
-.vw-steps > li:last-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 
 .vw-command {
@@ -381,37 +228,11 @@ body[data-theme="dark"] .vw-highlight {
   flex: none;
 }
 
-.vw-command-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: var(--font-size-small);
-  color: var(--muted);
-}
-
 /* Results */
 
 .vw-results {
   display: grid;
   gap: 10px;
-}
-
-.vw-results-body {
-  display: grid;
-  gap: 10px;
-  transition: opacity 0.15s;
-}
-
-.vw-results-body.is-stale {
-  opacity: 0.5;
-}
-
-.vw-stale-bar {
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--control-fill);
-  font-size: var(--font-size-small);
 }
 
 .vw-headline {
@@ -448,24 +269,6 @@ body[data-theme="dark"] .vw-highlight {
   background: var(--warn-soft);
   border-radius: 0 6px 6px 0;
   font-size: var(--font-size-small);
-}
-
-.vw-note-clip {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.vw-strict-mark {
-  display: inline-block;
-  min-width: 1.4em;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-weight: 700;
-  font-size: var(--font-size-small);
-  text-align: center;
 }
 
 .vw-rows {
@@ -539,20 +342,22 @@ details.vw-row[open] > summary .vw-row-head::after {
   color: var(--muted);
 }
 
-.vw-values {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 8px 2.1em;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--control-fill);
-  font-family: var(--font-mono);
+.vw-value {
+  max-height: 12em;
+  margin: 0 0 6px 2.1em;
+  overflow: auto;
   font-size: var(--font-size-small);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
-.vw-value {
-  white-space: pre;
+.vw-time,
+.vw-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-small);
+  white-space: nowrap;
 }
 
 .vw-error {
@@ -581,10 +386,6 @@ details.vw-row[open] > summary .vw-row-head::after {
 }
 
 .vw-full[open] > summary {
-  margin-bottom: 6px;
-}
-
-.vw-full-actions {
   margin-bottom: 6px;
 }
 
@@ -633,8 +434,7 @@ details.vw-row[open] > summary .vw-row-head::after {
   }
 
   .vw-spacer,
-  .vw-pill-button,
-  .vw-actions > .popover {
+  .vw-status {
     order: 1;
   }
 
@@ -642,21 +442,9 @@ details.vw-row[open] > summary .vw-row-head::after {
     height: 50vh;
   }
 
-  .vw-wide-only {
-    display: none;
-  }
-
   .vw-output {
     scroll-margin-top: 110px;
   }
-}
-
-.vw-steps > li.vw-step-inline {
-  display: block;
-}
-
-.vw-command-meta {
-  column-gap: 14px;
 }
 
 .vw-subrows {
@@ -689,31 +477,11 @@ details.vw-row[open] > summary .vw-row-head::after {
 
 /* ---------- Examples menu and property selection ---------- */
 
-.vw-example-item {
-  display: grid;
-  gap: 1px;
-  max-width: 340px;
-}
-
-.vw-example-detail {
-  color: var(--muted);
-  font-size: var(--font-size-small);
-  line-height: 1.35;
-  white-space: normal;
-}
-
 .vw-menu-note {
   margin: 2px 8px 0;
   color: var(--muted);
   font-size: var(--font-size-small);
   max-width: 330px;
-}
-
-.vw-menu-rule {
-  width: 100%;
-  margin: 2px 0;
-  border: 0;
-  border-top: 1px solid var(--border);
 }
 
 .vw-props-panel {
@@ -722,35 +490,12 @@ details.vw-row[open] > summary .vw-row-head::after {
   min-width: 220px;
 }
 
-.vw-props-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.vw-props-head .vw-panel-title {
-  flex: 1;
-}
-
-.vw-props-list {
-  display: grid;
-  gap: 2px;
-  max-height: 260px;
-  overflow-y: auto;
-}
-
 .vw-prop-row {
   display: flex;
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
   cursor: pointer;
-}
-
-.vw-pill-caret {
-  margin-left: 0.25rem;
-  color: var(--muted);
-  font-size: 0.75em;
 }
 
 /* Open menu: the tutorial's examples, grouped by chapter, in a scrolling list. */
@@ -776,63 +521,6 @@ details.vw-row[open] > summary .vw-row-head::after {
 .vw-example-group .inline-link {
   font-weight: 400;
   text-decoration: none;
-}
-
-.vw-command-meta {
-  align-items: center;
-}
-
-/* Counterexamples drawn as images */
-.vw-cex {
-  display: grid;
-  gap: 6px;
-  margin: 4px 0 8px;
-}
-
-.vw-cex-pictures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.vw-cex-figure {
-  margin: 0;
-  display: grid;
-  gap: 2px;
-  justify-items: start;
-  font-size: var(--font-size-small);
-  color: var(--muted);
-}
-
-.vw-cex-canvas {
-  width: 112px;
-  height: auto;
-  image-rendering: pixelated;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-.vw-cex-result {
-  margin: 0;
-  font-size: var(--font-size-small);
-}
-
-.vw-cex-result.is-confirmed {
-  color: var(--ok, inherit);
-}
-
-.vw-cex-raw summary {
-  font-size: var(--font-size-small);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.vw-cex-raw pre {
-  max-height: 160px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-all;
-  font-size: 11px;
 }
 
 /* Verify on the public site: the quick start */
@@ -926,26 +614,6 @@ p.cmd-wait {
   font-size: var(--font-size-small);
 }
 
-.landing-faq > summary {
-  padding: 4px 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.landing-faq > summary:hover {
-  color: var(--accent);
-}
-
-.landing-faq > h3 {
-  margin: 1em 0 0.2em;
-  font-size: 0.95rem;
-}
-
-.landing-faq > p {
-  margin: 0 0 10px;
-}
-
 .cmd-field {
   display: inline-flex;
   align-items: center;
@@ -975,79 +643,12 @@ p.cmd-wait {
   max-width: 22ch;
 }
 
-/* Progress and Marabou's options */
 .vw-progress {
+  width: 100%;
   height: 6px;
-  border-radius: 999px;
-  background: var(--panel-alt, var(--border));
-  overflow: hidden;
+  accent-color: var(--accent);
 }
 
-.vw-progress-fill {
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.3s ease;
-}
-
-.vw-solver-row select {
-  font: inherit;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
-  color: inherit;
-  max-width: 100%;
-}
-
-@keyframes vw-pulse {
-  50% { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vw-progress-fill { transition: none; }
-}
-
-.vw-solver-panel {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* The Settings menu may be wider than other menus, but never wider than the screen. */
-.popover-panel:has(.vw-solver-panel) {
-  max-width: min(340px, calc(100vw - 32px));
-}
-
-.vw-solver-row select {
-  min-width: 0;
-  max-width: 60%;
-}
-
-.page-card p.vw-solver-about,
-p.vw-solver-about {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: var(--font-size-small);
-  line-height: 1.4;
-}
-
-.vw-solver-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-small);
-}
-
-.vw-solver-row > span:first-child {
-  flex: 1;
-}
-
-.vw-solver-row .vw-number {
-  width: 7ch;
-}
-
-/* Phones: the settings panel and the command never widen the page. */
 .cmd-builder,
 .docs-steps > li {
   min-width: 0;
@@ -1091,46 +692,11 @@ p.vw-solver-about {
   }
 }
 
-/* Settings menu: the run's time limit above the solver's settings. */
-.vw-panel-title.vw-panel-gap {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+
+.vw-time .vw-number {
+  width: 6em;
 }
 
-@media (max-width: 360px) {
-  .vw-solver-row {
-    flex-wrap: wrap;
-  }
-
-  .vw-solver-row > span:first-child,
-  .vw-solver-row > label:first-child {
-    flex-basis: 100%;
-  }
-}
-
-/* Your folder: its files under Open, and a file picker beside each input. */
-.vw-folder-pick {
-  font: inherit;
-  font-size: var(--font-size-small);
-  max-width: 14rem;
-  padding: 2px 4px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
-  color: inherit;
-}
-
-.vw-input-row:has(.vw-folder-pick) {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-}
-
-@media (max-width: 520px) {
-  .vw-input-row:has(.vw-folder-pick) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .vw-folder-pick {
-    grid-column: 1 / -1;
-    max-width: 100%;
-  }
+.vw-input-row select {
+  grid-column: 1 / -1;
 }

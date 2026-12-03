@@ -1,7 +1,7 @@
 # easyNNV: detailed state
 
 The current state of easyNNV (`easyNNV/`) in more detail than `CLAUDE.md` has room
-for. Edit it in place; don't append to it. Last updated 2026-12-03 (Marabou only; folder, command-line mode, pinned tags), on `main`.
+for. Edit it in place; don't append to it. Last updated 2026-12-03 (skeleton app: Marabou only, no browser libraries), on `main`.
 
 ## What it is
 
@@ -11,9 +11,8 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
 
 - `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. The app prints
   `http://127.0.0.1:8765/#/verify?token=<one-time key>`; the tab keeps the key.
-- The app marks `index.html` with `data-app="1"` and rewrites jsDelivr URLs to `/vendor/npm/…`.
-  tf.js 4.22.0, onnxruntime-web 1.20.1 and MathJax 3.2.2 are bundled from `npm pack`; keep them
-  in step with `src/lib/cdn.js` (the smoke test checks).
+- The app marks `index.html` with `data-app="1"`. The page loads no libraries (plain
+  JavaScript), so there is nothing to bundle.
 - Tabs: Editor (`src/pages/vehicle-page.js`) and About in the app; Get started
   (`src/pages/verify-landing-page.js`: OS tabs, two checkboxes, Use this folder and Open in
   browser) and About on the site. About is one file, `src/pages/vehicle-method-page.js`.
@@ -28,7 +27,7 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   the specification, so the folder must be writable. `cliCommand()` in `src/vehicle/command.js`.
 - Browser side: `src/vehicle/runner-client.js` (`IN_APP`, key, heartbeat, beacon, Stop easyNNV,
   folder calls), `src/vehicle/command.js` (commands), `src/vehicle/results.js` (JSON events),
-  `src/vehicle/examples.js` (with each example's expected verdicts), `src/vehicle/counterexample.js`.
+  `src/vehicle/examples.js` (with each example's expected verdicts).
 - Lifetime: the app stops 10 s after the last tab closes (or on Stop easyNNV), 2 min after the
   last heartbeat, or 10 min after start if the link is never opened.
 - Developing the page against the app: add `-v "$PWD":/app/site:ro` (from `easyNNV/`).
@@ -46,13 +45,13 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   - Marabou only; its options only from `MARABOU_OPTIONS`, sent as one `--solver-args`.
   - Folder paths: no NUL, not absolute, resolved inside `/work`, allowed extension; saving only
     `.vcl`.
-- **Static files:** any other GET is a file under `/app/site` or `/app/vendor`, by file type, with
+- **Static files:** any other GET is a file under `/app/site`, by file type, with
   path traversal checked and the Host checked (tested in the smoke test).
 - **Limits:** 32 connections and a 20 s socket timeout.
 - **Cleanup:** after every job the app kills the process group plus `kill(-1)` and wipes `/tmp`.
 - **Container flags:** `--read-only --tmpfs /tmp --cap-drop=ALL no-new-privileges --memory
   --cpus=2 --pids-limit=256 -p 127.0.0.1:8765:8765`.
-- **Smoke test:** 65 checks (folder and command-line checks included).
+- **Smoke test:** 58 checks (folder and command-line checks included).
 
 ## CI (`.github/workflows/runner-image.yml`)
 
@@ -67,8 +66,6 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   `YYYY-MM-DD-<sha7>`, the date, `latest`, `vehicle-X.Y.Z` only if that tag doesn't exist yet
   (never overwritten), and the content tag `c-<hash>` last.
 - A failed scheduled build opens an issue.
-- The image build has a `vendor` stage (`node:22-slim`, `npm pack`). The smoke test needs
-  `node` on the host to list the bundled libraries.
 
 ## Facts learned the hard way
 

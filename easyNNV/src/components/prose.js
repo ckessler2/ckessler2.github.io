@@ -7,15 +7,6 @@ export function el(tag, className, text) {
   return node;
 }
 
-export function para(...parts) {
-  const p = el("p");
-  for (const part of parts) {
-    if (typeof part === "string") p.append(part);
-    else p.append(part);
-  }
-  return p;
-}
-
 export function code(text) {
   return el("code", "", text);
 }

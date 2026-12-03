@@ -313,3 +313,19 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   tests and test data about 870). vehicle_gui 0.3.1 has about 4,500 lines of Python, no tests and
   no CSS (Qt draws it). Unused: `src/components/accordion.js` and `field.js`, and about 100 CSS
   classes, mostly in `style.css` and `css/docs.css`. The simplification removed a net 1,100 lines.
+- Later (owner: "cut the dead code and onnx reader… aim for a skeleton version"): easyNNV went from
+  about 9,100 to 6,200 lines without `.md` (46 files). Browser code 3,983 → 2,521 (editor page
+  1,309 → 735), CSS 3,002 → 1,706, server 894 → 845.
+  - Removed: unused modules (`accordion.js`, `field.js`, `file-input.js`, dead helpers), the ONNX
+    reader (`src/onnx/`), counterexample pictures and the in-browser network check
+    (`counterexample.js`, `src/lib/cdn.js`, the image's onnxruntime `vendor` stage and the server's
+    `/vendor/` serving), syntax colours (`highlight.js`), the Marabou options menu (page and
+    server; options now only via the command-line mode), the status menu (now a pill and Stop),
+    the "changed since this run" bar, Copy/Download, "Go to line", the text parser's verdict
+    reading (`output.js` now reads only warnings and errors), and about 1,300 lines of CSS.
+  - Kept: examples, folder open/save and input pickers, inputs, properties, time limit, verdict
+    rows with counterexample values, progress (a `<progress>` element), Full output, run records.
+  - `screenshot.png` retaken from the new app (2400×1012). About, README, STATE.md, CLAUDE.md
+    updated.
+  - Tests: 14 unit, smoke 58, parser check, tutorial 15/15, browser checks at 1280 and 375 px
+    (light and dark; open from folder, input picker, verify, counterexample), landing and About.

@@ -1,5 +1,4 @@
-import { el, info, hint, statusPill, emptyState, button, popover, copyButton } from "../components/ui.js";
-import { readFileBytes } from "../components/file-input.js";
+import { el, info, hint, statusPill, button, popover, copyButton } from "../components/ui.js";
 import { downloadTextFile } from "../components/download.js";
 import {
   runner,
@@ -19,30 +18,18 @@ import { displayText, verdictLabel } from "../vehicle/output.js";
 import { jobResults } from "../vehicle/results.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
 import { renderVerifyLanding } from "./verify-landing-page.js";
-import { highlightVehicle } from "../vehicle/highlight.js";
-import { asMatrix, confirmCounterexample, datasetMatrix, drawMatrix, parseIdx } from "../vehicle/counterexample.js";
 
 // Editor tab in the app (served by the Docker container; on the public site this tab is the
-// landing page, verify-landing-page.js): a .vcl editor beside the result. The toolbar holds the
-// main action (Verify / Cancel), the specification's inputs and the app's status. When the app is
-// not reachable (no key, stopped), the result pane says what to do. Vehicle's output is read into one
-// row per property; the raw text stays available under "Full output". With a folder mounted at
-// /work, Open lists its specifications, Inputs its networks and datasets, and Save writes there.
+// landing page, verify-landing-page.js): a .vcl editor beside the result. The toolbar holds Open,
+// the specification's inputs, the properties, the time limit, Verify / Cancel and the app's status.
+// Vehicle's events are read into one row per property; the raw text is under "Full output". With
+// a folder mounted at /work, Open lists its specifications, Inputs its files, and Save writes there.
+// Marabou's own options are for the command-line mode (About, Scripts and CI).
 //
 // Typing never redraws the editor: runner events, streamed output and edits update the toolbar
 // and the result pane in place (current.refresh), so the editor keeps focus and selection.
 
 const METHOD = "#/verify-method";
-// Marabou: what it is, its options' defaults and their command-line flags (the server checks them
-// again, runner/server.py).
-const MARABOU = {
-  about: "Exact (SMT-based) and light. Strong on small networks; can be slow on large ones.",
-  defaults: { workers: 1, queryTimeout: 0, snc: false, seed: 1, tightening: "deeppoly" },
-  flags: { workers: "--num-workers", queryTimeout: "--timeout", snc: "--snc", seed: "--seed", tightening: "--tightening-strategy" },
-};
-/** Marabou's options that differ from its defaults (only these are sent). */
-const changedOptions = () =>
-  Object.fromEntries(Object.entries(form.solverOptions).filter(([k, v]) => MARABOU.defaults[k] !== v));
 
 const form = {
   specification: "",
@@ -50,7 +37,6 @@ const form = {
   datasets: {}, // name -> { fileName, bytes, extension }
   parameters: {}, // name -> text
   timeout: 600,
-  solverOptions: { ...MARABOU.defaults },
   specPath: null, // where the specification was opened from or saved to, in your folder
   skip: new Set(), // declared properties not to verify (empty: verify all)
   exampleLoaded: false,
@@ -61,15 +47,12 @@ const form = {
 /** Declared properties that will be verified. */
 const selectedProperties = (found) => found.properties.filter((name) => !form.skip.has(name));
 
-const view = {
-  fullOutputOpen: false,
-  expanded: new Map(), // property name -> open
-};
+const view = { fullOutputOpen: false, expanded: new Map(), outputScroll: null };
 
-let lastRun = null; // { signature, properties, job, info, memory, started } of the latest Verify
+let lastRun = null; // { properties, job, info, started } of the latest Verify
 // Your folder's files (null until listed), and a message about the last open or save.
 const folder = { files: null, loading: false, message: null };
-let current = null; // { page, refresh, setSpec, focusLine } of the latest render
+let current = null; // { page, refresh, refreshOutput, setSpec } of the latest render
 
 subscribe(() => {
   if (current && document.body.contains(current.page)) current.refresh();
@@ -103,33 +86,16 @@ function missingInputs(found) {
   return missing;
 }
 
-/** What a run depends on, to tell when a shown result is out of date. */
-function signature(found) {
-  const file = (f) => (f ? `${f.fileName}:${f.bytes.length}` : null);
-  return JSON.stringify({
-    s: form.specification,
-    n: found.networks.map((n) => file(form.networks[n])),
-    d: found.datasets.map((n) => file(form.datasets[n])),
-    p: found.parameters.map((n) => form.parameters[n] ?? ""),
-    y: selectedProperties(found),
-  });
-}
-
 const isRunning = () => runner.job?.status === "running";
 const isConnected = () => runner.connection === "connected";
 
-function canVerify(found = declarations(form.specification)) {
-  return isConnected() && !isRunning() && missingInputs(found).length === 0;
-}
-
 function verify() {
   const found = declarations(form.specification);
-  if (!canVerify(found)) return;
+  if (!isConnected() || isRunning() || missingInputs(found).length) return;
   const chosen = selectedProperties(found);
   view.expanded.clear();
   view.fullOutputOpen = false;
   view.outputScroll = null;
-  const changed = changedOptions();
   const pick = (all, names) => Object.fromEntries(names.map((n) => [n, all[n]]));
   const job = {
     specification: form.specification,
@@ -138,16 +104,8 @@ function verify() {
     parameters: pick(form.parameters, found.parameters),
     properties: chosen.length < found.properties.length ? chosen : [],
     timeout: form.timeout,
-    solverOptions: changed,
   };
-  lastRun = {
-    signature: signature(found),
-    properties: chosen,
-    job,
-    info: runner.info,
-    limits: runner.info?.limits ?? null,
-    started: new Date().toISOString(),
-  };
+  lastRun = { properties: chosen, job, info: runner.info, started: new Date().toISOString() };
   runJob(job, scheduleOutput);
 }
 
@@ -181,7 +139,6 @@ async function loadExample(example = EXAMPLES[0]) {
   form.loading = null;
   form.exampleLoaded = true;
   current?.setSpec(form.specification);
-  current?.refresh();
 }
 
 // ---- your folder --------------------------------------------------------------------------------
@@ -226,8 +183,6 @@ async function saveToFolder() {
   current?.refresh();
 }
 
-const sizeText = (bytes) => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`);
-
 function closePopovers() {
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 }
@@ -260,11 +215,19 @@ function hiddenFileInput(accept, onFile) {
   return input;
 }
 
-function versionOf(text) {
-  return /\d+(\.\d+)+/.exec(text ?? "")?.[0] ?? text ?? "?";
-}
+const versionOf = (text) => /\d+(\.\d+)+/.exec(text ?? "")?.[0] ?? text ?? "?";
 
 // ---- toolbar ----------------------------------------------------------------------------------
+
+function menuItem(text, onClick) {
+  const item = el("button", "vw-menu-item", text);
+  item.type = "button";
+  item.addEventListener("click", () => {
+    closePopovers();
+    onClick();
+  });
+  return item;
+}
 
 function buildToolbar() {
   const bar = el("div", "vw-toolbar");
@@ -272,205 +235,70 @@ function buildToolbar() {
   // Main action: one button whose meaning follows the state.
   const primary = el("button", "run-button vw-primary");
   primary.type = "button";
-  primary.addEventListener("click", () => {
-    if (isRunning()) cancelJob();
-    else if (isConnected()) verify();
-  });
+  primary.addEventListener("click", () => (isRunning() ? cancelJob() : verify()));
   const needs = el("span", "vw-needs");
 
-  // Open: the example or a .vcl file.
+  // Open: a .vcl file, your folder (if mounted) and the examples.
   const vclInput = hiddenFileInput(".vcl,text/plain", async (file) => {
     form.specification = await file.text();
     form.specPath = null;
     form.error = null;
     current?.setSpec(form.specification);
   });
-  const menuItem = (text, onClick) => {
-    const item = el("button", "vw-menu-item", text);
-    item.type = "button";
-    item.addEventListener("click", () => {
-      closePopovers();
-      onClick();
-    });
-    return item;
-  };
   const openButton = el("button", "secondary-button vw-tool", "Open ▾");
-  const externalLink = (text, href) => {
-    const a = el("a", "inline-link", text);
-    a.href = href;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    return a;
-  };
-  const exampleList = el("div", "vw-example-list");
+  const examples = [];
   for (const group of EXAMPLE_GROUPS) {
-    const heading = el("p", "vw-example-group", group.title);
-    if (group.href) heading.append(" ", externalLink("↗", group.href));
-    exampleList.append(heading);
-    for (const example of group.examples) {
-      const item = menuItem(example.title, () => loadExample(example));
-      item.classList.add("vw-example-item");
-      item.append(el("span", "vw-example-detail", example.detail));
-      exampleList.append(item);
-    }
+    examples.push(el("p", "vw-example-group", group.title));
+    for (const example of group.examples) examples.push(menuItem(example.title, () => loadExample(example)));
   }
-  const source = el("p", "vw-menu-note");
-  source.append(
-    "From the ",
-    externalLink("Vehicle tutorial ↗", `${TUTORIAL_REPO}/tree/${TUTORIAL_COMMIT}`),
-    " on GitHub.",
-  );
-  // Your folder's specifications, and Save (only with a folder mounted).
-  const folderBox = el("div", "vw-folder-list");
-  let folderShown = null;
+  const source = el("a", "inline-link vw-menu-note", "From the Vehicle tutorial ↗");
+  source.href = `${TUTORIAL_REPO}/tree/${TUTORIAL_COMMIT}`;
+  source.target = "_blank";
+  source.rel = "noopener noreferrer";
+  const folderBox = el("div");
   function renderFolderBox() {
-    const key = JSON.stringify([runner.info?.folder, folder.files, folder.loading, form.specPath]);
-    if (key === folderShown) return;
-    folderShown = key;
-    if (!runner.info?.folder) {
-      folderBox.replaceChildren();
-      return;
-    }
+    if (!runner.info?.folder) return folderBox.replaceChildren();
     const specs = (folder.files ?? []).filter((f) => f.path.endsWith(".vcl"));
-    const items = specs.map((f) => {
-      const item = menuItem(f.path, () => openFromFolder(f.path));
-      item.classList.add("vw-example-item");
-      return item;
-    });
-    const save = menuItem(form.specPath ? `Save to ${form.specPath}` : "Save in your folder…", saveToFolder);
     folderBox.replaceChildren(
-      el("p", "vw-panel-title", "Your folder"),
-      ...(folder.files === null ? [hint(folder.loading ? "Reading…" : "")] : items.length ? items : [hint("No .vcl files here.")]),
-      save,
-      el("hr", "vw-menu-rule"),
+      el("p", "vw-example-group", "Your folder"),
+      ...specs.map((f) => menuItem(f.path, () => openFromFolder(f.path))),
+      menuItem(form.specPath ? `Save to ${form.specPath}` : "Save in your folder…", saveToFolder),
     );
   }
   openButton.addEventListener("click", () => refreshFolder());
-  const openMenu = popover(openButton, [
-    menuItem("Open .vcl file…", () => vclInput.click()),
-    el("hr", "vw-menu-rule"),
-    folderBox,
-    el("p", "vw-panel-title", "Examples"),
-    exampleList,
-    source,
-  ]);
+  const exampleList = el("div", "vw-example-list");
+  exampleList.append(...examples, source);
+  const openMenu = popover(openButton, [menuItem("Open .vcl file…", () => vclInput.click()), folderBox, exampleList]);
 
-  // Which declared properties to verify.
-  const propsButton = el("button", "secondary-button vw-tool");
-  const propsPanel = el("div", "vw-props-panel");
-  const propsMenu = popover(propsButton, propsPanel);
-  let propsShown = null;
-
-  // Inputs the specification declares.
+  // Inputs the specification declares, and which properties to verify.
   const inputsButton = el("button", "secondary-button vw-tool");
   const inputsPanel = el("div", "vw-inputs-panel");
-  const inputsMenu = popover(inputsButton, inputsPanel);
-  let inputsShown = null;
+  const propsButton = el("button", "secondary-button vw-tool");
+  const propsPanel = el("div", "vw-props-panel");
+  let shown = null;
 
-  // Time limit.
-  // Settings: the run's time limit and the solver with its options, in one menu.
-  const settingsButton = el("button", "secondary-button vw-tool");
+  // Time limit for the whole run.
+  const time = el("label", "vw-time", "Time limit (s) ");
   const timeInput = document.createElement("input");
   timeInput.type = "number";
-  timeInput.id = "vw-timeout";
   timeInput.min = "1";
   timeInput.className = "vw-number";
-  timeInput.value = String(form.timeout);
-  const timeHint = hint("");
   timeInput.addEventListener("change", () => {
     const max = runner.info?.maxTimeout ?? 3600;
     form.timeout = Math.max(1, Math.min(max, Math.trunc(Number(timeInput.value) || 600)));
-    timeInput.value = String(form.timeout);
     update();
   });
-  const timeLabel = el("label", "vw-field-label", "Time limit for the run (s)");
-  timeLabel.htmlFor = "vw-timeout";
+  time.append(timeInput);
 
-  // Marabou's options.
-  const solverPanel = el("div", "vw-solver-panel");
-  const timeRow = el("div", "vw-solver-row");
-  timeLabel.className = "";
-  timeRow.append(timeLabel, timeInput);
-  const settingsPanel = el("div", "vw-solver-panel");
-  settingsPanel.append(el("p", "vw-panel-title", "Run"), timeRow, timeHint, solverPanel);
-  const settingsMenu = popover(settingsButton, settingsPanel);
-  function renderSolverPanel() {
-    const o = form.solverOptions;
-    const row = (label, control, help) => {
-      const wrap = el("label", "vw-solver-row");
-      wrap.append(el("span", "", label), control);
-      if (help) wrap.append(info(help));
-      return wrap;
-    };
-    const number = (key, min, max) => {
-      const input = document.createElement("input");
-      input.type = "number";
-      input.min = String(min);
-      input.max = String(max);
-      input.className = "vw-number";
-      input.value = String(o[key]);
-      input.addEventListener("change", () => {
-        o[key] = Math.max(min, Math.min(max, Math.trunc(Number(input.value) || 0)));
-        input.value = String(o[key]);
-        update();
-      });
-      return input;
-    };
-    const snc = document.createElement("input");
-    snc.type = "checkbox";
-    snc.checked = o.snc;
-    snc.addEventListener("change", () => {
-      o.snc = snc.checked;
-      update();
-    });
-    const tightening = document.createElement("select");
-    for (const name of ["deeppoly", "sbt", "none"]) {
-      const option = el("option", "", name);
-      option.selected = name === o.tightening;
-      tightening.append(option);
-    }
-    tightening.addEventListener("change", () => {
-      o.tightening = tightening.value;
-      update();
-    });
-    const reset = el("button", "vw-link-button", "Defaults");
-    reset.type = "button";
-    reset.addEventListener("click", () => {
-      form.solverOptions = { ...MARABOU.defaults };
-      renderSolverPanel();
-      update();
-    });
-    solverPanel.replaceChildren(
-      el("p", "vw-panel-title vw-panel-gap", "Marabou"),
-      el("p", "vw-solver-about", MARABOU.about),
-      row("Threads", number("workers", 1, 64), "Marabou's --num-workers."),
-      row("Query time limit (s)", number("queryTimeout", 0, 86400), "Per query; 0 for none. The run's own time limit still applies."),
-      row("Split and conquer", snc, "Marabou's --snc mode: splits the input region, often faster on hard queries."),
-      row("Bound tightening", tightening, "deeppoly (default), sbt (symbolic), or none."),
-      row("Seed", number("seed", 0, 2 ** 31), "Marabou's random seed."),
-      reset,
-    );
-  }
-  renderSolverPanel();
-
-  // Runner status.
-  const pillButton = el("button", "vw-pill-button");
-  pillButton.setAttribute("aria-label", "Runner status");
-  const pillPanel = el("div", "vw-pill-panel");
-  const pillMenu = popover(pillButton, pillPanel, { align: "end" });
-
-  // On wide screens the tools sit above the editor and the main action above the result pane.
+  const status = el("span", "vw-status");
   const tools = el("div", "vw-tools");
-  tools.append(openMenu, inputsMenu, propsMenu, settingsMenu, vclInput);
+  tools.append(openMenu, popover(inputsButton, inputsPanel), popover(propsButton, propsPanel), time, vclInput);
   const actions = el("div", "vw-actions");
-  actions.append(primary, needs, el("span", "vw-spacer"), pillMenu);
+  actions.append(primary, needs, el("span", "vw-spacer"), status);
   bar.append(tools, actions);
+  bar.addEventListener("click", () => fitPopovers(bar), true); // capture: popover buttons stop propagation
 
   function renderPropsPanel(found) {
-    if (!found.properties.length) {
-      propsPanel.replaceChildren(el("p", "", "No @property declared."));
-      return;
-    }
     const boxes = found.properties.map((name) => {
       const row = el("label", "vw-prop-row");
       const box = document.createElement("input");
@@ -479,301 +307,163 @@ function buildToolbar() {
       box.addEventListener("change", () => {
         if (box.checked) form.skip.delete(name);
         else form.skip.add(name);
-        update();
         current?.refreshOutput();
       });
-      row.append(box, el("span", "", name));
-      return { row, box, name };
+      row.append(box, name);
+      return row;
     });
-    const setAll = (on) => {
-      form.skip = new Set(on ? [] : found.properties);
-      for (const b of boxes) b.box.checked = on;
-      update();
-      current?.refreshOutput();
-    };
-    const all = button("All", { onClick: () => setAll(true) });
-    const none = button("None", { onClick: () => setAll(false) });
-    all.classList.add("vw-small");
-    none.classList.add("vw-small");
-    const head = el("div", "vw-props-head");
-    head.append(el("p", "vw-panel-title", "Properties to verify"), all, none);
-    const list = el("div", "vw-props-list");
-    list.append(...boxes.map((b) => b.row));
-    propsPanel.replaceChildren(head, list);
+    propsPanel.replaceChildren(...(boxes.length ? boxes : [el("p", "", "No @property declared.")]));
   }
-  bar.addEventListener("click", () => fitPopovers(bar), true); // capture: popover buttons stop propagation
+
+  function fileRow(kind, name, accept, onFile) {
+    const chosen = form[`${kind}s`][name];
+    const row = el("div", "vw-input-row");
+    const input = hiddenFileInput(accept, async (file) => {
+      await onFile(file);
+      shown = null; // redraw the panel with the new file name
+      current?.refresh();
+    });
+    const choose = button(chosen ? "Change…" : "Choose…", { onClick: () => input.click() });
+    choose.setAttribute("aria-label", `Choose ${kind} ${name}`);
+    row.append(el("span", "vw-input-name", `${chosen ? "✓" : "✗"} ${name}`), el("span", "vw-input-file", chosen?.fileName ?? "not loaded"), choose, input);
+    // From your folder: its files of this kind.
+    const files = (folder.files ?? []).filter((f) => f.path.toLowerCase().endsWith(accept));
+    if (files.length) {
+      const pick = document.createElement("select");
+      pick.setAttribute("aria-label", `${kind} ${name} from your folder`);
+      pick.append(el("option", "", "From your folder…"), ...files.map((f) => el("option", "", f.path)));
+      pick.addEventListener("change", async () => {
+        try {
+          await onFile(new File([await readFolderFile(pick.value)], pick.value));
+          shown = null;
+        } catch (error) {
+          form.error = `Could not read ${pick.value}: ${error.message}`;
+        }
+        current?.refresh();
+      });
+      row.append(pick);
+    }
+    return row;
+  }
 
   function renderInputsPanel(found) {
     const parts = [];
-    const fileRow = (kind, name, chosen, accept, onFile) => {
-      const row = el("div", "vw-input-row");
-      const input = hiddenFileInput(accept, async (file) => {
-        await onFile(file);
-        inputsShown = null; // redraw the panel with the new file name
-        current?.refresh();
+    for (const name of found.networks) {
+      parts.push(fileRow("network", name, ".onnx", async (file) => {
+        form.networks[name] = { fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+      }));
+    }
+    for (const name of found.datasets) {
+      parts.push(fileRow("dataset", name, ".idx", async (file) => {
+        form.datasets[name] = { fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer()), extension: "idx" };
+      }));
+    }
+    for (const name of found.parameters) {
+      const row = el("label", "vw-input-row");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "vw-param";
+      input.value = form.parameters[name] ?? "";
+      input.placeholder = "number, True or False";
+      input.addEventListener("input", () => {
+        form.parameters[name] = input.value.trim();
+        current?.refreshOutput(); // label and main button only; the panel keeps focus
       });
-      const choose = button(chosen ? "Change…" : "Choose…", { onClick: () => input.click() });
-      choose.classList.add("vw-small");
-      choose.setAttribute("aria-label", `Choose ${kind} ${name}`);
-      const state = el("span", chosen ? "vw-input-file" : "vw-input-file is-missing", chosen ? chosen.fileName : "not loaded");
-      row.append(el("span", "vw-input-name", `${chosen ? "✓" : "✗"} ${name}`), state, choose);
-      // From your folder: its files of this kind.
-      const extension = accept.split(",")[0];
-      const files = (folder.files ?? []).filter((f) => f.path.toLowerCase().endsWith(extension));
-      if (files.length) {
-        const pick = document.createElement("select");
-        pick.className = "vw-folder-pick";
-        pick.setAttribute("aria-label", `${kind} ${name} from your folder`);
-        pick.append(el("option", "", "From your folder…"));
-        for (const f of files) {
-          const option = el("option", "", `${f.path} (${sizeText(f.size)})`);
-          option.value = f.path;
-          pick.append(option);
-        }
-        pick.addEventListener("change", async () => {
-          if (!pick.value) return;
-          pick.disabled = true;
-          try {
-            await onFile(new File([await readFolderFile(pick.value)], pick.value));
-            inputsShown = null;
-          } catch (error) {
-            form.error = `Could not read ${pick.value}: ${error.message}`;
-          }
-          current?.refresh();
-        });
-        row.append(pick);
-      }
-      row.append(input);
-      return row;
-    };
-    if (found.networks.length) {
-      parts.push(el("p", "vw-panel-title", "Networks (.onnx)"));
-      for (const name of found.networks) {
-        parts.push(
-          fileRow("network", name, form.networks[name], ".onnx", async (file) => {
-            form.networks[name] = { fileName: file.name, bytes: await readFileBytes(file) };
-          }),
-        );
-      }
+      row.append(el("span", "vw-input-name", name), input);
+      parts.push(row);
     }
-    if (found.datasets.length) {
-      parts.push(el("p", "vw-panel-title", "Datasets"));
-      for (const name of found.datasets) {
-        parts.push(
-          fileRow("dataset", name, form.datasets[name], ".idx", async (file) => {
-            const extension = (file.name.split(".").pop() ?? "").toLowerCase();
-            form.datasets[name] = { fileName: file.name, bytes: await readFileBytes(file), extension };
-          }),
-        );
-      }
-    }
-    if (found.parameters.length) {
-      parts.push(el("p", "vw-panel-title", "Parameters"));
-      for (const name of found.parameters) {
-        const row = el("label", "vw-input-row");
-        const input = document.createElement("input");
-        input.type = "text";
-        input.className = "vw-param";
-        input.value = form.parameters[name] ?? "";
-        input.placeholder = "number, True or False";
-        input.addEventListener("input", () => {
-          form.parameters[name] = input.value.trim();
-          update(); // label and main button only; the panel keeps focus
-          current?.refreshOutput();
-        });
-        row.append(el("span", "vw-input-name", name), input);
-        parts.push(row);
-      }
-    }
-    if (!parts.length) parts.push(el("p", "", "No networks, datasets or parameters declared."));
-    inputsPanel.replaceChildren(...parts);
+    inputsPanel.replaceChildren(...(parts.length ? parts : [el("p", "", "No networks, datasets or parameters declared.")]));
   }
 
-  function inputsLabel(found) {
-    const items = [
-      ...found.networks.map((n) => [n, !!form.networks[n]]),
-      ...found.datasets.map((n) => [n, !!form.datasets[n]]),
-      ...found.parameters.map((n) => [n, !!form.parameters[n]]),
-    ];
-    const kind = found.datasets.length || found.parameters.length ? "Inputs" : "Networks";
-    if (!items.length) return { text: "Inputs: none", missing: false };
-    const missing = items.some(([, ok]) => !ok);
-    if (items.length > 3) {
-      const ready = items.filter(([, ok]) => ok).length;
-      return { text: `${kind}: ${ready}/${items.length} ${missing ? "✗" : "✓"}`, missing };
-    }
-    return { text: `${kind}: ${items.map(([n, ok]) => `${n} ${ok ? "✓" : "✗"}`).join(" · ")}`, missing };
-  }
-
-  function updatePill() {
+  function updateStatus() {
     const c = runner.connection;
-    let pill;
-    if (c === "connected" && isRunning()) pill = statusPill("busy", "Running");
-    else if (c === "connected") {
-      pill = statusPill("ok", "Connected");
-      pill.lastChild.append(el("span", "vw-wide-only", ` · Vehicle ${versionOf(runner.info?.versions?.vehicle)}`));
-    }
-    else if (c === "connecting") pill = statusPill("busy", "Connecting…");
-    else if (c === "stopped") pill = statusPill("idle", "Stopped");
-    else if (c === "lost") pill = statusPill("warn", "Stopped");
-    else pill = statusPill("error", "No key");
-    pillButton.replaceChildren(pill, el("span", "vw-pill-caret", "▾"));
-
-    const parts = [];
+    const pill =
+      c === "connected"
+        ? statusPill(isRunning() ? "busy" : "ok", `${isRunning() ? "Running" : "Connected"} · Vehicle ${versionOf(runner.info?.versions?.vehicle)}`)
+        : c === "connecting"
+          ? statusPill("busy", "Connecting…")
+          : c === "stopped" || c === "lost"
+            ? statusPill("idle", "Stopped")
+            : statusPill("error", "No key");
+    const parts = [pill];
     if (c === "connected") {
-      const v = runner.info?.versions ?? {};
-      parts.push(
-        el(
-          "p",
-          "",
-          [`Vehicle ${versionOf(v.vehicle)}`, v.maraboupy && `Marabou ${v.maraboupy}`].filter(Boolean).join(" · "),
-        ),
-        el("p", "vw-muted", `Image ${v.image ?? "unknown"}`),
-        el("p", "vw-muted", runner.info?.folder ? "Your folder: /work" : "No folder mounted"),
-        el("p", "", "Stops when you close this tab."),
-        button("Stop easyNNV", {
-          onClick: stopApp,
-          title: isRunning() ? "Cancels the running job and stops the container" : "Stops the container (unless another easyNNV tab uses it)",
-        }),
-      );
-    } else {
-      parts.push(el("p", "", "Runs in Docker on your machine."));
+      const stop = el("button", "vw-link-button", "Stop");
+      stop.type = "button";
+      stop.title = "Stop easyNNV (it also stops when you close this tab)";
+      stop.addEventListener("click", stopApp);
+      parts.push(stop);
     }
-    const more = el("a", "inline-link", "How it works →");
-    more.href = METHOD;
-    parts.push(more);
-    pillPanel.replaceChildren(...parts);
+    status.replaceChildren(...parts);
   }
 
   function update() {
     const found = declarations(form.specification);
-    const running = isRunning();
-    const connected = isConnected();
     const missing = missingInputs(found);
-
-    if (running) {
-      primary.textContent = "Cancel";
-      primary.className = "secondary-button vw-primary";
-      primary.disabled = false;
-    } else if (connected) {
-      primary.textContent = "Verify";
-      primary.className = "run-button vw-primary";
-      primary.disabled = missing.length > 0;
-    } else {
-      primary.textContent = "Verify";
-      primary.className = "run-button vw-primary";
-      primary.disabled = true;
-    }
+    primary.textContent = isRunning() ? "Cancel" : "Verify";
+    primary.className = `${isRunning() ? "secondary-button" : "run-button"} vw-primary`;
+    primary.disabled = !isRunning() && (!isConnected() || missing.length > 0);
     needs.textContent = form.loading
       ? `Loading ${form.loading}…`
-      : connected && !running && missing.length
+      : isConnected() && !isRunning() && missing.length
         ? `Needs: ${missing.join(", ")}`
         : "";
-    primary.title = needs.textContent;
 
-    const key = JSON.stringify([found.networks, found.datasets, found.parameters, folder.files?.length]);
-    if (key !== inputsShown) {
-      inputsShown = key;
-      renderInputsPanel(found);
-    }
-    const propsKey = JSON.stringify(found.properties);
-    if (propsKey !== propsShown) {
-      propsShown = propsKey;
+    const key = JSON.stringify([found, folder.files?.length]);
+    if (key !== shown) {
+      shown = key;
       for (const name of [...form.skip]) if (!found.properties.includes(name)) form.skip.delete(name);
+      renderInputsPanel(found);
       renderPropsPanel(found);
     }
+    const inputs = found.networks.length + found.datasets.length + found.parameters.length;
+    const open = missing.filter((m) => /^(network|dataset|parameter) /.test(m)).length;
+    inputsButton.textContent = open ? `Inputs: ${open} missing` : `Inputs: ${inputs}`;
+    inputsButton.classList.toggle("is-missing", open > 0);
     const chosen = selectedProperties(found).length;
-    propsButton.textContent =
-      chosen === found.properties.length ? `Properties: all ${found.properties.length}` : `Properties: ${chosen} of ${found.properties.length}`;
+    propsButton.textContent = `Properties: ${chosen} of ${found.properties.length}`;
     propsButton.classList.toggle("is-missing", found.properties.length > 0 && chosen === 0);
+    timeInput.max = String(runner.info?.maxTimeout ?? 3600);
+    if (document.activeElement !== timeInput) timeInput.value = String(form.timeout);
 
-    const label = inputsLabel(found);
-    inputsButton.textContent = label.text;
-    inputsButton.classList.toggle("is-missing", label.missing);
-
-    const max = runner.info?.maxTimeout ?? 3600;
-    timeInput.max = String(max);
-    timeHint.textContent = `1 to ${max} s.`;
-
-    const changed = Object.keys(changedOptions()).length;
-    settingsButton.replaceChildren("Settings", el("span", "vw-wide-only vw-muted", ` · Marabou · ${form.timeout} s`));
-    settingsButton.setAttribute(
-      "aria-label",
-      `Settings: Marabou${changed ? `, ${changed} changed option${changed > 1 ? "s" : ""}` : ""}, time limit ${form.timeout} seconds`,
-    );
     if (runner.info?.folder && folder.files === null && !folder.loading && !folder.message) refreshFolder();
     renderFolderBox();
-
-    updatePill();
+    updateStatus();
   }
 
   update();
   return { bar, update };
 }
 
-// ---- result pane: runner setup ----------------------------------------------------------------
+// ---- result pane ------------------------------------------------------------------------------
 
 function renderAppState() {
-  const box = el("div", "vw-setup");
   const c = runner.connection;
-  const restart = () => {
-    const line = el("div", "vw-command");
+  if (c === "connecting") return statusPill("busy", "Connecting…");
+  const box = el("div", "vw-setup");
+  if (c === "no-token") box.append(el("h3", "", "Open the link from the terminal"), hint("It holds the key; this address alone has none."));
+  else if (c === "wrong-token") box.append(el("h3", "", "Key from an earlier start"), hint("Open the latest link from the terminal."));
+  else {
     const command = buildCommand();
+    const line = el("div", "vw-command");
     line.append(el("code", "vw-command-text", command), copyButton(() => command));
-    return line;
-  };
-  if (c === "connecting") {
-    box.append(statusPill("busy", "Connecting…"));
-  } else if (c === "no-token") {
-    box.append(
-      el("h3", "vw-pane-title", "Open the link from the terminal"),
-      hint("It holds the key; this address alone has none."),
-    );
-  } else if (c === "wrong-token") {
-    box.append(
-      el("h3", "vw-pane-title", "Key from an earlier start"),
-      hint("Open the latest link from the terminal."),
-    );
-  } else {
-    box.append(
-      el("h3", "vw-pane-title", "easyNNV has stopped"),
-      hint("To continue, run this again and open the new link:"),
-      restart(),
-    );
+    box.append(el("h3", "", "easyNNV has stopped"), hint("To continue, run this again and open the new link:"), line);
   }
   return box;
 }
 
-// ---- result pane: verdicts --------------------------------------------------------------------
-
-const ICONS = {
-  proved: "✓",
-  false: "✗",
-  timeout: "⏱",
-  unknown: "?",
-  error: "!",
-  running: "◌",
-  pending: "○",
-  skipped: "–",
-};
-
-function plural(n, one, many) {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
+const ICONS = { proved: "✓", false: "✗", timeout: "⏱", unknown: "?", running: "◌", pending: "○", skipped: "–" };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const baseName = (name) => name.replace(/[![].*$/, "");
+const isCounterexample = (row) => row.verdict === "false" && /counterexample/i.test(row.message ?? "");
 
 /** Final state of a row once the job is over, for properties Vehicle never finished. */
 function settle(row, job) {
-  if (row.verdict !== "pending" && row.verdict !== "running") return row;
-  if (job.status === "running") return row;
+  if ((row.verdict !== "pending" && row.verdict !== "running") || job.status === "running") return row;
   if (job.status === "done" && job.outcome === "timeout") return { ...row, verdict: "timeout", label: "timeout" };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { ...row, verdict: "skipped", label: "cancelled" };
   if (job.status === "done" && job.exitCode === 0) return { ...row, verdict: "unknown", label: "not reported" };
   return { ...row, verdict: "skipped", label: "not checked" };
 }
-
-const isCounterexample = (row) => row.verdict === "false" && /counterexample/i.test(row.message ?? "");
 
 /** One row for a property Vehicle verified element by element (e.g. many!0, many!1, …). */
 function groupRow(name, members, job, last) {
@@ -795,16 +485,7 @@ function groupRow(name, members, job, last) {
   if (cex) parts.push(plural(cex, "counterexample", "counterexamples"));
   if (falses - cex) parts.push(`${falses - cex} false`);
   if (open) parts.push(job.status === "running" ? "checking" : unfinished.label);
-  return {
-    name,
-    verdict,
-    message: "",
-    label: parts.join(" · "),
-    values: [],
-    children: members.filter((m) => m.verdict !== "proved"),
-    falseCount: falses,
-    cexCount: cex,
-  };
+  return { name, verdict, label: parts.join(" · "), values: [], children: members.filter((m) => m.verdict !== "proved"), falseCount: falses, cexCount: cex };
 }
 
 /** Declared properties in spec order, each replaced by what Vehicle reported for it. */
@@ -821,29 +502,13 @@ function mergeRows(declared, reported, job) {
     else rows.push(settle({ name, verdict: "pending", message: "", values: [] }, job));
   }
   for (const p of settled) if (!used.has(p)) rows.push(p);
-  return rows.map((row) => ({
-    falseCount: row.verdict === "false" ? 1 : 0,
-    cexCount: isCounterexample(row) ? 1 : 0,
-    ...row,
-  }));
+  return rows.map((row) => ({ falseCount: row.verdict === "false" ? 1 : 0, cexCount: isCounterexample(row) ? 1 : 0, ...row }));
 }
 
-function rowLabel(row) {
-  return row.label ?? (row.verdict === "pending" ? "pending" : verdictLabel(row));
-}
-
-function renderRow(row, strict) {
+function renderRow(row) {
   const head = el("span", "vw-row-head");
-  head.append(
-    el("span", `vw-icon is-${row.verdict}`, ICONS[row.verdict] ?? "?"),
-    el("span", "vw-row-name", row.name),
-    el("span", "vw-row-label", `— ${rowLabel(row)}`),
-  );
-  if (strict.has(baseName(row.name))) {
-    const mark = el("span", "vw-strict-mark", "≤");
-    mark.title = "Strict < relaxed to ≤ in this property";
-    head.append(mark);
-  }
+  const label = row.label ?? (row.verdict === "pending" ? "pending" : verdictLabel(row));
+  head.append(el("span", `vw-icon is-${row.verdict}`, ICONS[row.verdict] ?? "?"), el("span", "vw-row-name", row.name), el("span", "vw-row-label", `— ${label}`));
   const children = row.children ?? [];
   if (!row.values?.length && !children.length) {
     const div = el("div", `vw-row is-${row.verdict}`);
@@ -856,109 +521,16 @@ function renderRow(row, strict) {
   const summary = el("summary");
   summary.append(head);
   details.append(summary);
-  if (row.values?.length) {
-    const values = el("div", "vw-values");
-    for (const value of row.values) {
-      const matrix = asMatrix(value.raw);
-      if (matrix) {
-        values.append(renderPictures(row, value, matrix));
-        continue;
-      }
-      const line = el("div", "vw-value", value.name ? `${value.name} = ${value.text}` : value.text);
-      values.append(line);
-      if (value.text.startsWith("shape")) {
-        const all = el("details", "vw-cex-raw");
-        all.append(el("summary", "", "Values"), el("pre", "mono", value.raw));
-        values.append(all);
-      }
-    }
-    details.append(values);
+  for (const value of row.values ?? []) {
+    details.append(el("pre", "mono vw-value", `${value.name} = ${value.text === value.raw ? value.text : value.raw}`));
   }
   if (children.length) {
     const list = el("div", "vw-rows vw-subrows");
-    const shown = children.slice(0, 50);
-    for (const child of shown) list.append(renderRow(child, new Set()));
-    if (children.length > shown.length) list.append(el("p", "field-hint", `${children.length - shown.length} more in Full output`));
+    list.append(...children.slice(0, 50).map((child) => renderRow(child)));
+    if (children.length > 50) list.append(hint(`${children.length - 50} more in Full output`));
     details.append(list);
   }
   return details;
-}
-
-// ---- counterexamples as pictures -----------------------------------------------------------------
-
-/** The dataset of images and the dataset of labels the last run used, by shape. */
-// Parsed datasets by their bytes: a dataset can hold 60,000 images, and pictures are redrawn often.
-const parsedDatasets = new WeakMap();
-function parsedDataset(bytes) {
-  if (!bytes) return null;
-  if (!parsedDatasets.has(bytes)) parsedDatasets.set(bytes, parseIdx(bytes));
-  return parsedDatasets.get(bytes);
-}
-
-function runDatasets(height, width) {
-  const parsed = Object.values(lastRun?.job?.datasets ?? {}).map((d) => parsedDataset(d.bytes));
-  const images = parsed.find((d) => d?.dims.length === 3 && d.dims[1] === height && d.dims[2] === width);
-  const labels = parsed.find((d) => d?.dims.length === 1 && images && d.dims[0] === images.dims[0]);
-  return { images, labels };
-}
-
-function figure(canvas, caption) {
-  const box = el("figure", "vw-cex-figure");
-  box.append(canvas, el("figcaption", "", caption));
-  return box;
-}
-
-/** A matrix-valued counterexample: drawn, with the dataset image it perturbs and a check by the network. */
-function renderPictures(row, value, matrix) {
-  const box = el("div", "vw-cex");
-  const name = value.name ?? "value";
-  const flat = matrix.flat();
-  const isImage = !/perturb|delta|noise/i.test(name) && flat.every((x) => x >= 0 && x <= 1);
-  const index = /!(\d+)$/.exec(row.name)?.[1];
-  const { images, labels } = runDatasets(matrix.length, matrix[0].length);
-  const original = !isImage && index != null ? datasetMatrix(images, Number(index), matrix.length, matrix[0].length) : null;
-  const pictures = el("div", "vw-cex-pictures");
-  if (original) pictures.append(figure(drawMatrix(original, { label: `dataset image ${index}` }), `image ${index}`));
-  pictures.append(
-    figure(
-      drawMatrix(matrix, { diverging: !isImage, label: name }),
-      isImage ? name : `${name} (red +, blue −, max ${Math.max(...flat.map(Math.abs)).toPrecision(2)})`,
-    ),
-  );
-  box.append(pictures);
-
-  const networks = Object.values(lastRun?.job?.networks ?? {});
-  if (original && labels && networks.length === 1) {
-    const label = labels.values[Number(index)];
-    const result = el("p", "vw-cex-result");
-    const check = el("button", "vw-link-button", "Check with the network in the browser");
-    check.type = "button";
-    check.addEventListener("click", async () => {
-      check.disabled = true;
-      result.textContent = "Running the network…";
-      try {
-        const outcome = await confirmCounterexample(networks[0].bytes, original, matrix, label);
-        if (outcome.sign == null) {
-          result.textContent = `Not confirmed: the network still answers ${outcome.predicted} (label ${label}); printed values may be rounded near a boundary.`;
-          return;
-        }
-        const perturbed = original.map((r, i) => r.map((x, j) => x + outcome.sign * matrix[i][j]));
-        pictures.append(figure(drawMatrix(perturbed, { label: "perturbed image" }), `image ${outcome.sign < 0 ? "−" : "+"} ${name}`));
-        result.textContent =
-          `Confirmed by onnxruntime: the network answers ${outcome.predicted} instead of ${label}.` +
-          (outcome.valid ? "" : " (Some pixels leave [0, 1].)");
-        result.classList.add("is-confirmed");
-      } catch (error) {
-        result.textContent = `Could not run the network here: ${error.message}`;
-        check.disabled = false;
-      }
-    });
-    box.append(check, result);
-  }
-  const raw = el("details", "vw-cex-raw");
-  raw.append(el("summary", "", "Values"), el("pre", "mono", value.raw));
-  box.append(raw);
-  return box;
 }
 
 function headline(job, rows, parsed) {
@@ -966,82 +538,35 @@ function headline(job, rows, parsed) {
   const seconds = job.seconds != null ? `${job.seconds} s` : null;
   if (job.status === "running") {
     const { done, total } = parsed.progress;
-    const compiledSoFar = Object.keys(job.plans ?? {}).length;
-    const text = parsed.verifying
-      ? `Verifying… ${done} of ${total} queries`
-      : compiledSoFar
-        ? `Compiling… ${plural(compiledSoFar, "property", "properties")} so far`
-        : "Compiling the specification…";
-    return { state: "busy", text };
+    return { state: "busy", text: parsed.verifying ? `Verifying… ${done} of ${total} queries` : "Compiling the specification…" };
   }
   if (job.status === "failed") return { state: "error", text: `Failed: ${job.error}` };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { state: "idle", text: "Cancelled" };
-  if (job.outcome === "finished" && job.exitCode !== 0) {
-    return { state: "error", text: ["Vehicle error", seconds].filter(Boolean).join(" · ") };
-  }
-  const proved = count("proved");
-  const falses = rows.filter((r) => r.verdict === "false");
+  if (job.outcome === "finished" && job.exitCode !== 0) return { state: "error", text: ["Vehicle error", seconds].filter(Boolean).join(" · ") };
+  if (rows.length === 0) return { state: job.outcome === "timeout" ? "warn" : "idle", text: ["Finished", seconds].filter(Boolean).join(" · ") };
   const counterexamples = rows.reduce((n, r) => n + r.cexCount, 0);
   const otherFalse = rows.reduce((n, r) => n + r.falseCount, 0) - counterexamples;
   const unknown = count("unknown");
-  if (rows.length === 0) {
-    return { state: job.outcome === "timeout" ? "warn" : "idle", text: ["Finished", seconds].filter(Boolean).join(" · ") };
-  }
-  const parts = [`${proved} of ${rows.length} ${rows.length === 1 ? "property holds" : "properties hold"}`];
+  const parts = [`${count("proved")} of ${rows.length} ${rows.length === 1 ? "property holds" : "properties hold"}`];
   if (counterexamples) parts.push(plural(counterexamples, "counterexample", "counterexamples"));
   if (otherFalse) parts.push(`${otherFalse} false`);
   if (job.outcome === "timeout") parts.push("time limit reached");
   if (unknown) parts.push(`${unknown} unknown`);
   if (seconds) parts.push(seconds);
-  const state = falses.length ? "error" : job.outcome === "timeout" || unknown ? "warn" : "ok";
+  const state = count("false") ? "error" : job.outcome === "timeout" || unknown ? "warn" : "ok";
   return { state, text: parts.join(" · ") };
 }
 
-function renderHeadline({ state, text }) {
-  const line = el("p", `vw-headline is-${state}`);
-  line.append(el("span", "status-dot"), el("span", "", text));
-  line.setAttribute("role", "status");
-  return line;
-}
-
-function renderErrorBlock(job, parsed) {
-  const text = parsed.error ?? displayText(job.output).trim().split("\n").slice(-20).join("\n");
-  const box = el("div", "vw-error");
-  box.append(el("pre", "vw-error-text", text || `Vehicle exited with code ${job.exitCode} and no message.`));
-  const where = /line (\d+)(?:,\s*column (\d+))?/.exec(text);
-  if (where) {
-    const go = el("button", "vw-link-button", `Go to line ${where[1]}`);
-    go.type = "button";
-    go.addEventListener("click", () => current?.focusLine(Number(where[1]), Number(where[2] ?? 1)));
-    box.append(go);
-  }
-  return box;
-}
-
-function renderFullOutput(job, fallback) {
-  const text = displayText(job.output);
+function renderFullOutput(job, open) {
   const details = el("details", "vw-full");
-  details.open = fallback || view.fullOutputOpen;
-  details.addEventListener("toggle", () => {
-    if (!fallback) view.fullOutputOpen = details.open;
-  });
-  const summary = el("summary", "", fallback ? "Output" : "Full output");
-  const actions = el("div", "button-row vw-full-actions");
-  const copy = copyButton(() => displayText(runner.job?.output ?? ""));
-  copy.classList.add("vw-small");
-  const download = button("Download", {
-    onClick: () => downloadTextFile(displayText(runner.job?.output ?? ""), "vehicle-output.txt", "text/plain"),
-  });
-  download.classList.add("vw-small");
+  details.open = open || view.fullOutputOpen;
+  details.addEventListener("toggle", () => (view.fullOutputOpen = details.open));
   const record = button("Run record", {
     title: "JSON: versions, input hashes, verdicts, and a command to repeat the run",
     onClick: async () => downloadTextFile(JSON.stringify(await runRecord(), null, 2), "easynnv-run.json", "application/json"),
   });
-  record.classList.add("vw-small");
-  actions.append(copy, download, record);
-  const pre = el("pre", "mono output-box vw-output-text", text || "(no output yet)");
-  // The pane is rebuilt as output streams in: keep the reader's place, or follow the end if they
-  // were at the end.
+  const pre = el("pre", "mono output-box vw-output-text", displayText(job.output) || "(no output yet)");
+  // The pane is rebuilt as output streams in: keep the reader's place, or follow the end.
   pre.addEventListener("scroll", () => {
     view.outputScroll = { top: pre.scrollTop, atEnd: pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4 };
   });
@@ -1049,7 +574,7 @@ function renderFullOutput(job, fallback) {
     const saved = view.outputScroll;
     if (saved) pre.scrollTop = saved.atEnd ? pre.scrollHeight : saved.top;
   });
-  details.append(summary, actions, pre);
+  details.append(el("summary", "", "Full output"), record, pre);
   return details;
 }
 
@@ -1075,19 +600,13 @@ async function runRecord() {
       await Promise.all(
         Object.entries(entries).map(async ([name, f]) => [
           name,
-          {
-            file: fileNameOf(name, f, f.extension ?? extension),
-            bytes: f.bytes.length,
-            sha256: await sha256(f.bytes),
-            ...(/, first (\d+)/.test(f.fileName ?? "") ? { note: `only the first ${/, first (\d+)/.exec(f.fileName)[1]} entries of this file` } : {}),
-          },
+          { file: fileNameOf(name, f, f.extension ?? extension), bytes: f.bytes.length, sha256: await sha256(f.bytes), ...(/, first (\d+)/.test(f.fileName ?? "") ? { note: `only the first ${/, first (\d+)/.exec(f.fileName)[1]} entries of this file` } : {}) },
         ]),
       ),
     );
   const networks = await files(run.job.networks, "onnx");
   const datasets = await files(run.job.datasets, "idx");
   const published = /^\d{4}-\d{2}-\d{2}-[0-9a-f]{7}$/.test(versions.image ?? "");
-  const image = imageRef(published ? versions.image : "latest");
   const args = [
     "-s spec.vcl",
     ...Object.entries(networks).map(([n, f]) => `-n ${n}:${f.file}`),
@@ -1095,28 +614,21 @@ async function runRecord() {
     ...Object.entries(run.job.parameters).map(([n, v]) => `-p ${n}:${v}`),
     ...run.job.properties.map((p) => `-y ${p}`),
   ];
-  const solverArgs = Object.entries(run.job.solverOptions ?? {})
-    .map(([k, v]) => MARABOU.flags[k] && (typeof v === "boolean" ? (v ? MARABOU.flags[k] : "") : `${MARABOU.flags[k]} ${v}`))
-    .filter(Boolean)
-    .join(" ");
-  if (solverArgs) args.push(`--solver-args "${solverArgs}"`);
-  const parsed = jobResults(job);
   return {
-    tool: "easyNNV Verify",
+    tool: "easyNNV",
     page: window.location.href.split("#")[0],
     started: run.started,
     outcome: { status: job?.status, outcome: job?.outcome, exitCode: job?.exitCode, seconds: job?.seconds },
-    verdicts: parsed.properties.map((p) => ({ property: p.name, verdict: p.verdict, message: p.message })),
-    solver: { name: "Marabou", options: run.job.solverOptions ?? {} },
+    verdicts: jobResults(job).properties.map((p) => ({ property: p.name, verdict: p.verdict, message: p.message })),
     runner: {
-      image,
+      image: imageRef(published ? versions.image : "latest"),
       imageRevision: versions.image ?? "unknown",
       pinned: published,
       vehicle: versions.vehicle,
       maraboupy: versions.maraboupy,
       python: versions.python,
       packages: versions.packages ?? [],
-      limits: { ...(run.limits ?? {}), timeoutSeconds: run.job.timeout },
+      limits: { ...(run.info?.limits ?? {}), timeoutSeconds: run.job.timeout },
     },
     inputs: { specification: run.job.specification, networks, datasets, parameters: run.job.parameters, properties: run.job.properties },
     repeat: {
@@ -1127,93 +639,38 @@ async function runRecord() {
   };
 }
 
-function renderProgress({ done, total }) {
-  const box = el("div", "vw-progress");
-  box.setAttribute("role", "progressbar");
-  box.setAttribute("aria-valuemin", "0");
-  box.setAttribute("aria-valuemax", String(total));
-  box.setAttribute("aria-valuenow", String(done));
-  const fill = el("div", "vw-progress-fill");
-  fill.style.width = `${total ? Math.round((100 * done) / total) : 0}%`;
-  box.append(fill);
-  return box;
-}
-
 function renderResults(found) {
   const job = runner.job;
   const parsed = jobResults(job);
-  const declared = lastRun?.properties ?? selectedProperties(found);
-  const rows = mergeRows(declared, parsed.properties, job);
-
-  const wrap = el("div", "vw-results");
-  const stale = lastRun && !isRunning() && signature(found) !== lastRun.signature;
-  if (stale) {
-    const bar = el("p", "vw-stale-bar");
-    const again = el("button", "vw-link-button", "Verify again");
-    again.type = "button";
-    again.disabled = !canVerify(found);
-    again.addEventListener("click", () => verify());
-    bar.append("Changed since this run · ", again);
-    wrap.append(bar);
+  const rows = mergeRows(lastRun?.properties ?? selectedProperties(found), parsed.properties, job);
+  const box = el("div", "vw-results");
+  const { state, text } = headline(job, rows, parsed);
+  const line = el("p", `vw-headline is-${state}`);
+  line.append(el("span", "status-dot"), el("span", "", text));
+  line.setAttribute("role", "status");
+  box.append(line);
+  if (job.status === "running" && parsed.progress.total) {
+    const bar = document.createElement("progress");
+    bar.className = "vw-progress";
+    bar.max = parsed.progress.total;
+    bar.value = parsed.progress.done;
+    box.append(bar);
   }
-
-  const body = el("div", stale ? "vw-results-body is-stale" : "vw-results-body");
-  body.append(renderHeadline(headline(job, rows, parsed)));
-  if (job.status === "running" && parsed.progress.total) body.append(renderProgress(parsed.progress));
-
   const errored = job.status === "done" && job.outcome === "finished" && job.exitCode !== 0 && !!parsed.error;
-  if (errored) body.append(renderErrorBlock(job, parsed));
-
+  if (errored) box.append(el("pre", "vw-error-text", parsed.error));
   if (parsed.strict.size) {
-    const n = parsed.strict.size;
-    const note = el("p", "vw-note");
-    note.append(
-      el("span", "vw-strict-mark", "≤"),
-      ` Strict < relaxed to ≤ in ${plural(n, "property", "properties")}; a counterexample may lie on the boundary `,
-      info(
-        "Marabou accepts only non-strict inequalities, so Vehicle turned x < y into x ≤ y. The error is at most the solver's floating-point tolerance, but a reported counterexample may sit exactly on a boundary.",
-        METHOD,
-      ),
-    );
-    body.append(note);
+    const note = el("p", "vw-note", `Strict < relaxed to ≤ in ${plural(parsed.strict.size, "property", "properties")}; a counterexample may lie on the boundary `);
+    note.append(info("Marabou accepts only non-strict inequalities, so Vehicle turned x < y into x ≤ y. A reported counterexample may sit exactly on a boundary.", METHOD));
+    box.append(note);
   }
-  for (const warning of parsed.warnings) {
-    const note = el("p", "vw-note vw-note-clip", `Warning: ${warning}`);
-    note.title = warning;
-    body.append(note);
-  }
-
-  const hasPlans = Object.keys(job.plans ?? {}).length > 0;
+  for (const warning of parsed.warnings) box.append(el("p", "vw-note", `Warning: ${warning}`));
   if (rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
     const list = el("div", "vw-rows");
-    for (const row of rows) list.append(renderRow(row, parsed.strict));
-    body.append(list);
+    list.append(...rows.map((row) => renderRow(row)));
+    box.append(list);
   }
-
-  const ended = job.status !== "running";
-  const fallback = ended && !errored && !hasPlans && parsed.properties.length === 0 && !parsed.error;
-  body.append(renderFullOutput(job, fallback));
-  wrap.append(body);
-  return wrap;
-}
-
-function renderPending(found) {
-  if (!found.properties.length) {
-    return emptyState({
-      title: "No properties yet",
-      text: "Mark a Bool declaration with @property to verify it.",
-    });
-  }
-  const box = el("div", "vw-results");
-  const head = el("p", "vw-headline is-idle");
-  head.append(
-    el("span", "status-dot"),
-    el("span", "", `${plural(selectedProperties(found).length, "property", "properties")} to verify `),
-    info("Each @property is proved, or refuted with a counterexample, unless it runs out of time.", METHOD),
-  );
-  const list = el("div", "vw-rows");
-  for (const name of selectedProperties(found)) list.append(renderRow({ name, verdict: "pending", values: [] }, new Set()));
-  box.append(head, list);
+  const fallback = job.status !== "running" && !errored && !Object.keys(job.plans ?? {}).length && !parsed.properties.length;
+  box.append(renderFullOutput(job, fallback));
   return box;
 }
 
@@ -1221,10 +678,12 @@ function renderOutputPane(pane) {
   const found = declarations(form.specification);
   const parts = [];
   if (form.error) parts.push(el("p", "error-text", form.error));
-  else if (folder.message) parts.push(el("p", "field-hint", folder.message));
+  else if (folder.message) parts.push(hint(folder.message));
   if (!isConnected()) parts.push(renderAppState());
   if (runner.job) parts.push(renderResults(found));
-  else if (isConnected()) parts.push(renderPending(found));
+  else if (isConnected()) {
+    parts.push(hint(found.properties.length ? `${plural(selectedProperties(found).length, "property", "properties")} to verify.` : "Mark a Bool declaration with @property to verify it."));
+  }
   pane.replaceChildren(...parts);
 }
 
@@ -1236,44 +695,24 @@ export function renderVehiclePage() {
 
   const page = el("section", "page-flow vw-page");
   const toolbar = buildToolbar();
-  const layout = el("div", "vw-layout");
-
   const editor = el("textarea", "vw-editor");
   editor.value = form.specification;
   editor.spellcheck = false;
   editor.wrap = "off";
   editor.setAttribute("autocapitalize", "off");
-  editor.setAttribute("autocomplete", "off");
   editor.setAttribute("aria-label", "Vehicle specification (.vcl)");
-  editor.placeholder = "Write a Vehicle specification here, or open the example.";
-  // Highlighting: a coloured copy of the text drawn under the (transparent) textarea, kept in step.
-  const colours = el("pre", "vw-highlight");
-  colours.setAttribute("aria-hidden", "true");
-  const paint = () => {
-    colours.innerHTML = highlightVehicle(editor.value);
-    colours.scrollTop = editor.scrollTop;
-    colours.scrollLeft = editor.scrollLeft;
-  };
-  editor.addEventListener("scroll", () => {
-    colours.scrollTop = editor.scrollTop;
-    colours.scrollLeft = editor.scrollLeft;
-  });
-  paint();
+  editor.placeholder = "Write a Vehicle specification here, or open an example.";
   let pause = null;
   editor.addEventListener("input", () => {
     form.specification = editor.value;
-    paint();
     clearTimeout(pause);
     pause = setTimeout(() => current?.refresh(), 400);
   });
 
   const output = el("div", "panel vw-output");
   output.setAttribute("aria-live", "polite");
-  output.addEventListener("click", () => fitPopovers(output), true);
-
   current = {
     page,
-    output,
     refresh() {
       toolbar.update();
       renderOutputPane(output);
@@ -1284,26 +723,13 @@ export function renderVehiclePage() {
     },
     setSpec(text) {
       editor.value = text;
-      paint();
       this.refresh();
-    },
-    focusLine(line, column) {
-      const lines = editor.value.split("\n");
-      let start = 0;
-      for (let i = 0; i < Math.min(line - 1, lines.length); i++) start += lines[i].length + 1;
-      const position = Math.min(start + Math.max(0, column - 1), editor.value.length);
-      editor.focus();
-      editor.setSelectionRange(start, position === start ? start + (lines[line - 1]?.length ?? 0) : position);
-      const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 18;
-      editor.scrollTop = Math.max(0, (line - 4) * lineHeight);
-      colours.scrollTop = editor.scrollTop;
     },
   };
   renderOutputPane(output);
 
-  const editorWrap = el("div", "vw-editor-wrap");
-  editorWrap.append(colours, editor);
-  layout.append(editorWrap, output);
+  const layout = el("div", "vw-layout");
+  layout.append(editor, output);
   page.append(toolbar.bar, layout);
   return page;
 }

@@ -1,8 +1,8 @@
 """Smoke test for the runner image: python3 smoke_test.py IMAGE
 
 Starts the image the way Get started tells users to (hardened, port on 127.0.0.1 only), reads
-the key from the link it prints, then checks the example verification, the page and its
-bundled libraries, the request checks, your-folder mode (-v …:/work), the command-line mode,
+the key from the link it prints, then checks the example verification, the page, the request
+checks, your-folder mode (-v …:/work), the command-line mode,
 and that the app stops itself. The daily image build publishes an image only if this passes.
 """
 
@@ -23,7 +23,6 @@ import urllib.parse
 import urllib.request
 
 IMAGE = sys.argv[1]
-SOLVER = "Marabou"
 PORT = "8765"
 URL = f"http://127.0.0.1:{PORT}"
 ORIGIN = f"http://127.0.0.1:{PORT}"  # the app's own page
@@ -125,7 +124,6 @@ try:
     job = {
         "specification": open(os.path.join(HERE, "example", "spec.vcl")).read(),
         "networks": {"f": {"data": base64.b64encode(open(os.path.join(HERE, "example", "model.onnx"), "rb").read()).decode()}},
-        "solver": SOLVER,
         "timeout": 300,
     }
     status, body = request("/verify", job)
@@ -144,13 +142,7 @@ try:
         with open(os.environ["EASYNNV_SMOKE_OUTPUT"], "w") as handle:
             handle.write(body)
 
-    check("solver options are checked", request("/verify", {**job, "solverOptions": {"dump": "/x"}})[0] == 400)
-    check("Marabou's options are accepted",
-          request("/verify", {**job, "solverOptions": {"workers": 2, "snc": True, "tightening": "sbt"}})[0] == 200)
     info = json.loads(request("/status")[1])
-    check("offers Marabou only", info["solvers"] == ["Marabou"], str(info["solvers"]))
-    check("other solvers are refused", request("/verify", {**job, "solver": "alpha-beta-CROWN"})[0] == 400)
-    check("compiling alone is gone", request("/compile", job)[0] == 404)
     check("no folder unless one is mounted", info.get("folder") is False and request("/files")[0] == 404, str(info.get("folder")))
 
     # A property per dataset element (robust!0, robust!1, …): the page matches Vehicle's events to the
@@ -160,7 +152,7 @@ try:
         "specification": open(os.path.join(HERE, "example", "points.vcl")).read(),
         "networks": {"f": {"data": data("model.onnx")}},
         "datasets": {"points": {"data": data("points.idx"), "extension": "idx"}},
-        "solver": SOLVER, "timeout": 300,
+        "timeout": 300,
     })
     events = [json.loads(line) for line in body.splitlines() if line]
     key = lambda a: "!".join([a["propertyName"], *map(str, reversed(a.get("propertyIndices", [])))])
@@ -171,7 +163,7 @@ try:
     status, body = request("/verify", {
         "specification": open(os.path.join(HERE, "example", "points.vcl")).read(),
         "networks": {"f": {"data": data("model.onnx")}},
-        "datasets": {"points": {"data": data("points.idx"), "extension": "csv"}}, "solver": SOLVER})
+        "datasets": {"points": {"data": data("points.idx"), "extension": "csv"}}})
     check("datasets other than IDX are refused", status == 400 and "IDX" in body, body[:300])
     check("dataset elements: plans use the same keys", plan_keys == set(verdicts), f"{plan_keys} {set(verdicts)}")
 
@@ -182,14 +174,13 @@ try:
         "networks": {"g": {"data": base64.b64encode(open(os.path.join(HERE, "example", "conv.onnx"), "rb").read()).decode()}},
         "timeout": 300,
     }
-    for solver in [SOLVER]:
-        status, body = request("/verify", {**conv, "solver": solver})
-        events = [json.loads(line) for line in body.splitlines() if line]
-        finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
-                    for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
-        check(f"{solver}: convolutional example (one proved, one refuted with a counterexample)",
-              status == 200 and finished == {"belowTwentySix": True, "belowTwenty": False}
-              and any(e["type"] == "assignments" and e.get("property") == "belowTwenty" for e in events), body[-3000:])
+    status, body = request("/verify", conv)
+    events = [json.loads(line) for line in body.splitlines() if line]
+    finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1]
+                for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
+    check("convolutional example (one proved, one refuted with a counterexample)",
+          status == 200 and finished == {"belowTwentySix": True, "belowTwenty": False}
+          and any(e["type"] == "assignments" and e.get("property") == "belowTwenty" for e in events), body[-3000:])
 
     # The page served by the runner itself (the fallback for browsers that block the public site).
     def get(path, host=f"127.0.0.1:{PORT}"):
@@ -203,17 +194,7 @@ try:
           and get("/runner/example/../../../server.py")[0] == 404)
     check("page needs the right Host", get("/", host="evil.example:8765")[0] == 403)
     check("served index.html is marked as the app", b'data-app="1"' in page)
-    check("served page loads nothing from the CDN", b"cdn.jsdelivr.net/npm/" not in page
-          and b"cdn.jsdelivr.net/npm/" not in get("/src/lib/cdn.js")[1])
-    # Every library the page loads from jsDelivr on the public site is bundled in the image.
-    libraries = subprocess.run(
-        ["node", "--input-type=module", "-e",
-         "import * as c from './src/lib/cdn.js'; console.log([c.ORT_URL, c.ORT_WASM_BASE + "
-         "'ort-wasm-simd-threaded.wasm', c.ORT_WASM_BASE + 'ort-wasm-simd-threaded.mjs'].join('\\n'))"],
-        cwd=os.path.dirname(HERE), capture_output=True, text=True, check=True).stdout.split()
-    libraries += re.findall(r'src="(https://cdn\.jsdelivr\.net/npm/[^"]+)"', open(os.path.join(HERE, "..", "index.html")).read())
-    missing = [u for u in libraries if get(u.replace("https://cdn.jsdelivr.net/npm/", "/vendor/npm/"))[0] != 200]
-    check(f"bundled libraries present ({len(libraries)})", len(libraries) >= 3 and not missing, " ".join(missing))
+    check("served page loads nothing from a CDN", b"cdn.jsdelivr.net" not in page)
     listed = " ".join(json.loads(request("/status")[1])["versions"]["packages"])
     check("status lists packages", "vehicle" in listed.lower() and "maraboupy==" in listed, listed[:300])
 
@@ -229,7 +210,6 @@ try:
     check("missing token rejected", request("/status", token=None)[0] == 401)
     check("wrong token rejected", request("/status", token="x" * 32)[0] == 401)
     check("form-style POST rejected", request("/verify", b"a=b", content_type="text/plain")[0] == 415)
-    check("unknown solver rejected", request("/verify", {**job, "solver": "sh"})[0] == 400)
     check("unsafe network name rejected", request("/verify", {**job, "networks": {"../x": job["networks"]["f"]}})[0] == 400)
     check("unsafe parameter rejected", request("/verify", {**job, "parameters": {"p": "1; rm -rf /"}})[0] == 400)
 

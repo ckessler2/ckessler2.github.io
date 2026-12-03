@@ -9,7 +9,7 @@ its own folder.
 Vehicle and Marabou do all the work; easyNNV only makes them easier to run.
 easyNNV is an **app in one Docker image**
 (`ghcr.io/ckessler2/easynnv-runner`): a small Python server that serves this
-page (with its libraries bundled, so nothing comes from a CDN) and runs
+page (plain JavaScript, no libraries, so it works offline) and runs
 `vehicle verify` for it. The public site's easyNNV tab explains it and gives
 the quick start for Windows, Mac and Linux, with two options for the start
 command (use this folder; open the browser):
@@ -32,13 +32,11 @@ command (use this folder; open the browser):
 5. Close the tab (or press **Stop easyNNV** in the status menu): the app stops
    within 10 seconds and Docker deletes the container.
 
-The editor highlights Vehicle syntax (`src/vehicle/highlight.js`, token classes
-from the Vehicle team's TextMate grammar, MIT). The app runs `vehicle --json verify` and reads Vehicle's events, plans and
-saved counterexamples (`src/vehicle/results.js`) and shows a progress bar.
-**Settings** passes Marabou's options as `--solver-args` (threads, per-query
-time limit, split and conquer, bound tightening, seed). Results: one row per property; matrix-valued counterexamples (e.g. an image
-perturbation) are drawn next to the dataset image, and **Check with the
-network** confirms them with onnxruntime. **Run record** (under Full output)
+The editor is a plain text box. The app runs `vehicle --json verify` with
+Marabou's defaults and the time limit set in the toolbar, reads Vehicle's
+events, plans and saved counterexamples (`src/vehicle/results.js`), and shows a
+progress bar and one row per property, with its counterexample values (Marabou's
+own options: use the command-line mode). **Run record** (under Full output)
 downloads a JSON file with the inputs' SHA-256 hashes, the image revision and
 every package version, the limits, the verdicts, and a `docker run` command
 that repeats the run with exactly the same image.
@@ -93,8 +91,8 @@ The **About** tab explains the design and the security measures in full.
 
 | File | What it is |
 | --- | --- |
-| `server.py` | The app's HTTP server (standard library only): serves the page and its bundled libraries (rewriting jsDelivr URLs to `/vendor/`), makes the key (one per start) and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
-| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. Build context is `easyNNV/` (target `marabou`) |
+| `server.py` | The app's HTTP server (standard library only): serves the page, makes the key (one per start) and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
+| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page. Build context is `easyNNV/` (target `marabou`) |
 | `easynnv-verify` | Command-line mode for scripts and CI: `vehicle --json verify` with an exit code for the verdict |
 | `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, the folder endpoints, the command-line mode, and that the app stops itself |
 | `tutorial_test.mjs` | Runs every example under Open through the image and checks its verdicts (`expect` in `src/vehicle/examples.js`) |
@@ -163,8 +161,10 @@ from the container removed both.
    versions of the image (CPU, NVIDIA GPU); also a Queries tree, a Compile
    button, file-size charts and a command builder. Removed to keep easyNNV
    small (see `LOG.md`). Other VNN-LIB 2.0 verifiers could be added later.
-5. **Done:** verdict rows, counterexamples drawn and checked with the network,
-   run records, reading `vehicle --json` events. Still to do: a better editor
+5. **Done:** verdict rows, counterexample values, run records, reading
+   `vehicle --json` events. **Removed for a smaller app (2026-12-03):** syntax
+   colours, counterexample pictures and the in-browser network check
+   (onnxruntime), the Marabou options menu, the status menu, Copy and Download. Still to do: a better editor
    (Vehicle includes a language server).
 6. **Done (2026-12-03):** your folder (open and save), command-line mode for
    CI, `vehicle-X.Y.Z` tags, the tutorial test on every build. Windows works

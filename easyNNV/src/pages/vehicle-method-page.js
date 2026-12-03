@@ -22,7 +22,7 @@ function screenshot() {
   img.src = "./screenshot.png";
   img.alt = "easyNNV: a Vehicle specification in the editor, with the verifier's verdicts beside it (one property proved, one with a counterexample).";
   img.width = 1200;
-  img.height = 507;
+  img.height = 506;
   img.loading = "lazy";
   figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
   return [figure];
@@ -56,7 +56,7 @@ export function renderVehicleMethodPage() {
           ["Inputs", "The networks, datasets and parameters the specification declares."],
           ["Your folder", "Optional: open specifications, networks and datasets from a folder on your computer, and save there."],
           ["Results", "One row per property, a progress bar, and Vehicle's full output."],
-          ["Counterexamples", "Shown as values; images are drawn and re-checked with the network."],
+          ["Counterexamples", "The values that break a property."],
           ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
           ["Scripts and CI", "The same image verifies from the command line, with an exit code for the verdict."],
         ]),
@@ -71,7 +71,7 @@ export function renderVehicleMethodPage() {
             ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Get started"), ") and open the link it prints."],
             ["Write a ", code(".vcl"), " specification, or pick an example under Open."],
             ["Give each ", code("@network"), ", ", code("@dataset"), " and ", code("@parameter"), " its input in the toolbar."],
-            "Choose properties and, under Settings, the time limit and Marabou's options. Press Verify.",
+            "Choose the properties and the time limit. Press Verify.",
             "Close the tab to stop easyNNV (within 10 s); a reload keeps it running.",
           ],
           { ordered: true, className: "docs-steps" },
@@ -96,11 +96,9 @@ export function renderVehicleMethodPage() {
           ],
           ["Datasets", "A property over a dataset is checked per element and shown as one row, e.g. “robust: 41 proved · 2 counterexamples”."],
           ["Queries", "Vehicle turns each property into queries for Marabou; the progress bar counts them."],
-          ["Errors", "Vehicle's errors replace the rows, with a button to jump to the line. Full output keeps everything."],
-          ["Images", "Matrix counterexamples are drawn beside the dataset image; Check with the network confirms the network's answer changes."],
+          ["Errors", "Vehicle's errors replace the rows. Full output keeps everything."],
           ["Run record", "A JSON file with the specification, input hashes, versions, limits, verdicts and a command to repeat the run."],
         ]),
-        callout("After an edit, the old result is dimmed until you verify again.", "note"),
       ],
     },
     {
@@ -109,13 +107,16 @@ export function renderVehicleMethodPage() {
       body: [
         p(
           link(MARABOU, "Marabou"),
-          " is an exact (SMT-based) verifier: light, and fast on small networks such as the tutorial's. Other verifiers may be added later. Its options, under Settings:",
+          " is an exact (SMT-based) verifier: light, and fast on small networks such as the tutorial's. Other verifiers may be added later. The editor runs it with its defaults; for its options (",
+          code("--num-workers"),
+          ", ",
+          code("--timeout"),
+          ", ",
+          code("--snc"),
+          " …), use the command-line mode with ",
+          code('--solver-args "…"'),
+          ".",
         ),
-        defs([
-          ["Time limit", "For the whole run."],
-          ["Query time limit", ["Per query (", code("--timeout"), "); 0 for none."]],
-          ["Threads · Split and conquer · Bound tightening · Seed", [code("--num-workers"), ", ", code("--snc"), ", ", code("--tightening-strategy"), " and ", code("--seed"), "."]],
-        ]),
       ],
     },
     {
@@ -165,7 +166,7 @@ export function renderVehicleMethodPage() {
           ],
           [
             "Offline",
-            "The page and its libraries come from the image. Only the tutorial examples under Open are read from GitHub.",
+            "The page comes from the image. Only the tutorial examples under Open are read from GitHub.",
           ],
           [
             "Vehicle's output",

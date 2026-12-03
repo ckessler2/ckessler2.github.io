@@ -20,7 +20,7 @@ test("counterexamples saved by Vehicle (IDX) become readable values", () => {
   assert.equal(JSON.parse(image.raw).length, 2);
 });
 
-test("results from Vehicle's JSON events: verdicts, progress and query statuses", () => {
+test("results from Vehicle's JSON events: verdicts and progress", () => {
   const address = (name, indices = []) => ({ tag: "PropertyAddress", propertyName: name, propertyIndices: indices });
   const query = (name, id, indices) => ({ tag: "QueryAddress", queryID: id, property: address(name, indices) });
   const job = {
@@ -42,7 +42,6 @@ test("results from Vehicle's JSON events: verdicts, progress and query statuses"
   assert.deepEqual(r.properties.map((p) => [p.name, p.verdict]), [["p!0", "false"], ["p!1", "running"]]);
   assert.match(r.properties[0].message, /counterexample/);
   assert.deepEqual(r.progress, { done: 2, total: 4 }); // a decided property counts in full
-  assert.deepEqual(r.queries, { "p!0": { 1: "sat" }, "p!1": { 1: "running" } });
 });
 
 test("verdicts name Marabou", () => {

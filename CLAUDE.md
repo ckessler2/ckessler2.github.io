@@ -58,10 +58,10 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (16 tests, no dependencies).
+  - `cd easyNNV && npm test` (14 tests, no dependencies).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
-    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test` (65 checks),
+    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test` (58 checks),
     then `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`), then
     `node runner/tutorial_test.mjs easynnv-runner:test` (every example, about 7 min, port 8765).
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD
@@ -70,7 +70,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   - Start Docker with `(dockerd > /tmp/dockerd.log 2>&1 &)`.
   - pip inside `docker build` needs the proxy CA: re-tag a local `python:3.11-slim` with it added,
     and never change the real Dockerfile for this.
-  - jsDelivr and unpkg are blocked: in Playwright, route them to `Estimate/node_modules`.
+  - jsDelivr and unpkg are blocked: in Playwright, route them to `Estimate/node_modules`
+    (Estimate only; easyNNV loads no libraries).
   - Playwright is preinstalled; don't install it.
   - Vehicle sources for reference are under `/home/user/vehicle-lang/`; clone them if missing.
 
@@ -101,17 +102,20 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **SEO:** static `<h1>`, nav, meta description and Open Graph tags in `index.html`, with
   `screenshot.png`; `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`. Version
   2026.12.03. Tagline (owner): "Web interface for Vehicle and verifiers, running in Docker".
-- **Syntax highlighting** in the editor: `src/vehicle/highlight.js` (token classes from
-  vehicle-lang/vscode-vehicle-syntax-highlighting, MIT).
-- **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 16 unit tests, smoke test 65 checks, parser check,
-  tutorial test (15 examples), browser checks at 1280 and 375 px with a mounted folder.
+- **Skeleton app (2026-12-03, owner):** the folder went from about 9,100 to 6,200 lines without
+  `.md` files (browser code 3,983 → 2,521; CSS 3,002 → 1,706). Removed: dead code left from
+  Estimate, syntax colours, counterexample pictures and the network check (so no onnxruntime and
+  no libraries in the image), the Marabou options menu (options: command-line mode), the status
+  menu, the "changed since this run" bar, Copy/Download and "Go to line". Kept: examples,
+  folder, inputs, properties, time limit, verdict rows with counterexample values, progress, Full
+  output, run records. `screenshot.png` retaken from the new app.
+- **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 14 unit tests, smoke test 58 checks, parser check,
+  tutorial test (15 examples), browser checks at 1280 and 375 px (light and dark) with a folder.
 
 **Open, waiting on the owner:**
 
 - a new name for easyNNV (Vehicle pun) and the image name;
 - whether the tagline should drop "verifiers" now that it is Marabou only;
-- whether to trim dead code: about 100 lines of unused modules and roughly 100 unused CSS
-  classes, mostly left from Estimate (size review in `LOG.md`, 2026-12-03);
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);
 - the other design questions in `LOG.md`.

@@ -10,7 +10,7 @@ and exits: the command-line mode, for scripts and CI.
 Like Jupyter, everything is same-origin: the page and its API come from this server, so no
 other site is allowed in (no CORS). Requests to the API need a local Host, this page's own
 origin, the key and the tab's id:
-  GET  /status    versions, solvers, whether a job is running. Each tab polls it as a heartbeat.
+  GET  /status    versions, limits, whether a job is running. Each tab polls it as a heartbeat.
   POST /verify    JSON job; the reply streams newline-delimited JSON events while Vehicle runs.
   GET  /files     the .vcl, .onnx and .idx files in your folder, if one is mounted at /work.
   GET  /file?path=…  one of those files. PUT /file?path=… saves a .vcl file there.
@@ -55,14 +55,10 @@ HOST_PORT = os.environ.get("EASYNNV_HOST_PORT", "8765")  # the port as published
 HOSTS = {f"127.0.0.1:{HOST_PORT}", f"localhost:{HOST_PORT}"}
 ORIGINS = {f"http://127.0.0.1:{HOST_PORT}", f"http://localhost:{HOST_PORT}"}  # this page only
 SITE = os.path.realpath(os.environ.get("EASYNNV_SITE", "/app/site"))  # the page's files
-VENDOR = os.path.realpath(os.environ.get("EASYNNV_VENDOR", "/app/vendor"))  # its libraries
-# The page loads its libraries from jsDelivr on the public site; here they come from the image,
-# so the page and its libraries work offline (only tutorial examples are fetched, from GitHub).
-CDN = b"https://cdn.jsdelivr.net/npm/"
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-              ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+              ".css": "text/css; charset=utf-8",
               ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream",
-              ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".wasm": "application/wasm"}
+              ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
 START_TIMEOUT = float(os.environ.get("EASYNNV_START_TIMEOUT", "600"))  # to open the link at first
 IDLE_TIMEOUT = float(os.environ.get("EASYNNV_IDLE_TIMEOUT", "120"))  # seconds without a tab
 SHUTDOWN_GRACE = 10.0  # after the last tab closes, a reloaded page has this long to reconnect
@@ -184,59 +180,17 @@ class JobError(ValueError):
     pass
 
 
-# Marabou options a job may set (name -> (flag, check)); anything else is refused.
-def _int(low, high):
-    return lambda v: isinstance(v, int) and not isinstance(v, bool) and low <= v <= high
-
-
-MARABOU_OPTIONS = {
-    "workers": ("--num-workers", _int(1, 64)),
-    "queryTimeout": ("--timeout", _int(0, 86400)),
-    "seed": ("--seed", _int(0, 2**31)),
-    "tightening": ("--tightening-strategy", lambda v: v in ("deeppoly", "sbt", "none")),
-    "snc": ("--snc", lambda v: isinstance(v, bool)),
-}
-# Name in requests -> how Vehicle runs it (the image has Marabou only).
-SOLVERS = {"Marabou": {"executable": "Marabou", "options": MARABOU_OPTIONS}}
-
-
-def solver_args(options, allowed=MARABOU_OPTIONS):
-    """Validated solver options as one --solver-args string ("" if none)."""
-    if options is None:
-        return ""
-    if not isinstance(options, dict):
-        raise JobError("solverOptions must be an object")
-    parts = []
-    for name, value in options.items():
-        if name not in allowed or not allowed[name][1](value):
-            raise JobError(f"invalid solver option {name}")
-        flag = allowed[name][0]
-        if isinstance(value, bool):
-            if value:
-                parts.append(flag)
-        else:
-            parts.extend([flag, str(value)])
-    return " ".join(parts)
-
-
 def build_command(job, folder):
     """Validate a job and write its files. Returns the arguments for `vehicle --json verify`, which
     writes the plans and counterexamples to `cache` in the job's folder."""
     if not isinstance(job, dict):
         raise JobError("the job must be a JSON object")
-    solver = job.get("solver", next(iter(SOLVERS), "Marabou"))
-    if solver not in SOLVERS:
-        raise JobError(f"unknown solver; available: {', '.join(SOLVERS)}")
     spec = job.get("specification")
     if not isinstance(spec, str) or not spec.strip():
         raise JobError("the specification is missing")
     with open(os.path.join(folder, "spec.vcl"), "w", encoding="utf-8") as f:
         f.write(spec)
-    args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver]["executable"],
-            "--cache", "cache"]
-    extra = solver_args(job.get("solverOptions"), SOLVERS[solver]["options"])
-    if extra:
-        args.extend(["--solver-args", extra])
+    args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", "Marabou", "--cache", "cache"]
 
     def files(kind, flag):
         entries = job.get(kind, {})
@@ -405,17 +359,14 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0].split("#", 1)[0]
         if path in ("", "/"):
             path = "/index.html"
-        root, rest = (VENDOR, path[len("/vendor/"):]) if path.startswith("/vendor/") else (SITE, path.lstrip("/"))
-        file = os.path.realpath(os.path.join(root, rest))
+        file = os.path.realpath(os.path.join(SITE, path.lstrip("/")))
         kind = SITE_TYPES.get(os.path.splitext(file)[1])
-        if not file.startswith(root + os.sep) or kind is None or not os.path.isfile(file):
+        if not file.startswith(SITE + os.sep) or kind is None or not os.path.isfile(file):
             return self.reply(404, {"error": "not found"})
         with open(file, "rb") as handle:
             data = handle.read()
-        if root == SITE and kind.startswith("text/"):
-            data = data.replace(CDN, b"/vendor/npm/")
-            if path == "/index.html":  # tells the page it is the app, not the public site
-                data = data.replace(b"<html ", b'<html data-app="1" ', 1)
+        if path == "/index.html":  # tells the page it is the app, not the public site
+            data = data.replace(b"<html ", b'<html data-app="1" ', 1)
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
@@ -445,7 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"files": folder_files()})
         if path == "/file":
             return self.send_folder_file(query)
-        self.reply(200, {"versions": VERSIONS, "solvers": list(SOLVERS), "busy": job_lock.locked(),
+        self.reply(200, {"versions": VERSIONS, "busy": job_lock.locked(),
                          "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT, "limits": LIMITS,
                          "maxFilesMB": MAX_FILES_MB, "folder": has_folder()})
 

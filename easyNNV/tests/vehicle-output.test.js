@@ -1,28 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseVehicleOutput } from "../src/vehicle/output.js";
+import { displayText, parseVehicleOutput } from "../src/vehicle/output.js";
 
-const red = (s) => `\x1b[91m${s}\x1b[m`;
-const green = (s) => `\x1b[92m${s}\x1b[m`;
-
-test("reads results after progress lines that end with a carriage return, with colour codes", () => {
-  // As Vehicle 0.29 prints it when stdout is not a terminal (Iris example, two properties).
+test("text output: redraws and colour codes removed; warnings and errors read", () => {
+  assert.equal(displayText("  p [..] 0/2\r  p [==] 2/2\n\x1b[91m✗\x1b[m"), "  p [==] 2/2\n✗");
   const output = [
-    "Verifying properties:",
-    "  property1 [......] 0/2 queries\r",
-    `    result: ${red("✗")} - Marabou found a counterexample`,
-    "      x: [ 4.3, 3.0, 3.85896, 0.1 ]",
-    "  property5 [......] 0/2 queries\r  property5 [======] 2/2 queries",
-    `    result: ${green("🗸")} - Marabou proved no counterexample exists`,
-    "",
+    "Warning: In property 'robust', at least one of the generated queries contains a strict inequality.",
+    "  More text about it.",
+    "Warning: something else",
+    "Error: syntax error at line 9",
+    "  details",
   ].join("\n");
-  const { properties } = parseVehicleOutput(output);
-  assert.deepEqual(
-    properties.map((p) => [p.name, p.verdict, p.done, p.total]),
-    [
-      ["property1", "false", 0, 2],
-      ["property5", "proved", 2, 2],
-    ],
-  );
-  assert.equal(properties[0].values[0].text, "[ 4.3, 3.0, 3.85896, 0.1 ]");
+  const r = parseVehicleOutput(output);
+  assert.deepEqual([...r.strict], ["robust"]);
+  assert.deepEqual(r.warnings, ["something else"]);
+  assert.equal(r.error, "Error: syntax error at line 9\n  details");
 });

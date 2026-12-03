@@ -18,27 +18,6 @@ export function p(...parts) {
   return fill(el("p"), parts);
 }
 
-/** The "In short" box at the top of a page. */
-export function inShort(...content) {
-  const box = el("section", "docs-short");
-  box.setAttribute("aria-label", "In short");
-  box.append(el("p", "docs-eyebrow", "In short"));
-  return fill(box, content);
-}
-
-/** Small cards side by side: [{ title, text, tone? }]; tone adds a coloured marker (certified, counterexample, unknown). */
-export function cards(items, className = "") {
-  const list = el("ul", `docs-cards ${className}`.trim());
-  for (const item of items) {
-    const li = el("li", item.tone ? `docs-card tone-${item.tone}` : "docs-card");
-    const title = el("strong", "docs-card-title");
-    fill(title, item.title);
-    li.append(title, fill(el("p"), item.text));
-    list.append(li);
-  }
-  return list;
-}
-
 /** A definition list: [[term, description], …]; term and description can be strings or nodes. */
 export function defs(items, className = "") {
   const dl = el("dl", `docs-defs ${className}`.trim());
@@ -191,10 +170,3 @@ export function docsPage({ header = [], sections, className = "", toc = false })
   return layout;
 }
 
-/** Page title with an optional one-line subtitle. */
-export function pageTitle(title, subtitle) {
-  const head = el("header", "docs-title");
-  head.append(el("h1", "", title));
-  if (subtitle) head.append(fill(el("p", "docs-subtitle"), subtitle));
-  return head;
-}

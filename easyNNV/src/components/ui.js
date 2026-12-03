@@ -78,19 +78,6 @@ export function statusPill(state, label) {
   return pill;
 }
 
-/** A short title, one sentence, and the actions that start the work. */
-export function emptyState({ title, text, actions = [] }) {
-  const box = el("div", "empty-state");
-  if (title) box.append(el("h3", "", title));
-  if (text) box.append(el("p", "", text));
-  if (actions.length) {
-    const row = el("div", "button-row");
-    row.append(...actions);
-    box.append(row);
-  }
-  return box;
-}
-
 /** A segmented switch: options [{value, label}], one active. */
 export function segmented({ options, value, onChange, label }) {
   const group = el("div", "segmented");
@@ -117,13 +104,6 @@ export function button(text, { primary = false, onClick, disabled = false, title
   if (title) node.title = title;
   if (onClick) node.addEventListener("click", onClick);
   return node;
-}
-
-/** A section heading with optional trailing nodes (ⓘ, links, small actions). */
-export function sectionHeading(text, ...extra) {
-  const h = el("h3", "section-heading", text);
-  for (const node of extra) h.append(" ", node);
-  return h;
 }
 
 /** Copy text to the clipboard from a button, with brief feedback. */
