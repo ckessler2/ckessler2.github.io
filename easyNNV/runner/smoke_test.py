@@ -1,12 +1,9 @@
-"""Smoke test for the runner image: python3 smoke_test.py IMAGE [marabou|abcrown|abcrown-gpu]
+"""Smoke test for the runner image: python3 smoke_test.py IMAGE
 
-Starts the image the way the Quick start tells users to (hardened, port on 127.0.0.1 only), reads
+Starts the image the way Get started tells users to (hardened, port on 127.0.0.1 only), reads
 the key from the link it prints, then checks the example verification, the page and its
-bundled libraries, the request checks, and that the app stops itself. The second argument is the
-image's variant (runner/Dockerfile), which decides its one solver: Marabou (marabou) or
-alpha-beta-CROWN (abcrown, abcrown-gpu; without a GPU the latter runs on the CPU, as on the build
-machines). Every verification runs with that solver; the other must be refused.
-The daily image build publishes an image only if this passes.
+bundled libraries, the request checks, your-folder mode (-v …:/work), the command-line mode,
+and that the app stops itself. The daily image build publishes an image only if this passes.
 """
 
 import base64
@@ -15,19 +12,18 @@ import json
 import os
 import re
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 IMAGE = sys.argv[1]
-VARIANT = sys.argv[2] if len(sys.argv) > 2 else "marabou"
-if VARIANT not in ("marabou", "abcrown", "abcrown-gpu"):
-    raise SystemExit("the variant is marabou, abcrown or abcrown-gpu")
-ABCROWN = VARIANT.startswith("abcrown")
-SOLVER, OTHER = ("alpha-beta-CROWN", "Marabou") if ABCROWN else ("Marabou", "alpha-beta-CROWN")
+SOLVER = "Marabou"
 PORT = "8765"
 URL = f"http://127.0.0.1:{PORT}"
 ORIGIN = f"http://127.0.0.1:{PORT}"  # the app's own page
@@ -38,7 +34,8 @@ HARDENING = ["--platform=linux/amd64", "--init", "--read-only", "--tmpfs", "/tmp
              "--security-opt=no-new-privileges", "--memory=4g", "--cpus=2", "--pids-limit=256"]
 
 
-def request(path, body=None, origin=ORIGIN, token="current", host=None, content_type="application/json", tab=TAB, extra=None):
+def request(path, body=None, origin=ORIGIN, token="current", host=None, content_type="application/json", tab=TAB, extra=None,
+            method=None):
     token = TOKEN if token == "current" else token
     headers = {"Content-Type": content_type, **(extra or {})}
     if tab:
@@ -50,21 +47,21 @@ def request(path, body=None, origin=ORIGIN, token="current", host=None, content_
     if host:
         headers["Host"] = host
     data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
-    req = urllib.request.Request(URL + path, data=data, headers=headers, method="POST" if data else "GET")
+    req = urllib.request.Request(URL + path, data=data, headers=headers, method=method or ("POST" if data else "GET"))
     try:
         with urllib.request.urlopen(req, timeout=300) as response:
-            return response.status, response.read().decode()
+            return response.status, response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
-        return error.code, error.read().decode()
+        return error.code, error.read().decode("utf-8", "replace")
 
 
-def start(*extra_env, connect=True):
+def start(*extra_env, connect=True, docker_args=()):
     """Start the app; read the key from the link it prints; optionally check in as a tab."""
     global TOKEN
     env = [a for e in extra_env for a in ("-e", e)]
     name = "easynnv-smoke-" + secrets.token_hex(4)
     subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{PORT}:8765",
-                    *HARDENING, *env, IMAGE], check=True, capture_output=True)
+                    *HARDENING, *docker_args, *env, IMAGE], check=True, capture_output=True)
     for _ in range(60):
         link = re.search(rf"http://127\.0\.0\.1:{PORT}/#/verify\?token=([0-9a-f]{{32}})", logs(name))
         if link:
@@ -139,7 +136,7 @@ try:
                 for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
     check("true property is proved", finished.get("belowTwoAndAHalf") is True, body)
     check("false property is refuted", finished.get("belowOneAndAHalf") is False, body)
-    check("plans and the counterexample are sent", {e["type"] for e in events} >= {"plan", "assignments", "queries"}, body)
+    check("plans and the counterexample are sent", {e["type"] for e in events} >= {"plan", "assignments"}, body)
     plans = {e["property"]: e["queries"] for e in events if e["type"] == "plan"}
     check("plans are read (one query each)", plans == {"belowOneAndAHalf": 1, "belowTwoAndAHalf": 1}, plans)
     check("no colour codes in output", "\x1b[" not in output)
@@ -147,32 +144,17 @@ try:
         with open(os.environ["EASYNNV_SMOKE_OUTPUT"], "w") as handle:
             handle.write(body)
 
-    status, body = request("/compile", job)
-    compiled = [json.loads(line) for line in body.splitlines() if line]
-    queries = next((e["files"] for e in compiled if e["type"] == "queries"), {})
-    check("compile returns plans and query files", status == 200 and "1" in queries.get("belowOneAndAHalf", {})
-          and any(e["type"] == "plan" for e in compiled), body[:2000])
     check("solver options are checked", request("/verify", {**job, "solverOptions": {"dump": "/x"}})[0] == 400)
-
-    # This variant's one solver.
+    check("Marabou's options are accepted",
+          request("/verify", {**job, "solverOptions": {"workers": 2, "snc": True, "tightening": "sbt"}})[0] == 200)
     info = json.loads(request("/status")[1])
-    check(f"offers {SOLVER} only", info["solvers"] == [SOLVER], str(info["solvers"]))
-    check("reports its variant", info["versions"].get("variant") == VARIANT, str(info["versions"].get("variant")))
-    check(f"refuses {OTHER}", request("/verify", {**job, "solver": OTHER})[0] == 400)
-    # Where alpha-beta-CROWN runs: the build machines have no GPU, so the GPU image must fall back
-    # to the CPU (and say so); the CPU image never claims a GPU.
-    check("reports no GPU here", info["versions"].get("gpu") is False, str(info["versions"].get("gpu")))
-    if ABCROWN:
-        check("reports alpha-beta-CROWN's version", re.fullmatch(r"[0-9.]+", info["versions"].get("abcrown", "")) is not None,
-              str(info["versions"].get("abcrown")))
-        check("compile gives VNN-LIB queries", "vnnlib-version" in queries.get("belowOneAndAHalf", {}).get("1", ""))
-        check("its options are accepted", request("/verify", {**job, "solverOptions": {"queryTimeout": 60, "batchSize": 256, "seed": 1}})[0] == 200)
-        check("Marabou-only options are refused", request("/verify", {**job, "solverOptions": {"workers": 2}})[0] == 400)
-    else:
-        check("compile gives Marabou queries", "vnnlib-version" not in queries.get("belowOneAndAHalf", {}).get("1", "x"))
+    check("offers Marabou only", info["solvers"] == ["Marabou"], str(info["solvers"]))
+    check("other solvers are refused", request("/verify", {**job, "solver": "alpha-beta-CROWN"})[0] == 400)
+    check("compiling alone is gone", request("/compile", job)[0] == 404)
+    check("no folder unless one is mounted", info.get("folder") is False and request("/files")[0] == 404, str(info.get("folder")))
 
     # A property per dataset element (robust!0, robust!1, …): the page matches Vehicle's events to the
-    # plans and query files by these keys, so all three must agree.
+    # plans by these keys, so both must agree.
     data = lambda name: base64.b64encode(open(os.path.join(HERE, "example", name), "rb").read()).decode()
     status, body = request("/verify", {
         "specification": open(os.path.join(HERE, "example", "points.vcl")).read(),
@@ -185,18 +167,16 @@ try:
     verdicts = {key(e["event"]["contents"][0]): e["event"]["contents"][1]
                 for e in events if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
     plan_keys = {e["property"] for e in events if e["type"] == "plan"}
-    query_keys = set(next((e["files"] for e in events if e["type"] == "queries"), {}))
     check("dataset elements: verdicts", verdicts == {"nearPoints!0": True, "nearPoints!1": False}, body[-3000:])
     status, body = request("/verify", {
         "specification": open(os.path.join(HERE, "example", "points.vcl")).read(),
         "networks": {"f": {"data": data("model.onnx")}},
         "datasets": {"points": {"data": data("points.idx"), "extension": "csv"}}, "solver": SOLVER})
     check("datasets other than IDX are refused", status == 400 and "IDX" in body, body[:300])
-    check("dataset elements: plans and query files use the same keys",
-          plan_keys == query_keys == set(verdicts), f"{plan_keys} {query_keys} {set(verdicts)}")
+    check("dataset elements: plans use the same keys", plan_keys == set(verdicts), f"{plan_keys} {set(verdicts)}")
 
     # A small convolutional network in the style of older ONNX files (SAME padding, a Reshape to a
-    # fixed batch size; example/make-model.js), with every solver this image has.
+    # fixed batch size; example/make-model.js).
     conv = {
         "specification": open(os.path.join(HERE, "example", "conv.vcl")).read(),
         "networks": {"g": {"data": base64.b64encode(open(os.path.join(HERE, "example", "conv.onnx"), "rb").read()).decode()}},
@@ -235,8 +215,7 @@ try:
     missing = [u for u in libraries if get(u.replace("https://cdn.jsdelivr.net/npm/", "/vendor/npm/"))[0] != 200]
     check(f"bundled libraries present ({len(libraries)})", len(libraries) >= 3 and not missing, " ".join(missing))
     listed = " ".join(json.loads(request("/status")[1])["versions"]["packages"])
-    own = "alpha-beta-CROWN: torch==" if ABCROWN else "maraboupy=="
-    check("status lists packages", "vehicle" in listed.lower() and own in listed, listed[:300])
+    check("status lists packages", "vehicle" in listed.lower() and "maraboupy==" in listed, listed[:300])
 
     check("wrong origin rejected", request("/status", origin="https://evil.example")[0] == 403)
     check("missing origin rejected", request("/status", origin=None)[0] == 403)
@@ -306,6 +285,75 @@ try:
 
     name = start("EASYNNV_IDLE_TIMEOUT=5")
     check("runner stops when the page goes quiet", wait_for_exit(name, 30), logs(name))
+
+    # Your folder, mounted at /work (as Get started's "Use this folder" does; on Linux with your
+    # user id, so saved files are yours).
+    work = tempfile.mkdtemp(prefix="easynnv-work-")
+    outside = tempfile.mkdtemp(prefix="easynnv-outside-")
+    try:
+        os.makedirs(os.path.join(work, "nets"))
+        os.makedirs(os.path.join(work, ".hidden"))
+        shutil.copy(os.path.join(HERE, "example", "spec.vcl"), work)
+        shutil.copy(os.path.join(HERE, "example", "model.onnx"), os.path.join(work, "nets"))
+        shutil.copy(os.path.join(HERE, "example", "spec.vcl"), os.path.join(work, ".hidden"))
+        open(os.path.join(work, "notes.txt"), "w").write("not listed")
+        open(os.path.join(outside, "secret.vcl"), "w").write("secret")
+        os.symlink(os.path.join(outside, "secret.vcl"), os.path.join(work, "link.vcl"))
+        os.chmod(work, 0o777)
+        name = start("EASYNNV_IDLE_TIMEOUT=15", docker_args=("-v", f"{work}:/work", "--user", f"{os.getuid()}:{os.getgid()}"))
+        quote = lambda path: "/file?path=" + urllib.parse.quote(path)
+        check("folder: status says a folder is mounted", json.loads(request("/status")[1]).get("folder") is True)
+        status, body = request("/files")
+        listed = [f["path"] for f in json.loads(body).get("files", [])] if status == 200 else body
+        check("folder: lists .vcl, .onnx and .idx files, not hidden or other files",
+              listed == ["nets/model.onnx", "spec.vcl"], str(listed))
+        status, body = request(quote("nets/model.onnx"))
+        check("folder: reads a file", status == 200 and len(body) > 100, str(status))
+        check("folder: no way out", all(request(quote(p))[0] == 404 for p in
+              ("../etc/passwd.vcl", "/etc/passwd", "nets/../../x.vcl", "link.vcl", "notes.txt")))
+        saved = "-- saved by the smoke test\n" + open(os.path.join(HERE, "example", "spec.vcl")).read()
+        status, body = request(quote("nets/new.vcl"), saved.encode(), content_type="text/plain", method="PUT")
+        check("folder: saves a .vcl file", status == 200 and open(os.path.join(work, "nets", "new.vcl")).read() == saved, body)
+        check("folder: saves only .vcl files", request(quote("nets/model.onnx"), b"x", content_type="text/plain", method="PUT")[0] == 400
+              and request(quote("new.txt"), b"x", content_type="text/plain", method="PUT")[0] == 400)
+        check("folder: saving needs the key", request(quote("x.vcl"), b"x", content_type="text/plain", method="PUT", token=None)[0] == 401)
+        check("folder: nothing written outside", open(os.path.join(outside, "secret.vcl")).read() == "secret"
+              and request(quote("link.vcl"), b"x", content_type="text/plain", method="PUT")[0] == 400)
+        request("/shutdown", f"{TOKEN} {TAB}".encode(), token=None, content_type="text/plain", tab=None)
+        wait_for_exit(name, 30)
+
+        # Command-line mode: the image runs the command it is given, here Vehicle on the folder.
+        # Vehicle writes a compiled copy (spec.vclo) beside the specification, so the folder is
+        # writable, and on Linux the container runs as your user (as Get started says).
+        cli = subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", "-v", f"{work}:/work", "-w", "/work",
+                              "--user", f"{os.getuid()}:{os.getgid()}", IMAGE, "vehicle", "verify", "--specification", "spec.vcl", "--network", "f:nets/model.onnx",
+                              "--solver", "Marabou"], capture_output=True, text=True, timeout=300)
+        text = cli.stdout + cli.stderr
+        check("command line: vehicle verify runs on the folder",
+              "belowTwoAndAHalf" in text and "belowOneAndAHalf" in text and "Traceback" not in text, text[-2000:])
+        def ci(*extra):
+            return subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", "-v", f"{work}:/work", "-w", "/work",
+                                   "--user", f"{os.getuid()}:{os.getgid()}", IMAGE, "easynnv-verify", "--specification",
+                                   "spec.vcl", "--network", "f:nets/model.onnx", "--solver", "Marabou", *extra],
+                                  capture_output=True, text=True, timeout=300)
+        some = ci()
+        check("command line: easynnv-verify exits 1 when a property does not hold",
+              some.returncode == 1 and "belowOneAndAHalf: does not hold" in some.stdout
+              and "belowTwoAndAHalf: holds" in some.stdout, some.stdout + some.stderr)
+        held = ci("--property", "belowTwoAndAHalf")
+        check("command line: easynnv-verify exits 0 when all hold", held.returncode == 0, held.stdout + held.stderr)
+        broken = ci("--property", "noSuchProperty")
+        check("command line: easynnv-verify exits 2 on an error", broken.returncode == 2, broken.stdout + broken.stderr)
+        version = subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", IMAGE, "Marabou", "--version"],
+                                 capture_output=True, text=True, timeout=120)
+        check("command line: Marabou runs too", version.returncode == 0, version.stdout + version.stderr)
+        missing = subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", IMAGE, "no-such-command"],
+                                 capture_output=True, text=True, timeout=120)
+        check("command line: an unknown command fails clearly", missing.returncode != 0 and "Cannot run" in missing.stderr,
+              missing.stderr)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        shutil.rmtree(outside, ignore_errors=True)
 
     name = start("EASYNNV_START_TIMEOUT=5", connect=False)
     check("app stops if its link is never opened", wait_for_exit(name, 30), logs(name))

@@ -1,13 +1,12 @@
-# Builds the easyNNV runner image with the newest Vehicle and Marabou, smoke-tests it, and
-# publishes it to ghcr.io/ckessler2/easynnv-runner. Runs daily, so the image tracks new releases.
-# Two variants (runner/Dockerfile targets), each with one solver, built and published
-# independently: marabou (tags latest, REVISION, …) and abcrown, with alpha-beta-CROWN instead of
-# Marabou (the same tags + "-abcrown"), and abcrown-gpu, the same on NVIDIA GPUs ("-abcrown-gpu";
-# tested without a GPU, so on its CPU fallback).
-# An image is published only if the smoke test passes and something changed (base image,
-# any installed package version, or the runner's own files), so users don't re-download daily.
-# Each published image is also tagged with its revision (date-commit), which /status reports, so a
-# run can be repeated with exactly the same image. A failed scheduled build opens an issue.
+# Builds the easyNNV runner image with the newest Vehicle and Marabou, tests it (smoke test, the
+# page's reading of Vehicle's output, and every tutorial example under Open), and publishes it to
+# ghcr.io/ckessler2/easynnv-runner. Runs daily, so the image tracks new releases.
+# An image is published only if the tests pass and something changed (base image, any installed
+# package version, or the runner's own files), so users don't re-download daily. Tags:
+#   latest, YYYY-MM-DD and its revision (date-commit, which /status and run records name);
+#   vehicle-X.Y.Z: the first image with each Vehicle release, never overwritten, for classes and
+#   papers that need one version that does not change.
+# A failed scheduled build opens an issue.
 name: Runner image
 
 on:
@@ -31,29 +30,10 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false  # a broken alpha-beta-CROWN must not stop the Marabou image
-      matrix:
-        variant: [marabou, abcrown, abcrown-gpu]
-    env:
-      VARIANT: ${{ matrix.variant }}
-      SUFFIX: ${{ matrix.variant != 'marabou' && format('-{0}', matrix.variant) || '' }}
-      SOLVER: ${{ matrix.variant != 'marabou' && 'alpha-beta-CROWN' || 'Marabou' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
           persist-credentials: false  # nothing later needs git credentials
-
-      # The GPU image (CUDA libraries) needs more disk than the build machine has free.
-      - name: Free disk space
-        if: matrix.variant == 'abcrown-gpu'
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          docker system prune -af > /dev/null
-          df -h /
-
-      - name: Adapter unit tests
-        run: python3 easyNNV/runner/test_adapter.py
 
       - name: Build with the newest packages
         working-directory: easyNNV
@@ -61,14 +41,12 @@ jobs:
           revision="$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
           echo "REVISION=$revision" >> "$GITHUB_ENV"
           docker pull python:3.11-slim  # also recorded in the fingerprint below
-          docker build --pull --no-cache --platform linux/amd64 --target "$VARIANT" \
+          docker build --pull --no-cache --platform linux/amd64 --target marabou \
             --build-arg REVISION="$revision" -f runner/Dockerfile -t candidate .
 
       - name: Check the newest releases were installed
         run: |
-          packages="vehicle-lang"
-          [ "$VARIANT" = marabou ] && packages="$packages maraboupy"
-          for package in $packages; do
+          for package in vehicle-lang maraboupy; do
             newest="$(curl -fsS "https://pypi.org/pypi/$package/json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["info"]["version"])')"
             installed="$(docker run --rm --entrypoint pip candidate show "$package" | sed -n 's/^Version: //p')"
             echo "$package: installed $installed, newest $newest"
@@ -76,21 +54,19 @@ jobs:
             # otherwise be skipped silently in favour of an older one.
             [ "$installed" = "$newest" ] || { echo "::error::$package $newest has no build for this image; $installed was installed"; exit 1; }
           done
-          if [ "$VARIANT" != marabou ]; then
-            newest="$(git ls-remote https://github.com/Verified-Intelligence/alpha-beta-CROWN.git HEAD | cut -f1)"
-            installed="$(docker run --rm --entrypoint cat candidate /opt/abcrown/commit)"
-            echo "alpha-beta-CROWN: installed $installed, newest $newest"
-            [ "$installed" = "$newest" ] || { echo "::error::alpha-beta-CROWN is not at its newest commit"; exit 1; }
-            docker image ls candidate --format 'Image size: {{.Size}}' | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "VEHICLE=$(docker run --rm --entrypoint pip candidate show vehicle-lang | sed -n 's/^Version: //p')" >> "$GITHUB_ENV"
 
       - name: Smoke test
         env:
           EASYNNV_SMOKE_OUTPUT: ${{ runner.temp }}/vehicle-output.txt
-        run: python3 easyNNV/runner/smoke_test.py candidate "$VARIANT"
+        run: python3 easyNNV/runner/smoke_test.py candidate
 
       - name: The page reads Vehicle's output
-        run: node easyNNV/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" "$SOLVER"
+        run: node easyNNV/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" Marabou
+
+      # Every example under Open, from the Vehicle tutorial: a new release must not break or change them.
+      - name: Tutorial examples
+        run: node easyNNV/runner/tutorial_test.mjs candidate
 
       - name: Fingerprint the contents
         id: fingerprint
@@ -99,12 +75,11 @@ jobs:
           {
             docker image inspect python:3.11-slim --format '{{index .RepoDigests 0}}'
             docker run --rm --entrypoint pip candidate freeze
-            docker run --rm --entrypoint sh candidate -c 'cat /opt/abcrown/commit /opt/abcrown/packages.txt 2>/dev/null || true'
-            cat runner/Dockerfile runner/server.py runner/vehicle-abcrown runner/install-abcrown.sh
+            cat runner/Dockerfile runner/server.py runner/easynnv-verify
             find index.html style.css css src runner/example -type f | sort | xargs sha256sum
           } > "$RUNNER_TEMP/contents.txt"
           { echo '### Image contents'; echo '```'; head -40 "$RUNNER_TEMP/contents.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          echo "tag=c-$(sha256sum "$RUNNER_TEMP/contents.txt" | cut -c1-16)$SUFFIX" >> "$GITHUB_OUTPUT"
+          echo "tag=c-$(sha256sum "$RUNNER_TEMP/contents.txt" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       # Only main publishes: pull requests and manual runs on other branches just build and test.
       - name: Publish if anything changed
@@ -119,13 +94,20 @@ jobs:
             echo "Nothing changed since the published image ($TAG); not publishing."
             exit 0
           fi
+          # The first image with each Vehicle release keeps its tag for good: never overwritten.
+          tags="$REVISION $(date -u +%Y-%m-%d) latest"
+          if docker manifest inspect "$IMAGE:vehicle-$VEHICLE" > /dev/null 2>&1; then
+            echo "vehicle-$VEHICLE already published; keeping it."
+          else
+            tags="$tags vehicle-$VEHICLE"
+          fi
           # The content tag ($TAG) goes last: it marks the image as published (checked above), so if
           # any push fails, the next run publishes again.
-          for tag in "$REVISION$SUFFIX" "$(date -u +%Y-%m-%d)$SUFFIX" "latest$SUFFIX" "$TAG"; do
+          for tag in $tags "$TAG"; do
             docker tag candidate "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
           done
-          echo "Published $IMAGE:$REVISION$SUFFIX ($TAG)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published $IMAGE:$REVISION ($TAG; tags: $tags)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report a failed scheduled build
         if: failure() && github.event_name == 'schedule'
@@ -133,7 +115,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Runner image build failed ($VARIANT)"
+          title="Runner image build failed"
           if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
               --body "The daily build of the easyNNV runner image failed: $RUN_URL. Users keep the last published image until it is fixed."

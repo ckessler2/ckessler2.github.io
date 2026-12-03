@@ -19,7 +19,8 @@ const WIND = "chapter-5/";
 /**
  * Groups of examples. Each example: spec (path), networks {name: path}, datasets {name: path or
  * {path, first}} (first: keep only the first n entries of an IDX file), parameters {name: value},
- * properties (names ticked; default all), timeout (s). `local` examples come from this site.
+ * properties (names ticked; default all), timeout (s), expect {holds, fails}: the verdicts that
+ * runner/tutorial_test.mjs checks on each image build. `local` examples come from this site.
  */
 export const EXAMPLE_GROUPS = [
   {
@@ -28,6 +29,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "tiny",
         title: "Tiny ReLU network",
+        expect: { holds: 1, fails: 1 },
         detail: "2 properties, 1 holds · about 1 s",
         local: true,
         spec: "./runner/example/spec.vcl",
@@ -42,6 +44,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "acas-p3",
         title: "ACAS Xu, property 3",
+        expect: { holds: 0, fails: 1 },
         detail: "Network 1_7 · counterexample · seconds",
         spec: "chapter-2/chapter-code/acasXu.vcl",
         networks: { acasXu: `${R}acasXu/acasXu_1_7.onnx` },
@@ -49,6 +52,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "iris",
         title: "Iris flower classifier (exercise 4)",
+        expect: { holds: 1, fails: 5 },
         detail: "1 of 6 hold · seconds",
         spec: `${R}iris/iris-possible-answers.vcl`,
         networks: { iris: `${R}iris/iris_model.onnx` },
@@ -64,6 +68,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "mnist",
         title: "MNIST robustness, 2 images",
+        expect: { holds: 2, fails: 0 },
         detail: "ε = 0.005 · both robust · about 40 s",
         spec: `${R}mnist/mnist-robustness.vcl`,
         networks: { classifier: `${R}mnist/mnist-classifier.onnx` },
@@ -73,6 +78,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "mnist-scr",
         title: "Strong classification robustness (exercise 4)",
+        expect: { holds: 2, fails: 0 },
         detail: "Both robust · about 5 s",
         spec: "chapter-3/solutions/mnist-robustness-scr.vcl",
         networks: { classifier: `${R}mnist/mnist-classifier.onnx` },
@@ -82,6 +88,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "fmnist",
         title: "Fashion-MNIST robustness, 10 images (exercise 7)",
+        expect: { holds: 10, fails: 0 },
         detail: "ε = 0.005 · all 10 robust · about 50 s",
         spec: `${FMNIST}fashionRobustness-solution.vcl`,
         networks: { classifier: `${FMNIST}fashion1l32n.onnx` },
@@ -94,6 +101,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "hyperrec",
         title: "Robustness over a box of inputs (exercise 5 sample)",
+        expect: { holds: 0, fails: 1 },
         detail: "Counterexample · seconds",
         spec: "chapter-3/solutions/hyperrec/spec.vcl",
         networks: { classifier: "chapter-3/solutions/hyperrec/adv.onnx" },
@@ -108,6 +116,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "acas-shipped",
         title: "ACAS Xu network 1_8, as shipped",
+        expect: { holds: 1, fails: 3 },
         detail: "Properties 1, 3, 4, 9 · 1 of 4 hold · seconds",
         spec: `${ACAS2}acasXu-upstream.vcl`,
         networks: { acasXu: `${ACAS2}acasXu_1_8.onnx` },
@@ -116,6 +125,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "acas-trained",
         title: "ACAS Xu network 1_8, after training",
+        expect: { holds: 4, fails: 0 },
         detail: "All 4 hold · about 20 s",
         spec: `${ACAS2}acasXu-upstream.vcl`,
         networks: { acasXu: `${ACAS2}models/acasXu_1_8_cyc3reset_e30.onnx` },
@@ -124,6 +134,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "fmnist-vanilla",
         title: "Fashion-MNIST, trained the ordinary way",
+        expect: { holds: 6, fails: 4 },
         detail: "10 images, ε = 0.02 · 6 of 10 robust · about 2 min",
         spec: `${PDT}fashionRobustness-solution.vcl`,
         networks: { classifier: `${PDT}vanilla_e100.onnx` },
@@ -136,6 +147,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "fmnist-pdt",
         title: "Fashion-MNIST, after property-driven training",
+        expect: { holds: 8, fails: 2 },
         detail: "8 of 10 robust · about 3 min",
         spec: `${PDT}fashionRobustness-solution.vcl`,
         networks: { classifier: `${PDT}capucci-models-v028/capucci_v028_e10.onnx` },
@@ -154,6 +166,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "wind",
         title: "Wind controller",
+        expect: { holds: 1, fails: 0 },
         detail: "The car stays safe · proved · seconds",
         spec: `${WIND}chapter-code/windController.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },
@@ -161,6 +174,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "wind-records",
         title: "Wind controller with records (exercise 3)",
+        expect: { holds: 1, fails: 0 },
         detail: "Proved · seconds",
         spec: `${WIND}solutions/windController-records-solution.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },
@@ -168,6 +182,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "wind-centred",
         title: "Centred stability (exercise 4)",
+        expect: { holds: 2, fails: 0 },
         detail: "Both proved · seconds",
         spec: `${WIND}solutions/windController-centred-stability-solution.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },
@@ -175,6 +190,7 @@ export const EXAMPLE_GROUPS = [
       {
         id: "wind-parameters",
         title: "Stability with parameters (challenge)",
+        expect: { holds: 1, fails: 0 },
         detail: "Proved · seconds",
         spec: `${WIND}solutions/windController-parameterised-stability-solution.vcl`,
         networks: { controller: `${WIND}chapter-code/controller.onnx` },

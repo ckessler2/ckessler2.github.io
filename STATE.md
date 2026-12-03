@@ -1,41 +1,41 @@
 # easyNNV: detailed state
 
 The current state of easyNNV (`easyNNV/`) in more detail than `CLAUDE.md` has room
-for. Edit it in place; don't append to it. Last updated 2026-11-30 (the app redesign), on `main`.
+for. Edit it in place; don't append to it. Last updated 2026-12-03 (Marabou only; folder, command-line mode, pinned tags), on `main`.
 
 ## What it is
 
-easyNNV is a static site in this folder (no build step; vanilla ES modules), served by GitHub
-Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
+easyNNV (`easyNNV/`, formerly Verify) is a static page plus one Docker image
+(`ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11) that serves the page and runs
+Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Estimate/`.
 
-- **Estimate** (`#/estimate`, `-method`, `-results`): in-browser bounds on robust accuracy for an
-  ONNX model.
-  - Certifies with CROWN (`src/bounds/crown.js`, float64).
-  - Attacks with PGD/APGD (`src/attack/`), re-checked in onnxruntime-web.
-  - tf.js and onnxruntime come from jsDelivr (`src/lib/cdn.js`) and run in a worker.
-  - Benchmarks are VNN-COMP sets (`src/spec/benchmark.js`).
-- **easyNNV** (formerly Verify): one Docker image (`ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11)
-  that serves the whole page and runs Vehicle and Marabou for it, like JupyterLab.
-  - `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. The app prints
-    `http://127.0.0.1:8765/#/verify?token=<one-time key>`; the tab keeps the key.
-  - The app marks `index.html` with `data-app="1"` and rewrites jsDelivr URLs to `/vendor/npm/…`.
-    tf.js 4.22.0, onnxruntime-web 1.20.1 and MathJax 3.2.2 are bundled from `npm pack`; keep them
-    in step with `src/lib/cdn.js` (the smoke test checks).
-  - In the app there are no tabs: the editor (`src/pages/vehicle-page.js`), and Method via the
-    status menu. On the public site the easyNNV tab is a landing page with a Windows/Linux quick
-    start and a command builder (`src/pages/verify-landing-page.js`, "Get started"). Estimate is
-    a separate tool, on the public site only.
-  - Browser side: `src/vehicle/runner-client.js` (`IN_APP`, `START_COMMAND`, key, heartbeat,
-    beacon, Stop easyNNV), `src/vehicle/output.js` (parses Vehicle's text output),
-    `src/vehicle/examples.js`, `src/vehicle/counterexample.js`.
-  - Lifetime: the app stops 10 s after the last tab closes (or on Stop easyNNV), 2 min after the
-    last heartbeat, or 10 min after start if the link is never opened.
-  - Developing the page against the app: add `-v "$PWD":/app/site:ro` (from
-    `easyNNV/`).
+- `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. The app prints
+  `http://127.0.0.1:8765/#/verify?token=<one-time key>`; the tab keeps the key.
+- The app marks `index.html` with `data-app="1"` and rewrites jsDelivr URLs to `/vendor/npm/…`.
+  tf.js 4.22.0, onnxruntime-web 1.20.1 and MathJax 3.2.2 are bundled from `npm pack`; keep them
+  in step with `src/lib/cdn.js` (the smoke test checks).
+- Tabs: Editor (`src/pages/vehicle-page.js`) and About in the app; Get started
+  (`src/pages/verify-landing-page.js`: OS tabs, two checkboxes, Use this folder and Open in
+  browser) and About on the site. About is one file, `src/pages/vehicle-method-page.js`.
+- **Your folder (optional):** `-v "${PWD}:/work"` (plus `--user "$(id -u):$(id -g)"` on Linux).
+  `/status` reports `folder`; `GET /files` lists `.vcl`/`.onnx`/`.idx` (4 levels, 2000 files,
+  sorted, no hidden folders or links out), `GET /file?path=` reads one, `PUT /file?path=` saves a
+  `.vcl` (5 MB). The page: Open lists the `.vcl` files and has Save; each input row has a
+  "From your folder…" picker.
+- **Command-line mode:** `server.py` execs its arguments if given any. `easynnv-verify`
+  (`runner/easynnv-verify`) runs `vehicle --json verify` and exits 0/1/2 (all hold / one fails /
+  error); plain `vehicle verify` exits 0 whatever the verdicts. Vehicle writes `spec.vclo` beside
+  the specification, so the folder must be writable. `cliCommand()` in `src/vehicle/command.js`.
+- Browser side: `src/vehicle/runner-client.js` (`IN_APP`, key, heartbeat, beacon, Stop easyNNV,
+  folder calls), `src/vehicle/command.js` (commands), `src/vehicle/results.js` (JSON events),
+  `src/vehicle/examples.js` (with each example's expected verdicts), `src/vehicle/counterexample.js`.
+- Lifetime: the app stops 10 s after the last tab closes (or on Stop easyNNV), 2 min after the
+  last heartbeat, or 10 min after start if the link is never opened.
+- Developing the page against the app: add `-v "$PWD":/app/site:ro` (from `easyNNV/`).
 
 ## App security model (keep it intact)
 
-- **Request checks (API: `/status`, `/verify`, `/shutdown`):**
+- **Request checks (API: `/status`, `/verify`, `/files`, `/file`, `/shutdown`):**
   - Host must be `127.0.0.1:PORT` or `localhost:PORT` (defeats DNS rebinding).
   - Same origin only: Origin must be the app's own origin, or absent with
     `Sec-Fetch-Site: same-origin`. No CORS headers at all; preflights get 403.
@@ -43,31 +43,30 @@ Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
   - `X-EasyNNV-Tab` header on every request.
   - Headers must not be repeated; chunked bodies are refused; JSON only; every error reply
     closes the connection.
-  - Solvers only from `SOLVERS` (α,β-CROWN only if `/opt/abcrown/vehicle-abcrown` exists), and
-    their options only from that solver's allowlist (`MARABOU_OPTIONS`, `ABCROWN_OPTIONS`), sent
-    as one `--solver-args`.
+  - Marabou only; its options only from `MARABOU_OPTIONS`, sent as one `--solver-args`.
+  - Folder paths: no NUL, not absolute, resolved inside `/work`, allowed extension; saving only
+    `.vcl`.
 - **Static files:** any other GET is a file under `/app/site` or `/app/vendor`, by file type, with
   path traversal checked and the Host checked (tested in the smoke test).
 - **Limits:** 32 connections and a 20 s socket timeout.
 - **Cleanup:** after every job the app kills the process group plus `kill(-1)` and wipes `/tmp`.
 - **Container flags:** `--read-only --tmpfs /tmp --cap-drop=ALL no-new-privileges --memory
   --cpus=2 --pids-limit=256 -p 127.0.0.1:8765:8765`.
-- **Smoke test:** 43 checks.
+- **Smoke test:** 65 checks (folder and command-line checks included).
 
 ## CI (`.github/workflows/runner-image.yml`)
 
 - Runs daily, on push to main (the path filter covers `easyNNV/**` except `.md`)
   and on pull requests.
-- A matrix over the two variants (`--target marabou|abcrown`, `fail-fast: false`), one solver each. Builds with
-  context `easyNNV/`, then:
-  1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed (and, for
-     abcrown, α,β-CROWN's newest commit; it reports the image size);
-  2. runs the adapter unit tests, the smoke test (`smoke_test.py candidate VARIANT`) and the
-     parser check (for each solver);
+- Builds `--target marabou` with context `easyNNV/`, then:
+  1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed;
+  2. runs the smoke test, the parser check and the tutorial test (`runner/tutorial_test.mjs`:
+     every example under Open, compared with its `expect`; about 7 minutes);
   3. fingerprints the image, which includes the site files.
-- Publishes only on main, and only if the contents changed. Tags: `c-<hash>`, the revision
-  `YYYY-MM-DD-<sha7>`, the date, and `latest`; the abcrown variant appends `-abcrown` to each.
-- A failed scheduled build opens an issue per variant.
+- Publishes only on main, and only if the contents changed. Tags: the revision
+  `YYYY-MM-DD-<sha7>`, the date, `latest`, `vehicle-X.Y.Z` only if that tag doesn't exist yet
+  (never overwritten), and the content tag `c-<hash>` last.
+- A failed scheduled build opens an issue.
 - The image build has a `vendor` stage (`node:22-slim`, `npm pack`). The smoke test needs
   `node` on the host to list the bundled libraries.
 
@@ -86,25 +85,13 @@ Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
   indices), while Vehicle prints `robust!3`; both list indices reversed. The page keys everything by
   the printed form (`addressKey`), and the server converts file names (`property_key`). The smoke
   test's `example/points.vcl` checks that events, plans and query files agree.
-- **α,β-CROWN** (`runner/vehicle-abcrown`, the image's `abcrown` variant):
-  - Vehicle 0.30 drives any non-Marabou solver by running `SOLVER QUERY --network NAME=FILE`
-    (after `--name` and `--version`), reading sat/unsat/timeout and then `NAME real [SHAPE]`
-    blocks. α,β-CROWN reads VNN-LIB 2.0 and writes that same block format.
-  - Its VNN-LIB 2.0 parser (the `vnnlib` package) rejects Vehicle's `Real` (wants `real`), and it
-    wants each tensor in the ONNX file's own shape with a batch dimension of 1 (ACAS Xu
-    `[1, 1, 1, 5]`, MNIST `[1, 1, 28, 28]`); the adapter rewrites the query and maps
-    counterexamples back. It repeats `sat` in its results file.
-  - It needs `--config` even with every option on the command line.
-  - Its default branching heuristic (kfsb) fails on a MatMul without a bias (our example
-    network, Keras exports); the adapter reruns such a query with `--branching_method intercept`.
-  - On small networks it is slower than Marabou: PyTorch starts for every query (a few seconds),
-    and BaB on the CPU is slow; e.g. ACAS Xu 1_8 took 35 s (Marabou 5 s), and the trained 1_8
-    network timed out on 2 of 4 properties at 360 s per query (Marabou: 18 s, all 4 hold).
-  - `download.pytorch.org` and Debian's mirror are blocked in the cloud sandbox: build the
-    abcrown target locally with `--build-arg TORCH_INDEX=https://pypi.org/simple` (a CUDA PyTorch,
-    about 9 GB, which fills the sandbox's disk; prune the build cache afterwards), or test in CI.
+- **α,β-CROWN** was a second solver (2026-11-30 to 12-03, in `abcrown` and `abcrown-gpu`
+  images through an adapter) and was removed to keep easyNNV small. It gave Marabou's verdicts on
+  the tutorial but was slower there (PyTorch starts per query). Its adapter and notes are in git
+  history (commit before the 2026-12-03 simplification) if it is wanted again.
 - **The official GUI:** `vehicle-lang/vehicle-specification-editor` (PyQt6, `pip install
-  vehicle-gui`) is the Vehicle team's own GUI. It uses the JSON events.
+  vehicle-gui`) is the Vehicle team's own GUI. Its release 0.3.1 imports `vehicle_lang.list`,
+  which current Vehicle lacks, so it doesn't start (checked 2026-12-02).
 - **maraboupy 2.0.0** (April 2024, still the latest) has wheels only for x86 Linux and Intel
   macOS, Python 3.8–3.11. That is why the image is amd64 on Python 3.11, and why Verify is
   useful at all: Marabou can't be pip-installed on Apple Silicon, Windows or Python 3.12+.
@@ -136,8 +123,9 @@ Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
    route for the tutorial?) or contributing the image. Wait for the owner's decision.
 2. **Done:** `vehicle --json` events, plans and assignments. Still possible: `/declarations` via
    `vehicle --json list`.
-3. **Real machines:** test Docker Desktop on Windows (PowerShell, WSL 2) and macOS, and Firefox
-   and Safari as the app's browser. Only Linux Docker and Chromium were tested.
+3. **Real machines:** Windows works (owner, 2026-12-03). Still to test: macOS (Apple Silicon
+   emulates x86), Firefox and Safari, the folder on Windows and Mac, and Open in browser in
+   PowerShell.
 4. **Estimate credibility:**
    - cross-check CROWN bounds against auto_LiRPA numerically;
    - compare with published VNN-COMP verdicts point by point;
@@ -151,7 +139,6 @@ Pages at https://ckessler2.github.io/easyNNV/. It has two tools:
    - a plan for Python 3.11's end of life (October 2027).
 7. **Smaller:**
    - a Codespaces route;
-   - a screenshot of the app (done: top of the Method page);
    - per-field `aria-label`s on the ⓘ buttons;
    - names for Fashion-MNIST class indices in the counterexample check.
 8. **Bigger, only when asked:**

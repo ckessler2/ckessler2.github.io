@@ -291,3 +291,20 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   width/height attributes now match.
 - Later (owner): About's title and subtitle removed (the page opens with the screenshot); the
   header's "easyNNV" is now the <h1> on every page (`src/app/router.js`). Smoke 52.
+
+## 2026-12-03
+
+- Owner asked for the simplification proposed after the adversarial review, plus items 1, 2, 4,
+  5 and 6 of its "missing" list. Owner reports easyNNV works on Windows.
+- Removed: α,β-CROWN (CPU and GPU images, `runner/vehicle-abcrown`, `install-abcrown.sh`,
+  `test_adapter.py`, `src/vehicle/gpu.js`), Compile and the Queries tree, "Inside easyNNV"
+  (`src/pages/about-size.js`), the command builder (now Use this folder and Open in browser), and
+  their CSS. CI builds one image, no matrix.
+- Added: folder mount at `/work` (`/files`, `/file`, Save; `--user` on Linux); command-line mode
+  (`server.py` execs its arguments; `runner/easynnv-verify` exits 0/1/2); `vehicle-X.Y.Z` tags;
+  `runner/tutorial_test.mjs` in CI with `expect` verdicts in `examples.js`; About sections "Why
+  easyNNV", "Your folder", "Scripts and CI"; run records repeat via `easynnv-verify`.
+- Docs: README, both `llms.txt`, `index.html` JSON-LD, `CITATION.cff` (version 2026.12.03),
+  CLAUDE.md, STATE.md.
+- Tests: 16 unit, smoke 65, parser check, tutorial 15/15, browser checks at 1280 and 375 px
+  (open, inputs and save with a mounted folder; Settings ⓘ).

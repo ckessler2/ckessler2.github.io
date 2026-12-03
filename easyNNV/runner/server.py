@@ -4,12 +4,16 @@ Standard library only. Meant to run inside the image (see Dockerfile), started w
 `docker run ... -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. At start it makes a
 random key and prints a link holding it (in the URL fragment, which browsers never send); the
 page opened from that link keeps the key for its tab. The app stops itself when the page goes.
+Given a command instead (`docker run ... IMAGE vehicle verify ...`), the image runs that command
+and exits: the command-line mode, for scripts and CI.
 
 Like Jupyter, everything is same-origin: the page and its API come from this server, so no
 other site is allowed in (no CORS). Requests to the API need a local Host, this page's own
 origin, the key and the tab's id:
   GET  /status    versions, solvers, whether a job is running. Each tab polls it as a heartbeat.
   POST /verify    JSON job; the reply streams newline-delimited JSON events while Vehicle runs.
+  GET  /files     the .vcl, .onnx and .idx files in your folder, if one is mounted at /work.
+  GET  /file?path=…  one of those files. PUT /file?path=… saves a .vcl file there.
   POST /shutdown  a tab is closing (sent by navigator.sendBeacon; body "<key> <tab id>").
 Everything else is a GET for the page's files (public, read-only; only a local Host).
 
@@ -36,7 +40,15 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+# Command-line mode: run the given command (e.g. vehicle verify ...) instead of the app.
+if __name__ == "__main__" and len(sys.argv) > 1:
+    try:
+        os.execvp(sys.argv[1], sys.argv[1:])
+    except OSError as error:
+        sys.exit(f"Cannot run {sys.argv[1]}: {error.strerror}")
 
 TOKEN_SHA256 = ""  # set in main(): the SHA-256 of the key in the printed link
 HOST_PORT = os.environ.get("EASYNNV_HOST_PORT", "8765")  # the port as published on the host
@@ -62,7 +74,12 @@ MAX_CONNECTIONS = 32
 SOCKET_TIMEOUT = 20  # seconds a connection may stall while sending a request or receiving output
 KEEPALIVE = 2.0  # seconds between keep-alive events while a job runs
 IN_CONTAINER = os.environ.get("EASYNNV_CONTAINER") == "1"  # set by the image; enables full clean-up
-ABCROWN = "/opt/abcrown/vehicle-abcrown"  # only in the image's abcrown variant (see the Dockerfile)
+# Your folder: mounted with -v "${PWD}:/work" (optional). The page lists, opens and saves files there.
+WORK = os.path.realpath(os.environ.get("EASYNNV_WORK", "/work"))
+FOLDER_TYPES = {".vcl", ".onnx", ".idx"}  # files the page can use (it saves only .vcl)
+MAX_FOLDER_FILES = 2000
+MAX_FOLDER_DEPTH = 4
+MAX_SAVE = 5 * 1024 * 1024  # bytes of a saved specification
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']{0,63}")
 EXTENSION = re.compile(r"[a-z0-9]{1,8}")
@@ -101,74 +118,6 @@ def check_token(value):
     return bool(TOKEN_SHA256) and hmac.compare_digest(hashlib.sha256(value.encode()).hexdigest(), TOKEN_SHA256)
 
 
-def abcrown_version():
-    """alpha-beta-CROWN's version and commit, if this image has it (see the Dockerfile)."""
-    try:
-        with open("/opt/abcrown/version", encoding="utf-8") as v, open("/opt/abcrown/commit", encoding="utf-8") as c:
-            return {"abcrown": v.read().strip(), "abcrownCommit": c.read().strip()}
-    except OSError:
-        return {}
-
-
-GPU_CHECK = """
-import json, torch
-out = {"available": torch.cuda.is_available()}
-if out["available"]:
-    major, minor = torch.cuda.get_device_capability(0)
-    out.update(name=torch.cuda.get_device_name(0), arch=f"sm_{major}{minor}", built=torch.cuda.get_arch_list(),
-               memory=round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1))
-print(json.dumps(out))
-"""
-
-
-def arch_supported(arch, built):
-    """Can a GPU of this architecture (sm_61) run a PyTorch built for these (sm_60, compute_90, ...)?
-    CUDA binaries run on the same major version with an equal or higher minor version (sm_60 code
-    on an sm_61 GPU), and PTX (compute_XY) on any GPU at least that new."""
-    def version(name):
-        digits = name.split("_")[-1]
-        return int(digits[:-1]), int(digits[-1])
-    major, minor = version(arch)
-    for target in built:
-        t_major, t_minor = version(target)
-        if target.startswith("sm_") and t_major == major and t_minor <= minor:
-            return True
-        if target.startswith("compute_") and (t_major, t_minor) <= (major, minor):
-            return True
-    return False
-
-
-def gpu_check():
-    """In the abcrown-gpu image: can alpha-beta-CROWN's PyTorch use the container's GPU? A GPU that
-    Docker passes in may still be too old (or too new) for the CUDA build of PyTorch. Sets
-    EASYNNV_DEVICE (cuda or cpu), which the adapter (vehicle-abcrown) inherits through Vehicle."""
-    result = {"gpu": False}
-    if os.environ.get("EASYNNV_VARIANT") != "abcrown-gpu":
-        return result
-    if not (os.path.exists("/dev/nvidiactl") or os.path.exists("/dev/dxg")):
-        result["gpuNote"] = "no GPU was passed to the container (start it with --gpus all)"
-    else:
-        try:
-            done = subprocess.run(["/opt/abcrown/venv/bin/python", "-c", GPU_CHECK], capture_output=True,
-                                  text=True, timeout=120)
-            found = json.loads(done.stdout.strip().splitlines()[-1])
-        except Exception as error:  # noqa: BLE001 - report, fall back to the CPU
-            found = {"available": False, "error": str(error)}
-        if not found.get("available"):
-            result["gpuNote"] = "PyTorch cannot reach the GPU (is the NVIDIA driver installed and recent?)"
-        elif not arch_supported(found["arch"], found["built"]):
-            result["gpuName"] = found["name"]
-            result["gpuNote"] = (f"{found['name']} ({found['arch']}) is not supported by this PyTorch build "
-                                 f"(it supports {', '.join(found['built'])})")
-        else:
-            result.update(gpu=True, gpuName=found["name"], gpuMemoryGB=found.get("memory"))
-    os.environ["EASYNNV_DEVICE"] = "cuda" if result["gpu"] else "cpu"
-    return result
-
-
-GPU = gpu_check()
-
-
 def versions():
     def run(*args):
         try:
@@ -184,11 +133,7 @@ def versions():
 
     return {
         "vehicle": run("vehicle", "--version"),
-        **({"maraboupy": package("maraboupy")} if shutil.which("Marabou") else {}),
-        **abcrown_version(),
-        "variant": os.environ.get("EASYNNV_VARIANT", "marabou"),
-        # Whether alpha-beta-CROWN runs on an NVIDIA GPU, and why not (see gpu_check).
-        **GPU,
+        "maraboupy": package("maraboupy"),
         "python": platform.python_version(),
         "image": os.environ.get("EASYNNV_IMAGE_REVISION", "unknown"),
         "packages": packages(),
@@ -197,14 +142,11 @@ def versions():
 
 def packages():
     """Every installed package and version (pip freeze at build time), for reproducible records."""
-    found = []
-    for path, prefix in (("/app/packages.txt", ""), ("/opt/abcrown/packages.txt", "alpha-beta-CROWN: ")):
-        try:
-            with open(path) as handle:
-                found += [prefix + line.strip() for line in handle if "==" in line]
-        except OSError:
-            pass
-    return found
+    try:
+        with open("/app/packages.txt") as handle:
+            return [line.strip() for line in handle if "==" in line]
+    except OSError:
+        return []
 
 
 VERSIONS = versions()
@@ -254,20 +196,8 @@ MARABOU_OPTIONS = {
     "tightening": ("--tightening-strategy", lambda v: v in ("deeppoly", "sbt", "none")),
     "snc": ("--snc", lambda v: isinstance(v, bool)),
 }
-ABCROWN_OPTIONS = {
-    "queryTimeout": ("--timeout", _int(1, 86400)),
-    "batchSize": ("--batch_size", _int(1, 1_000_000)),  # parallel branch-and-bound splits
-    "seed": ("--seed", _int(0, 2**31)),
-}
-
-# Name in requests -> how Vehicle runs it: executable, query format (for Compile), allowed options.
-# Only the solvers this image has are offered: Marabou in the marabou variant, alpha-beta-CROWN in
-# the abcrown variant (see the Dockerfile).
-SOLVERS = {}
-if shutil.which("Marabou"):
-    SOLVERS["Marabou"] = {"executable": "Marabou", "format": "MarabouQueries", "options": MARABOU_OPTIONS}
-if os.access(ABCROWN, os.X_OK):
-    SOLVERS["alpha-beta-CROWN"] = {"executable": ABCROWN, "format": "VNNLibQueries", "options": ABCROWN_OPTIONS}
+# Name in requests -> how Vehicle runs it (the image has Marabou only).
+SOLVERS = {"Marabou": {"executable": "Marabou", "options": MARABOU_OPTIONS}}
 
 
 def solver_args(options, allowed=MARABOU_OPTIONS):
@@ -289,10 +219,9 @@ def solver_args(options, allowed=MARABOU_OPTIONS):
     return " ".join(parts)
 
 
-def build_command(job, folder, mode="verify"):
-    """Validate a job and write its files. Returns the arguments for `vehicle --json verify`
-    (mode "verify") or `vehicle compile queries` (mode "compile"); either writes the queries and
-    plans to `cache` in the job's folder."""
+def build_command(job, folder):
+    """Validate a job and write its files. Returns the arguments for `vehicle --json verify`, which
+    writes the plans and counterexamples to `cache` in the job's folder."""
     if not isinstance(job, dict):
         raise JobError("the job must be a JSON object")
     solver = job.get("solver", next(iter(SOLVERS), "Marabou"))
@@ -303,15 +232,11 @@ def build_command(job, folder, mode="verify"):
         raise JobError("the specification is missing")
     with open(os.path.join(folder, "spec.vcl"), "w", encoding="utf-8") as f:
         f.write(spec)
-    if mode == "compile":
-        args = ["vehicle", "compile", "queries", "--format", SOLVERS[solver]["format"], "--specification",
-                "spec.vcl", "--output", "cache"]
-    else:
-        args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver]["executable"],
-                "--cache", "cache"]
-        extra = solver_args(job.get("solverOptions"), SOLVERS[solver]["options"])
-        if extra:
-            args.extend(["--solver-args", extra])
+    args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", SOLVERS[solver]["executable"],
+            "--cache", "cache"]
+    extra = solver_args(job.get("solverOptions"), SOLVERS[solver]["options"])
+    if extra:
+        args.extend(["--solver-args", extra])
 
     def files(kind, flag):
         entries = job.get(kind, {})
@@ -352,7 +277,7 @@ def build_command(job, folder, mode="verify"):
     if not isinstance(properties, list) or not all(isinstance(p, str) and NAME.fullmatch(p) for p in properties):
         raise JobError("properties must be a list of property names")
     for name in properties:
-        args.extend(["--declaration" if mode == "compile" else "--property", name])
+        args.extend(["--property", name])
     timeout = job.get("timeout", 600)
     if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1 <= timeout <= MAX_TIMEOUT:
         raise JobError(f"timeout must be a whole number of seconds from 1 to {MAX_TIMEOUT}")
@@ -508,16 +433,64 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(403, {"error": "origin not allowed"})
 
     def do_GET(self):
-        if self.path != "/status":
+        path, _, query = self.path.partition("?")
+        if path not in ("/status", "/files", "/file"):
             return self.serve_site()
         if not self.allowed():
             return
-        if self.path != "/status":
-            return self.reply(404, {"error": "not found"})
         tab_seen(self.header("X-EasyNNV-Tab"))
+        if path == "/files":
+            if not has_folder():
+                return self.reply(404, {"error": "no folder mounted"})
+            return self.reply(200, {"files": folder_files()})
+        if path == "/file":
+            return self.send_folder_file(query)
         self.reply(200, {"versions": VERSIONS, "solvers": list(SOLVERS), "busy": job_lock.locked(),
                          "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT, "limits": LIMITS,
-                         "maxFilesMB": MAX_FILES_MB})
+                         "maxFilesMB": MAX_FILES_MB, "folder": has_folder()})
+
+    def send_folder_file(self, query):
+        file = folder_path(query)
+        if file is None or not os.path.isfile(file):
+            return self.reply(404, {"error": "no such file in your folder"})
+        if os.path.getsize(file) > MAX_FILES_MB * 1024 * 1024:
+            return self.reply(413, {"error": f"larger than {MAX_FILES_MB} MB"})
+        try:
+            with open(file, "rb") as handle:
+                data = handle.read()
+        except OSError:
+            return self.reply(403, {"error": "cannot read this file"})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_PUT(self):
+        """Save a specification (.vcl) into your folder."""
+        if not self.allowed():
+            return
+        path, _, query = self.path.partition("?")
+        if path != "/file":
+            return self.reply(404, {"error": "not found"})
+        tab_seen(self.header("X-EasyNNV-Tab"))
+        file = folder_path(query)
+        if file is None or not file.endswith(".vcl") or not os.path.isdir(os.path.dirname(file)):
+            return self.reply(400, {"error": "only .vcl files in your folder can be saved"})
+        length = self.body_length(MAX_SAVE)
+        if length is None:
+            return
+        data = self.rfile.read(length)
+        try:
+            data.decode("utf-8")
+            with open(file, "wb") as handle:
+                handle.write(data)
+        except UnicodeDecodeError:
+            return self.reply(400, {"error": "a specification is UTF-8 text"})
+        except OSError as error:
+            return self.reply(403, {"error": f"cannot write there ({error.strerror})"})
+        self.reply(200, {"saved": os.path.relpath(file, WORK).replace(os.sep, "/")})
 
     def do_POST(self):
         if self.path == "/shutdown":
@@ -534,7 +507,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"closed": True})
         if not self.allowed():
             return
-        if self.path not in ("/verify", "/compile"):
+        if self.path != "/verify":
             return self.reply(404, {"error": "not found"})
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return self.reply(415, {"error": "send application/json"})
@@ -546,21 +519,20 @@ class Handler(BaseHTTPRequestHandler):
         if not job_lock.acquire(blocking=False):  # before reading: one upload at a time
             return self.reply(409, {"error": "a job is already running"})
         try:
-            self.run_job(self.rfile.read(length), tab, self.path[1:])
+            self.run_job(self.rfile.read(length), tab)
         finally:
             job_lock.release()
 
-    def run_job(self, body, tab, mode):
-        """Run `vehicle --json verify` or `vehicle compile queries` and stream newline-delimited JSON:
-        started; output (Vehicle's warnings and errors, as text); vehicle (each JSON event of a
-        verification); plan (each property's query tree, as soon as Vehicle writes it); queries
-        (compile only: the query files); assignments (counterexamples and witnesses, as IDX in
-        base64); done."""
+    def run_job(self, body, tab):
+        """Run `vehicle --json verify` and stream newline-delimited JSON: started; output (Vehicle's
+        warnings and errors, as text); vehicle (each JSON event of a verification); plan (each
+        property's query tree once Vehicle writes it: the page counts its queries for the progress
+        bar); assignments (counterexamples and witnesses, as IDX in base64); done."""
         global current
         folder = tempfile.mkdtemp(prefix="job-")
         try:
             job = json.loads(body)
-            args, timeout = build_command(job, folder, mode)
+            args, timeout = build_command(job, folder)
         except (ValueError, TypeError, OverflowError, RecursionError) as error:  # incl. JobError
             shutil.rmtree(folder, ignore_errors=True)
             return self.reply(400, {"error": str(error) if isinstance(error, JobError) else "invalid JSON"})
@@ -632,8 +604,6 @@ class Handler(BaseHTTPRequestHandler):
                 elif kind == "stderr":
                     for item in errors.feed(text):
                         send({"type": "output", "text": error_text(item) if isinstance(item, dict) else ANSI.sub("", item)})
-                elif mode == "compile":
-                    send({"type": "output", "text": ANSI.sub("", text)})
                 else:
                     for item in events.feed(text):
                         send({"type": "vehicle", "event": item} if isinstance(item, dict)
@@ -641,7 +611,6 @@ class Handler(BaseHTTPRequestHandler):
             if outcome == "finished":
                 for plan in plans.new(final=True):
                     send(plan)
-                send({"type": "queries", "files": query_files(cache)})
                 for event in assignments(cache):
                     send(event)
             clean_up(process, folder)
@@ -658,8 +627,6 @@ class Handler(BaseHTTPRequestHandler):
 
 # --- reading Vehicle's results -----------------------------------------------------------------
 
-MAX_QUERY_TEXT = 64 * 1024  # characters of each query file sent to the page
-MAX_QUERIES_TOTAL = 16 * 1024 * 1024  # characters of query files in all
 MAX_ASSIGNMENT = 4 * 1024 * 1024  # bytes of each counterexample file
 
 
@@ -790,30 +757,6 @@ class PlanWatcher:
         return found
 
 
-def query_files(cache):
-    """The query files Vehicle wrote ({property!index: {number: text}}), within size limits."""
-    files = {}
-    total = 0
-    pattern = re.compile(r"(.+)-query(\d+)\.txt")
-    try:
-        names = sorted(os.listdir(cache))
-    except OSError:
-        return files
-    for name in names:
-        match = pattern.fullmatch(name)
-        if not match:
-            continue
-        with open(os.path.join(cache, name), encoding="utf-8", errors="replace") as handle:
-            text = handle.read(MAX_QUERY_TEXT + 1)
-        if total + len(text) > MAX_QUERIES_TOTAL:
-            text = ""
-        total += len(text)
-        if len(text) > MAX_QUERY_TEXT:
-            text = text[:MAX_QUERY_TEXT] + "\n… (cut here; the full file is larger)"
-        files.setdefault(property_key(match.group(1)), {})[match.group(2)] = text
-    return files
-
-
 def assignments(cache):
     """Counterexamples and witnesses Vehicle saved (one IDX file per variable), as events."""
     try:
@@ -831,6 +774,49 @@ def assignments(cache):
                     variables[variable.strip('"')] = base64.b64encode(handle.read()).decode()
         events.append({"type": "assignments", "property": name[: -len("-assignments")], "variables": variables})
     return events
+
+
+# --- your folder (optional) --------------------------------------------------------------------
+
+
+def has_folder():
+    return os.path.isdir(WORK)
+
+
+def folder_files():
+    """The usable files in your folder ([{path, size}]), a few levels deep, hidden folders skipped."""
+    found = []
+    for root, dirs, names in os.walk(WORK):
+        depth = 0 if root == WORK else os.path.relpath(root, WORK).count(os.sep) + 1
+        dirs[:] = sorted(d for d in dirs if depth < MAX_FOLDER_DEPTH and not d.startswith(".")
+                         and d not in ("node_modules", "__pycache__"))
+        for name in sorted(names):
+            if name.startswith(".") or os.path.splitext(name)[1].lower() not in FOLDER_TYPES:
+                continue
+            path = os.path.join(root, name)
+            if not os.path.realpath(path).startswith(WORK + os.sep):  # a link out of the folder
+                continue
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                continue
+            found.append({"path": os.path.relpath(path, WORK).replace(os.sep, "/"), "size": size})
+            if len(found) >= MAX_FOLDER_FILES:
+                break
+        if len(found) >= MAX_FOLDER_FILES:
+            break
+    return sorted(found, key=lambda f: f["path"])
+
+
+def folder_path(query):
+    """The file a ?path=… query names, if it is a usable file inside your folder, else None."""
+    values = urllib.parse.parse_qs(query).get("path", [])
+    if not has_folder() or len(values) != 1 or "\0" in values[0] or os.path.isabs(values[0]):
+        return None
+    file = os.path.realpath(os.path.join(WORK, values[0]))
+    if not file.startswith(WORK + os.sep) or os.path.splitext(file)[1].lower() not in FOLDER_TYPES:
+        return None
+    return file
 
 
 class Server(ThreadingHTTPServer):
@@ -891,16 +877,9 @@ def main():
     link = f"http://127.0.0.1:{HOST_PORT}/#/verify?token={key}"
     del key
     threading.Thread(target=watchdog, daemon=True).start()
-    tools = f"Vehicle {VERSIONS['vehicle']}"
-    if "maraboupy" in VERSIONS:
-        tools += f", Marabou {VERSIONS['maraboupy']}"
-    if "abcrown" in VERSIONS:
-        tools += f", alpha-beta-CROWN {VERSIONS['abcrown']} on the {'GPU' if VERSIONS['gpu'] else 'CPU'}"
-    if VERSIONS["gpu"]:
-        tools = tools.replace(" on the GPU", f" on the GPU ({VERSIONS['gpuName']})")
-    if VERSIONS["variant"] == "abcrown-gpu" and not VERSIONS["gpu"]:
-        print(f"Warning: {VERSIONS.get('gpuNote', 'no usable GPU')}, so alpha-beta-CROWN will run on the CPU.",
-              flush=True)
+    tools = f"Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}"
+    if has_folder():
+        tools += "; your folder is at /work"
     print(f"easyNNV is ready ({tools}). Open:\n\n"
           f"    {link}\n\nThe link holds a key that works until easyNNV stops. It stops when you close its tab, or press Ctrl+C.",
           flush=True)

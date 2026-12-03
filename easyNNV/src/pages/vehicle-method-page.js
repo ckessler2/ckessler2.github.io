@@ -1,19 +1,19 @@
 import { el, code, link } from "../components/prose.js";
 import { info } from "../components/ui.js";
 import { docsPage, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
-import { START_COMMAND } from "../vehicle/runner-client.js";
-import { sizeSection } from "./about-size.js";
+import { START_COMMAND, buildCommand, cliCommand } from "../vehicle/runner-client.js";
 
 // easyNNV About page (route verify-method), the same on the public site and in the app (the image
-// copies this file): features, use, results, solvers, how it works, security, troubleshooting,
-// reference, what is inside and Estimate. "On this page" lists the sections. The roadmap and open
-// questions live in README.md.
+// copies this file): why it exists, features, use, results, Marabou, your folder, scripts and CI,
+// how it works, security, troubleshooting, reference and Estimate. "On this page" lists the
+// sections. The roadmap and open questions live in README.md.
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
 const QUICK_START = "https://ckessler2.github.io/easyNNV/#/verify";
 const ESTIMATE = "https://ckessler2.github.io/Estimate/";
 const MARABOU = "https://github.com/NeuralNetworkVerification/Marabou";
-const ABCROWN = "https://github.com/Verified-Intelligence/alpha-beta-CROWN";
+const VEHICLE = "https://vehicle-lang.github.io/tutorial/";
+const VEHICLE_GUI = "https://pypi.org/project/vehicle-gui/";
 
 /** A screenshot of the app. */
 function screenshot() {
@@ -33,17 +33,32 @@ export function renderVehicleMethodPage() {
 
   const sections = [
     {
+      id: "why",
+      title: "Why easyNNV",
+      body: [
+        p(
+          link(VEHICLE, "Vehicle"),
+          " installs with pip, but its verifier, Marabou, does not install everywhere: its Python package has builds only for x86 Linux and Intel Macs, on Python 3.8–3.11. So Vehicle cannot verify on Windows, on Apple Silicon or with a recent Python without extra work. easyNNV puts Vehicle and Marabou in one Docker image that runs anywhere Docker does, and adds an editor in your browser.",
+        ),
+        p(
+          "Vehicle's own graphical interface, ",
+          link(VEHICLE_GUI, "vehicle_gui"),
+          ", is a desktop app; its current release (0.3.1) does not start with current Vehicle. easyNNV is maintained against the newest Vehicle: the image is rebuilt daily and published only if every tutorial example still gives its verdicts.",
+        ),
+      ],
+    },
+    {
       id: "features",
       title: "Features",
       body: [
         defs([
           ["Editor", "Write or open a .vcl file, or pick one of 15 examples (14 from the Vehicle tutorial)."],
           ["Inputs", "The networks, datasets and parameters the specification declares."],
+          ["Your folder", "Optional: open specifications, networks and datasets from a folder on your computer, and save there."],
           ["Results", "One row per property, a progress bar, and Vehicle's full output."],
-          ["Queries", "Compile to see each property's solver queries as a tree, coloured live as they are solved."],
-          ["Solvers", "Marabou, or α,β-CROWN on the CPU or an NVIDIA GPU, each with its main options."],
           ["Counterexamples", "Shown as values; images are drawn and re-checked with the network."],
           ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
+          ["Scripts and CI", "The same image verifies from the command line, with an exit code for the verdict."],
         ]),
       ],
     },
@@ -56,7 +71,7 @@ export function renderVehicleMethodPage() {
             ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Get started"), ") and open the link it prints."],
             ["Write a ", code(".vcl"), " specification, or pick an example under Open."],
             ["Give each ", code("@network"), ", ", code("@dataset"), " and ", code("@parameter"), " its input in the toolbar."],
-            "Choose properties and, under Settings, the time limit and solver options. Press Verify, or Compile to see the queries without solving them.",
+            "Choose properties and, under Settings, the time limit and Marabou's options. Press Verify.",
             "Close the tab to stop easyNNV (within 10 s); a reload keeps it running.",
           ],
           { ordered: true, className: "docs-steps" },
@@ -71,7 +86,7 @@ export function renderVehicleMethodPage() {
           ["✓ proved", "No counterexample exists."],
           ["✗ counterexample", "Inputs that break the property; open the row to see them."],
           ["⏱ timeout", "Undecided within the time limit."],
-          ["? unknown", "The solver could not decide, or reported an error; the row says which."],
+          ["? unknown", "Marabou could not decide, or reported an error; the row says which."],
           ["○ pending · – not checked", "Not reported yet; or the run stopped before this property."],
         ]),
         defs([
@@ -80,7 +95,7 @@ export function renderVehicleMethodPage() {
             "Strict inequalities (<) were relaxed to ≤ for Marabou.",
           ],
           ["Datasets", "A property over a dataset is checked per element and shown as one row, e.g. “robust: 41 proved · 2 counterexamples”."],
-          ["Queries", "Each property becomes solver queries joined by and / or. The bar counts them; the Queries view colours each as it is solved, and a click shows its file."],
+          ["Queries", "Vehicle turns each property into queries for Marabou; the progress bar counts them."],
           ["Errors", "Vehicle's errors replace the rows, with a button to jump to the line. Full output keeps everything."],
           ["Images", "Matrix counterexamples are drawn beside the dataset image; Check with the network confirms the network's answer changes."],
           ["Run record", "A JSON file with the specification, input hashes, versions, limits, verdicts and a command to repeat the run."],
@@ -89,36 +104,53 @@ export function renderVehicleMethodPage() {
       ],
     },
     {
-      id: "solvers",
-      title: "Solvers",
+      id: "marabou",
+      title: "Marabou",
       body: [
-        p("easyNNV comes in three versions with one solver each and the same interface; pick one under Solver in the start command."),
-        table(
-          ["", "Marabou (default)", "α,β-CROWN, CPU", "α,β-CROWN, NVIDIA GPU"],
-          [
-            ["Download", "650 MB", "About 3 GB", "About 12 GB"],
-            ["Memory", "4 GB is enough for the examples", "8 GB or more", "8 GB or more"],
-            ["Needs", "Docker", "Docker", "An NVIDIA GPU (GTX 900 to RTX 40 series) and a recent driver; NVIDIA's container toolkit on Linux, or Docker Desktop with WSL 2 on Windows. Not on Macs."],
-          ],
+        p(
+          link(MARABOU, "Marabou"),
+          " is an exact (SMT-based) verifier: light, and fast on small networks such as the tutorial's. Other verifiers may be added later. Its options, under Settings:",
         ),
         defs([
-          [link(MARABOU, "Marabou"), "An exact (SMT-based) verifier. Light, and the fastest on small networks such as the tutorial's."],
-          [
-            [
-              link(ABCROWN, "α,β-CROWN"),
-              " ",
-              info("On the tutorial's networks it gave Marabou's verdicts but was slower (ACAS Xu 35 s against 5 s; MNIST 140 s against 38 s), because each query first starts PyTorch. easyNNV runs it through an adapter that rewrites each query and network into the form it reads, and switches its settings where its defaults are known to fail."),
-            ],
-            "Bound propagation with branch and bound (winner of VNN-COMP 2021–2025), built for larger networks. The GPU version uses your NVIDIA GPU; the CPU version runs anywhere.",
-          ],
+          ["Time limit", "For the whole run."],
+          ["Query time limit", ["Per query (", code("--timeout"), "); 0 for none."]],
+          ["Threads · Split and conquer · Bound tightening · Seed", [code("--num-workers"), ", ", code("--snc"), ", ", code("--tightening-strategy"), " and ", code("--seed"), "."]],
         ]),
-        subhead("Options (Settings)"),
+      ],
+    },
+    {
+      id: "folder",
+      title: "Your folder",
+      body: [
+        p(
+          "Tick Use this folder in ",
+          link(QUICK_START, "Get started"),
+          " and start easyNNV from a folder: the container sees it as /work. Open then lists its .vcl files, each input lists its .onnx or .idx files, and Save writes the specification there.",
+        ),
+        el("pre", "mono docs-code", buildCommand({ folder: true })),
         defs([
-          ["Time limit", "For the whole run, with either solver."],
-          ["Query time limit", ["Per query (", code("--timeout"), "); α,β-CROWN's default is 360 s."]],
-          ["Threads · Split and conquer · Bound tightening", ["Marabou's ", code("--num-workers"), ", ", code("--snc"), " and ", code("--tightening-strategy"), "."]],
-          ["Batch size", ["α,β-CROWN's ", code("--batch_size"), ": 64 suits the CPU; on a GPU, Settings suggests a value for its memory."]],
-          ["Seed", [code("--seed"), ", for either solver."]],
+          ["Linux", [code('--user "$(id -u):$(id -g)"'), " runs the container as you, so saved files are yours. Windows and Mac don't need it."]],
+          ["Reach", "Files up to 4 folders deep (at most 2000); hidden folders are skipped. Only .vcl files can be saved."],
+        ]),
+        callout("The container can then read and write that folder. Start it from a folder that holds only your verification files.", "note"),
+      ],
+    },
+    {
+      id: "cli",
+      title: "Scripts and CI",
+      body: [
+        p(
+          "Given a command, the image runs it instead of the app. ",
+          code("easynnv-verify"),
+          " takes the arguments of ",
+          code("vehicle verify"),
+          ", prints one line per property and exits 0 if all hold, 1 if any does not, and 2 on an error. Run it in the folder with your files:",
+        ),
+        el("pre", "mono docs-code", cliCommand()),
+        defs([
+          ["Pinned versions", ["Tag ", code("vehicle-0.30.0"), " (one for each Vehicle release, never overwritten) or a revision such as ", code("2026-12-03-abc1234"), " keeps a CI job on one version. Without a tag you get the newest."]],
+          ["Plain Vehicle", ["Any command works, e.g. ", code("… easynnv-runner vehicle --version"), ". Vehicle writes a cache file beside the specification, so the folder must be writable."]],
+          ["Windows", ["Drop ", code("--user …"), "."]],
         ]),
       ],
     },
@@ -129,23 +161,23 @@ export function renderVehicleMethodPage() {
         defs([
           [
             "One container",
-            ["The image holds Vehicle, one solver, this page and a small Python server, which serves the page at ", code("http://127.0.0.1:8765"), " and runs Vehicle for it, like JupyterLab."],
+            ["The image holds Vehicle, Marabou, this page and a small Python server, which serves the page at ", code("http://127.0.0.1:8765"), " and runs Vehicle for it, like JupyterLab."],
           ],
           [
             "Offline",
-            "The page and its libraries come from the image. Only the tutorial examples under Open, and the file sizes under Inside easyNNV, are read from GitHub.",
+            "The page and its libraries come from the image. Only the tutorial examples under Open are read from GitHub.",
           ],
           [
             "Vehicle's output",
-            ["easyNNV runs ", code("vehicle --json verify"), " (or ", code("compile queries"), ") and reads its events, query plans and saved counterexamples."],
+            ["easyNNV runs ", code("vehicle --json verify"), " and reads its events, query plans and saved counterexamples."],
           ],
           [
             "Lifetime",
             "Waits 10 minutes for its link to be opened; stops 10 s after the last tab closes, or 2 minutes after the last tab was heard from. After each run, every process the run started is killed and its files deleted.",
           ],
           [
-            ["Versions ", info("Marabou's latest release (2.0.0, April 2024) is x86-only, for Python 3.8–3.11, so every image is x86 on Python 3.11; Apple Silicon runs it emulated, several times slower.")],
-            ["The images are rebuilt daily with the newest Vehicle and solver, and published only if their tests pass. Each is tagged with its revision (e.g. ", code("2026-11-30-abc1234"), ", with ", code("-abcrown"), " or ", code("-abcrown-gpu"), " for α,β-CROWN), which run records name."],
+            ["Versions ", info("Marabou's latest release (2.0.0, April 2024) is x86-only, for Python 3.8–3.11, so the image is x86 on Python 3.11; Apple Silicon runs it emulated, several times slower.")],
+            ["The image is rebuilt daily with the newest Vehicle and Marabou, and published only if its tests and every tutorial example pass. Each is tagged with its revision (e.g. ", code("2026-12-03-abc1234"), "), which run records name, and with its Vehicle release (", code("vehicle-0.30.0"), ")."],
           ],
         ]),
       ],
@@ -168,17 +200,17 @@ export function renderVehicleMethodPage() {
           ["Key", "Made at each start, printed in the link and valid until easyNNV stops; the server keeps only its SHA-256."],
           ["Strict parsing", "JSON jobs only; repeated headers and chunked bodies refused; at most 32 connections."],
         ]),
-        subhead("Untrusted files", info("Vehicle and the solvers parse the files you give them. If a file came from someone else, the container is the wall.")),
+        subhead("Untrusted files", info("Vehicle and Marabou parse the files you give them. If a file came from someone else, the container is the wall.")),
         defs([
-          ["Locked down", "Unprivileged user, read-only filesystem, no Linux privileges, capped resources, no folders mounted."],
-          ["Fixed commands", "The server builds every command itself, without a shell, and picks every file name."],
+          ["Locked down", "Unprivileged user, read-only filesystem, no Linux privileges, capped resources; no folder unless you choose one."],
+          ["Fixed commands", "The server builds every command itself, without a shell, and picks every file name. Folder paths are checked to stay inside /work."],
           ["Limits", "ONNX without external data; datasets only as IDX; 200 MB of files per run; one run at a time."],
           ["The page", "Output is shown as text, never HTML; the key stays in this tab's sessionStorage."],
         ]),
         subhead("Known limits"),
         defs([
           ["Internet", ["The container may make outbound connections (Docker's default).", decision("accepted; blocking needs a longer command.")]],
-          ["New releases", ["New Vehicle, Marabou and α,β-CROWN code arrives within a day, after automated tests only.", decision("no waiting period.")]],
+          ["New releases", ["New Vehicle and Marabou code arrives within a day, after automated tests only. Pin a tag to wait.", decision("no waiting period.")]],
           ["The printed key", "Visible to anyone who can read the terminal or Docker's logs; they can already control Docker."],
         ]),
       ],
@@ -189,9 +221,9 @@ export function renderVehicleMethodPage() {
       body: [
         defs([
           ["docker not found / no daemon", "Start Docker Desktop, or the Docker service (sudo systemctl start docker)."],
-          ["could not select device driver … [[gpu]]", "The GPU version needs NVIDIA's container toolkit; or choose the CPU version."],
-          ["Port already allocated", ["Close the other easyNNV tab, or change the port (", link(QUICK_START, "Get started"), ")."]],
+          ["Port already allocated", ["Close the other easyNNV tab, or use another port: ", code("-p 127.0.0.1:9000:8765 -e EASYNNV_HOST_PORT=9000"), "."]],
           ["“Open the link from the terminal”", "Use the full link it printed; it holds the key."],
+          ["Permission denied saving (Linux)", ["Add ", code('--user "$(id -u):$(id -g)"'), " (Use this folder does)."]],
           ["Free the disk space", ["Step 5 of ", link(QUICK_START, "Get started"), " gives the commands that remove the image and its old versions."]],
         ]),
       ],
@@ -210,8 +242,8 @@ export function renderVehicleMethodPage() {
             [code("-p 127.0.0.1:8765:8765"), "Only your machine can connect."],
             [[code("--read-only"), " ", code("--tmpfs …"), " ", code("--cap-drop=ALL"), " ", code("--security-opt=no-new-privileges")], "No writes outside /tmp, no privileges."],
             [[code("--memory"), " ", code("--cpus"), " ", code("--pids-limit")], "Resource caps."],
-            [code("--gpus all"), "The GPU version only: lets the container use your NVIDIA GPU."],
             [code("-e EASYNNV_HOST_PORT=…"), "Only with another host port (e.g. -p 127.0.0.1:9000:8765)."],
+            [[code('-v "${PWD}:/work"'), " ", code("--user …")], "Only with Use this folder: your folder, and on Linux your user."],
             [code("| while read -r l; …"), "Only with Open in browser: prints Docker's output and opens the link when it appears (ForEach-Object on Windows)."],
           ],
           "docs-defs-code",
@@ -219,9 +251,9 @@ export function renderVehicleMethodPage() {
         subhead("Server endpoints"),
         defs(
           [
-            [code("GET /status"), "Versions, limits, solvers, busy. Also the tabs' heartbeat."],
+            [code("GET /status"), "Versions, limits, busy, whether a folder is mounted. Also the tabs' heartbeat."],
             [code("POST /verify"), "A JSON job; the reply streams Vehicle's events, query plans, counterexamples and the outcome."],
-            [code("POST /compile"), "The same job, compiled only: plans and query files."],
+            [[code("GET /files"), " ", code("GET /file"), " ", code("PUT /file")], "Your folder: list it, read a file, save a .vcl (5 MB at most)."],
             [code("POST /shutdown"), "A tab is closing (key and tab id as the body)."],
           ],
           "docs-defs-code",
@@ -231,7 +263,6 @@ export function renderVehicleMethodPage() {
   ];
 
   sections.push(
-    { id: "inside", title: "Inside easyNNV", body: [sizeSection()] },
     {
       id: "estimate",
       title: "Estimate",

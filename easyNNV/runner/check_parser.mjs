@@ -1,6 +1,6 @@
 // The page's reading of a real run (src/vehicle/results.js on the smoke test's event stream), so
 // a change in Vehicle's JSON events fails the image build instead of quietly breaking the page.
-// node runner/check_parser.mjs EVENTS_FILE [Marabou|alpha-beta-CROWN]
+// node runner/check_parser.mjs EVENTS_FILE
 // (EVENTS_FILE: newline-delimited JSON, as the app streams it.)
 import { readFileSync } from "node:fs";
 import { jobResults } from "../src/vehicle/results.js";
@@ -15,7 +15,7 @@ for (const line of readFileSync(process.argv[2], "utf8").split("\n").filter(Bool
     job.assignments[e.property] = Object.fromEntries(Object.entries(e.variables).map(([k, v]) => [k, Buffer.from(v, "base64")]));
   }
 }
-const solver = process.argv[3] ?? "Marabou";
+const solver = "Marabou";
 job.solver = solver;
 const { properties, error, progress, strict } = jobResults(job);
 // The example network is f(x) = relu(x0 + x1) + relu(x0 - x1) on [0, 1]^2: a counterexample to
@@ -33,7 +33,7 @@ const ok =
   by.belowTwoAndAHalf?.verdict === "proved" &&
   by.belowOneAndAHalf?.verdict === "false" &&
   /counterexample/.test(by.belowOneAndAHalf.message) &&
-  by.belowOneAndAHalf.message.startsWith(solver === "Marabou" ? "Marabou" : "α,β-CROWN") &&
+  by.belowOneAndAHalf.message.startsWith("Marabou") &&
   breaks &&
   progress.total === 2 &&
   progress.done === 2 &&

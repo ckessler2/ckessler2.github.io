@@ -11,8 +11,8 @@ easyNNV is an **app in one Docker image**
 (`ghcr.io/ckessler2/easynnv-runner`): a small Python server that serves this
 page (with its libraries bundled, so nothing comes from a CDN) and runs
 `vehicle verify` for it. The public site's easyNNV tab explains it and gives
-the quick start for Windows and Linux, with settings that build the start
-command (memory, CPUs, port, image version, update check, sudo on Linux):
+the quick start for Windows, Mac and Linux, with two options for the start
+command (use this folder; open the browser):
 
 1. Install Docker (Docker Desktop on Windows and macOS, Docker Engine on Linux).
 2. Run the start command:
@@ -34,19 +34,28 @@ command (memory, CPUs, port, image version, update check, sudo on Linux):
 
 The editor highlights Vehicle syntax (`src/vehicle/highlight.js`, token classes
 from the Vehicle team's TextMate grammar, MIT). The app runs `vehicle --json verify` and reads Vehicle's events, plans and
-saved counterexamples (`src/vehicle/results.js`): a progress bar, and a
-**Queries** view of each property's and/or tree of solver queries, coloured as
-they are solved, with each query's file (**Compile** shows them without
-solving, via `vehicle compile queries`). The **Solver** menu picks the
-backend and passes its options as `--solver-args`: Marabou (threads, per-query
-time limit, split and conquer, bound tightening, seed) or, in the image's
-larger `abcrown` version, instead of Marabou, [α,β-CROWN](https://github.com/Verified-Intelligence/alpha-beta-CROWN)
-on the CPU (per-query time limit, seed). Results: one row per property; matrix-valued counterexamples (e.g. an image
+saved counterexamples (`src/vehicle/results.js`) and shows a progress bar.
+**Settings** passes Marabou's options as `--solver-args` (threads, per-query
+time limit, split and conquer, bound tightening, seed). Results: one row per property; matrix-valued counterexamples (e.g. an image
 perturbation) are drawn next to the dataset image, and **Check with the
 network** confirms them with onnxruntime. **Run record** (under Full output)
 downloads a JSON file with the inputs' SHA-256 hashes, the image revision and
 every package version, the limits, the verdicts, and a `docker run` command
 that repeats the run with exactly the same image.
+
+**Your folder.** With `-v "${PWD}:/work"` (and `--user "$(id -u):$(id -g)"` on
+Linux) in the start command, Open lists the folder's `.vcl` files, each input
+offers its `.onnx` or `.idx` files, and Save writes the specification back
+(`GET /files`, `GET /file`, `PUT /file`; `.vcl` only, paths kept inside `/work`).
+
+**Command-line mode.** Given a command, the image runs it instead of the app.
+`easynnv-verify` takes `vehicle verify`'s arguments, prints one line per
+property and exits 0 (all hold), 1 (one does not) or 2 (an error); plain
+`vehicle verify` exits 0 whatever the verdicts. For CI:
+
+```sh
+docker run --rm --platform=linux/amd64 -v "${PWD}:/work" --user "$(id -u):$(id -g)" -w /work ghcr.io/ckessler2/easynnv-runner:vehicle-0.30.0 easynnv-verify --specification spec.vcl --network f:model.onnx --solver Marabou
+```
 
 ### Examples
 
@@ -78,30 +87,28 @@ check that does not compile), and chapter 6 (a separate 5 GB artifact).
 The 50-image slices of chapters 3 and 4 need about 8 GB, more than the
 runner's 4 GB, so the examples use their first 10 images.
 
-The **Method** tab explains the design and the security measures in full.
+The **About** tab explains the design and the security measures in full.
 
 `runner/` holds everything the app runs on your machine:
 
 | File | What it is |
 | --- | --- |
 | `server.py` | The app's HTTP server (standard library only): serves the page and its bundled libraries (rewriting jsDelivr URLs to `/vendor/`), makes the key (one per start) and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
-| `Dockerfile` | Three targets, one solver each. `marabou`: `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. `abcrown`: the same without Marabou, plus α,β-CROWN's newest commit in its own virtual environment under `/opt/abcrown`, with CPU-only PyTorch (`TORCH_INDEX`); `abcrown-gpu`: the same with CUDA 12.6 PyTorch (`TORCH_GPU_INDEX`). Build context is `easyNNV/` |
-| `vehicle-abcrown` | The adapter Vehicle calls as a VNN-LIB solver: answers `--name`/`--version`, rewrites each query into the shapes α,β-CROWN reads (the ONNX file's own input and output shapes), runs it on the CPU, and passes back sat/unsat/timeout and the counterexample in Vehicle's shapes |
-| `test_adapter.py` | Unit tests for the adapter's rewriting |
-| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, and that the app stops itself. `smoke_test.py IMAGE abcrown` runs every check with α,β-CROWN, and checks Marabou is refused |
-| `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output (for either solver) |
+| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page; and tf.js, onnxruntime-web and MathJax from `npm pack` at the versions in `src/lib/cdn.js`. Build context is `easyNNV/` (target `marabou`) |
+| `easynnv-verify` | Command-line mode for scripts and CI: `vehicle --json verify` with an exit code for the verdict |
+| `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, the folder endpoints, the command-line mode, and that the app stops itself |
+| `tutorial_test.mjs` | Runs every example under Open through the image and checks its verdicts (`expect` in `src/vehicle/examples.js`) |
+| `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output |
 | `example/` | `spec.vcl` (one true property, one false) and its 2-input ReLU network `model.onnx` (made by `make-model.js`) |
 
-`../.github/workflows/runner-image.yml` rebuilds the three versions daily with the
-newest packages, checks that the newest PyPI releases (and α,β-CROWN's newest
-commit) were really installed, runs the adapter tests, the smoke test and the
-parser check, and publishes `ghcr.io/ckessler2/easynnv-runner` only if they
-pass and the contents changed. Each published image is tagged `latest`, with
-the date, with a content hash and with its revision (`YYYY-MM-DD-<commit>`,
-which `/status` and the run record report); the α,β-CROWN version carries the
-same tags with `-abcrown` (CPU) or `-abcrown-gpu` (NVIDIA GPU) appended. They are
-built separately, so a broken α,β-CROWN never holds back the Marabou version. A failed scheduled build opens
-an issue.
+`../.github/workflows/runner-image.yml` rebuilds the image daily with the
+newest packages, checks that the newest PyPI releases were really installed,
+runs the smoke test, the parser check and the tutorial test, and publishes
+`ghcr.io/ckessler2/easynnv-runner` only if they pass and the contents changed.
+Each published image is tagged `latest`, with the date, with a content hash,
+with its revision (`YYYY-MM-DD-<commit>`, which `/status` and the run record
+report) and, once per Vehicle release, `vehicle-X.Y.Z` (never overwritten, for
+pinning). A failed scheduled build opens an issue.
 
 The app stops itself when its page goes: a closed tab stops a running job
 within about 4 seconds; the app stops 10 seconds after the last tab closes, 2
@@ -113,11 +120,8 @@ To build and test it locally (needs Docker):
 ```sh
 cd easyNNV
 docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t easynnv-runner .
-python3 runner/smoke_test.py easynnv-runner marabou
-# the α,β-CROWN version (much larger):
-docker build --platform linux/amd64 --target abcrown -f runner/Dockerfile -t easynnv-runner:abcrown .
-python3 runner/smoke_test.py easynnv-runner:abcrown abcrown
-python3 runner/test_adapter.py
+python3 runner/smoke_test.py easynnv-runner
+node runner/tutorial_test.mjs easynnv-runner   # about 7 minutes
 ```
 
 To try changes to the page in the app without rebuilding, mount the folder
@@ -130,7 +134,7 @@ the app (they would still need the key).
 
 ### Security: known limits
 
-The easyNNV **Method** tab describes the security measures in full.
+The easyNNV **About** tab describes the security measures in full.
 These limits are known and accepted for now:
 
 - **Outbound network.** The container can make outbound connections;
@@ -155,12 +159,17 @@ from the container removed both.
 3. **Done:** one container serves the page and runs the tools (no runner to
    connect, no cross-site requests). Still to test: Docker Desktop on Windows
    and macOS, and Firefox and Safari as the app's browser.
-4. **Done:** α,β-CROWN as a second solver, in larger versions of the image
-   (CPU, and NVIDIA GPU). Other VNN-LIB 2.0 verifiers could be added the same way.
+4. **Tried and removed (2026-12-03):** α,β-CROWN as a second solver, in larger
+   versions of the image (CPU, NVIDIA GPU); also a Queries tree, a Compile
+   button, file-size charts and a command builder. Removed to keep easyNNV
+   small (see `LOG.md`). Other VNN-LIB 2.0 verifiers could be added later.
 5. **Done:** verdict rows, counterexamples drawn and checked with the network,
-   run records. Still to do: a better editor (Vehicle includes a language
-   server), and reading `vehicle --json` events instead of the text output.
-6. A combined mode: Estimate reads VNNLib, so it can first try Vehicle's
+   run records, reading `vehicle --json` events. Still to do: a better editor
+   (Vehicle includes a language server).
+6. **Done (2026-12-03):** your folder (open and save), command-line mode for
+   CI, `vehicle-X.Y.Z` tags, the tutorial test on every build. Windows works
+   (owner); Apple Silicon is untested.
+7. A combined mode: Estimate reads VNNLib, so it can first try Vehicle's
    compiled queries in the browser and send only the undecided ones to
    Marabou.
 

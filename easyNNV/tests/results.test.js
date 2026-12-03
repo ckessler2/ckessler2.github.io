@@ -45,7 +45,7 @@ test("results from Vehicle's JSON events: verdicts, progress and query statuses"
   assert.deepEqual(r.queries, { "p!0": { 1: "sat" }, "p!1": { 1: "running" } });
 });
 
-test("verdicts name the solver that decided them", () => {
+test("verdicts name Marabou", () => {
   const address = { propertyName: "p", propertyIndices: [] };
   const job = (solver) => ({
     solver,
@@ -56,14 +56,13 @@ test("verdicts name the solver that decided them", () => {
     assignments: {},
   });
   assert.equal(jobResults(job(undefined)).properties[0].message, "Marabou proved no counterexample exists");
-  assert.equal(jobResults(job("alpha-beta-CROWN")).properties[0].message, "α,β-CROWN proved no counterexample exists");
 });
 
 test("a solver timeout leaves the property undecided as a timeout", () => {
   const address = { propertyName: "p", propertyIndices: [] };
   const query = { property: address, queryID: 1 };
   const r = jobResults({
-    solver: "alpha-beta-CROWN",
+    solver: "Marabou",
     status: "done",
     output: "",
     plans: { p: { tree: { kind: "query", negated: true, ids: [1] }, queries: 1 } },

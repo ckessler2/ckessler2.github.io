@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>easyNNV: web interface for Vehicle and verifiers, in Docker</title>
-    <meta name="description" content="easyNNV is an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker." />
+    <meta name="description" content="easyNNV is an open-source web interface for Vehicle and the Marabou verifier, running in Docker." />
     <link rel="canonical" href="https://ckessler2.github.io/easyNNV/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ckessler2.github.io/easyNNV/" />
     <meta property="og:title" content="easyNNV: web interface for Vehicle and verifiers, in Docker" />
-    <meta property="og:description" content="easyNNV is an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker." />
+    <meta property="og:description" content="easyNNV is an open-source web interface for Vehicle and the Marabou verifier, running in Docker." />
     <meta property="og:image" content="https://ckessler2.github.io/easyNNV/screenshot.png" />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1013" />
@@ -22,15 +22,15 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "easyNNV",
-  "description": "easyNNV is an open-source web interface for Vehicle and the neural network verifiers it uses (Marabou or α,β-CROWN), running in Docker.",
+  "description": "easyNNV is an open-source web interface for Vehicle and the Marabou verifier, running in Docker.",
   "url": "https://ckessler2.github.io/easyNNV/",
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "Neural network verification",
   "operatingSystem": "Windows, Linux, macOS (in Docker)",
   "softwareRequirements": "Docker (Docker Engine on Linux, Docker Desktop on Windows and macOS)",
-  "softwareVersion": "2026.11.30",
+  "softwareVersion": "2026.12.03",
   "datePublished": "2026-11-19",
-  "dateModified": "2026-11-30",
+  "dateModified": "2026-12-03",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": {
@@ -54,8 +54,9 @@
   "screenshot": "https://ckessler2.github.io/easyNNV/screenshot.png",
   "featureList": [
     "Editor for Vehicle specifications with syntax highlighting and 15 examples",
-    "Verification with Marabou, or alpha-beta-CROWN on the CPU or an NVIDIA GPU",
-    "Compile view of the solver queries, with live progress",
+    "Verification with Marabou, with live progress",
+    "Opens and saves files in a folder on your computer",
+    "Command-line mode for scripts and CI, with images pinned to each Vehicle release",
     "Counterexamples drawn as images and checked with the network",
     "Run records for reproducing results"
   ],
@@ -63,7 +64,7 @@
     "Python",
     "JavaScript"
   ],
-  "keywords": "neural network verification, Vehicle, Marabou, alpha-beta-CROWN, formal verification, Docker"
+  "keywords": "neural network verification, Vehicle, Marabou, formal verification, Docker"
 }
     </script>
     <link rel="stylesheet" href="./style.css" />

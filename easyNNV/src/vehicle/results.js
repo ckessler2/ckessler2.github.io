@@ -8,7 +8,7 @@ import { parseIdx } from "./counterexample.js";
 
 /**
  * "robust" or "robust!3": a property as Vehicle prints it, with its dataset indices in reverse
- * (its PropertyAddress Pretty instance). The server keys plans and query files the same way.
+ * (its PropertyAddress Pretty instance). The server keys plans the same way.
  */
 export function addressKey(address) {
   const indices = [...(address?.propertyIndices ?? [])].reverse();
@@ -56,10 +56,8 @@ export function assignmentValue(name, bytes) {
  *   queries: { key: { id: status } },  // running | sat | unsat | error
  * }
  */
-const SOLVER_NAMES = { "alpha-beta-CROWN": "α,β-CROWN" };
-
 export function jobResults(job) {
-  const solver = SOLVER_NAMES[job?.solver] ?? job?.solver ?? "Marabou";
+  const solver = "Marabou";
   const text = parseVehicleOutput(job?.output ?? "");
   const events = job?.events ?? [];
   const plans = job?.plans ?? {};

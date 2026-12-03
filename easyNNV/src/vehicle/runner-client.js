@@ -9,7 +9,7 @@ import { addressKey } from "./results.js";
 
 import { buildCommand } from "./command.js";
 
-export { IMAGE, COMMAND_DEFAULTS, imageRef, buildCommand, removeCommands } from "./command.js";
+export { IMAGE, imageRef, buildCommand, cliCommand, removeCommands } from "./command.js";
 /** True when this page was served by the app (the server marks index.html), false on the public site. */
 export const IN_APP = document.documentElement.dataset.app === "1";
 
@@ -202,24 +202,20 @@ function base64ToBytes(text) {
 }
 
 /**
- * Run `vehicle verify` (mode "verify") or `vehicle compile queries` (mode "compile").
+ * Run `vehicle verify`.
  * job: { specification, networks: {name: {bytes}}, datasets: {name: {bytes, extension}},
- *        parameters: {name: value}, properties: [names; empty = all], timeout,
- *        solver, solverOptions }
+ *        parameters: {name: value}, properties: [names; empty = all], timeout, solverOptions }
  * runner.job collects: output (Vehicle's warnings and errors), events (its JSON events), plans
- * ({property: {tree, queries}}), queryFiles ({property: {number: text}}), assignments
- * ({property: {variable: IDX bytes}}).
+ * ({property: {tree, queries}}: for the progress bar), assignments ({property: {variable: IDX bytes}}).
  */
-export async function runJob(job, onOutput, mode = "verify") {
+export async function runJob(job, onOutput) {
   if (runner.job?.status === "running") return;
   runner.job = {
-    mode,
-    solver: job.solver ?? "Marabou",
+    solver: "Marabou",
     status: "running",
     output: "",
     events: [],
     plans: {},
-    queryFiles: {},
     assignments: {},
     outcome: null,
     seconds: null,
@@ -227,7 +223,7 @@ export async function runJob(job, onOutput, mode = "verify") {
   };
   notify();
   const body = {
-    solver: job.solver ?? "Marabou",
+    solver: "Marabou",
     solverOptions: job.solverOptions ?? {},
     specification: job.specification,
     timeout: job.timeout,
@@ -242,7 +238,7 @@ export async function runJob(job, onOutput, mode = "verify") {
   };
   controller = new AbortController();
   try {
-    const response = await fetch(`/${mode}`, {
+    const response = await fetch("/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...HEADERS },
       body: JSON.stringify(body),
@@ -275,8 +271,6 @@ export async function runJob(job, onOutput, mode = "verify") {
         } else if (event.type === "plan") {
           current.plans[event.property] = { tree: event.tree, queries: event.queries };
           onOutput?.();
-        } else if (event.type === "queries") {
-          current.queryFiles = event.files;
         } else if (event.type === "assignments") {
           current.assignments[event.property] = Object.fromEntries(
             Object.entries(event.variables).map(([name, data]) => [name, base64ToBytes(data)]),
@@ -303,6 +297,32 @@ export async function runJob(job, onOutput, mode = "verify") {
     controller = null;
     notify();
   }
+}
+
+// ---- your folder (mounted at /work; runner.info.folder) -----------------------------------------
+
+async function folderRequest(path, options = {}) {
+  const response = await fetch(path, { ...options, headers: { ...HEADERS, ...(options.headers ?? {}) }, cache: "no-store" });
+  if (!response.ok) {
+    const reply = await response.json().catch(() => ({}));
+    throw new Error(reply.error ?? `the app replied ${response.status}`);
+  }
+  return response;
+}
+
+/** The .vcl, .onnx and .idx files in your folder: [{ path, size }]. */
+export async function listFolder() {
+  return (await (await folderRequest("/files")).json()).files;
+}
+
+/** One file from your folder, as bytes. */
+export async function readFolderFile(path) {
+  return new Uint8Array(await (await folderRequest(`/file?path=${encodeURIComponent(path)}`)).arrayBuffer());
+}
+
+/** Save a specification (.vcl) into your folder. */
+export async function saveFolderFile(path, text) {
+  await folderRequest(`/file?path=${encodeURIComponent(path)}`, { method: "PUT", headers: { "Content-Type": "text/plain" }, body: text });
 }
 
 /** Closing the stream is how a job is cancelled: the runner notices within seconds and stops it. */

@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""easynnv-verify: `vehicle verify` for scripts and CI, with an exit code that says the verdict.
+
+Takes the same arguments as `vehicle verify`. Prints one line per property (as Vehicle checks it)
+and exits 0 if every property holds, 1 if any does not, and 2 on an error or an undecided query.
+`vehicle verify` itself exits 0 whatever the verdicts, so CI needs this. Example:
+
+  docker run --rm -v "${PWD}:/work" -w /work ghcr.io/ckessler2/easynnv-runner easynnv-verify \
+    --specification spec.vcl --network f:model.onnx --solver Marabou
+"""
+
+import json
+import subprocess
+import sys
+import threading
+
+
+def objects(stream):
+    """Vehicle's --json output: pretty-printed objects one after another; other lines as text."""
+    decoder = json.JSONDecoder()
+    buffer = ""
+    for line in stream:
+        buffer += line
+        while True:
+            text = buffer.lstrip()
+            if not text:
+                buffer = ""
+                break
+            if text[0] != "{":
+                first, newline, rest = text.partition("\n")
+                if not newline:
+                    buffer = text
+                    break
+                yield first
+                buffer = rest
+                continue
+            try:
+                item, end = decoder.raw_decode(text)
+            except ValueError:
+                buffer = text  # an object still arriving
+                break
+            yield item
+            buffer = text[end:]
+    if buffer.strip():
+        yield buffer.strip()
+
+
+def name(address):
+    indices = [str(i) for i in reversed(address.get("propertyIndices", []))]
+    return "!".join([address.get("propertyName", "?"), *indices])
+
+
+def main():
+    process = subprocess.Popen(["vehicle", "--json", "verify", *sys.argv[1:]], stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True)
+    problems = []
+
+    def read_errors():
+        for item in objects(process.stderr):
+            if isinstance(item, dict):
+                problems.append(item.get("problem") or item.get("tag") or "error")
+                print(f"Error: {problems[-1]}", file=sys.stderr, flush=True)
+                if item.get("fix"):
+                    print(f"Fix: {item['fix']}", file=sys.stderr, flush=True)
+            elif item.strip():
+                print(item, file=sys.stderr, flush=True)  # warnings
+
+    errors = threading.Thread(target=read_errors)
+    errors.start()
+    held = failed = 0
+    for item in objects(process.stdout):
+        if not isinstance(item, dict):
+            print(item, flush=True)
+            continue
+        contents = item.get("contents")
+        if item.get("tag") == "PropertyFinish":
+            ok = bool(contents[1])
+            held += ok
+            failed += not ok
+            print(f"{name(contents[0])}: {'holds' if ok else 'does not hold'}", flush=True)
+        elif item.get("tag") == "QueryError":
+            problems.append(str(contents[1]).splitlines()[0])
+            print(f"{name(contents[0].get('property', {}))}: query {contents[0].get('queryID')} failed: {problems[-1]}",
+                  flush=True)
+    process.wait()
+    errors.join()
+    print(f"{held} held, {failed} did not hold" + (f", {len(problems)} error(s)" if problems else ""), flush=True)
+    if process.returncode != 0 or problems or not (held + failed):
+        sys.exit(2)
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

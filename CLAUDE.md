@@ -16,14 +16,13 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
   (`easyNNV/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
-  JupyterLab. Three image versions from one Dockerfile and one page, one solver each: `marabou`
-  (default, 650 MB), `abcrown` (α,β-CROWN on the CPU, about 3 GB; tags end in `-abcrown`) and
-  `abcrown-gpu` (α,β-CROWN on an NVIDIA GPU with `--gpus all`, CPU fallback; `-abcrown-gpu`). The app and the site both have two tabs (Editor or Get started, then About)
-  and the same header and browser-tab title. Get started has only the start steps with a command
-  builder; features, troubleshooting, security, the screenshot and a link to Estimate are on the
-  About page (route `verify-method`), with an "On this page" box and "Inside easyNNV" (file sizes
-  as charts, read live from GitHub; `src/pages/about-size.js`). About is one file
-  (`src/pages/vehicle-method-page.js`), identical in the app and on the site. No FAQ (owner).
+  JupyterLab. Marabou only (one image, 650 MB). Optional folder mount (`/work`) for opening and
+  saving files; given a command, the image runs it instead (`easynnv-verify` for CI). The app
+  and the site both have two tabs (Editor or Get started, then About) and the same header and
+  browser-tab title. Get started has the start steps with two checkboxes (Use this folder, Open
+  in browser); everything else is on the About page (route `verify-method`, with an "On this
+  page" box). About is one file (`src/pages/vehicle-method-page.js`), identical in the app and on
+  the site. No FAQ (owner).
 - **Estimate (deprecated):** a separate tool in `Estimate/`: in-browser bounds on robust accuracy
   for ONNX models (`cd Estimate && npm install && npm test`, 36 tests).
 
@@ -59,15 +58,12 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (18 tests, no dependencies); `python3 runner/test_adapter.py` (17).
+  - `cd easyNNV && npm test` (16 tests, no dependencies).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
-    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test marabou` (52
-    checks), then `node runner/check_parser.mjs <events file> Marabou` (`EASYNNV_SMOKE_OUTPUT`).
-    The abcrown target: see STATE.md (it can't be built normally in the cloud sandbox; CI builds
-    it; its smoke test has 55 checks).
-  - The abcrown-gpu target can't be tested on a GPU here or in CI (no GPU): CI tests its CPU
-    fallback; the owner tests it on a GPU.
+    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test` (65 checks),
+    then `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`), then
+    `node runner/tutorial_test.mjs easynnv-runner:test` (every example, about 7 min, port 8765).
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD
     `softwareVersion`, `dateModified`), `CITATION.cff` and `llms.txt`.
 - **Cloud sandbox notes:**
@@ -80,58 +76,41 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 ## Current state
 
-**Settled (2026-11-30):**
+**Settled (2026-12-03):**
 
 - **easyNNV is a self-contained app:** one container serves the page (libraries bundled, works
   offline) and runs Vehicle and Marabou. The user runs one command and opens the printed link
-  (one-time key). It stops when the tab closes.
-- **Renamed:** "Verify" is now easyNNV.
-  - In the app the tabs are Editor | About, under the same header and tagline as the site.
-  - On github.io the header says easyNNV, with tabs Get started | About (Estimate has its own site).
+  (one-time key). It stops when the tab closes. **Works on Windows** (owner, 2026-12-03).
+- **Simplified (2026-12-03, owner, after an adversarial review):** Marabou only. Removed:
+  the α,β-CROWN and GPU images and adapter, the Compile button and Queries tree, the file-size
+  charts ("Inside easyNNV") and the command builder (now two checkboxes). See STATE.md and
+  git history if any is wanted back.
+- **Added (2026-12-03):**
+  - **your folder:** `-v "${PWD}:/work"` (and `--user` on Linux); Open lists its `.vcl` files,
+    inputs offer its `.onnx`/`.idx` files, Save writes `.vcl` back (`/files`, `/file`);
+  - **command-line mode:** `docker run … IMAGE easynnv-verify <vehicle verify args>`, exit code
+    0/1/2 for CI; run records' repeat command uses it;
+  - **pinned tags:** `vehicle-X.Y.Z` per Vehicle release, never overwritten;
+  - **tutorial test** in CI: every example must give its recorded verdicts (`expect` in
+    `src/vehicle/examples.js`);
+  - **About:** "Why easyNNV" (Marabou has no pip wheels for Windows, Apple Silicon or Python
+    3.12+; `vehicle_gui` 0.3.1 doesn't start with current Vehicle), Your folder, Scripts and CI.
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
-  plans and saved counterexamples (`src/vehicle/results.js`; the server streams them: `vehicle`,
-  `plan`, `queries`, `assignments` events).
-  - Compile (`/compile`, `vehicle compile queries`) and a Queries view: each property's and/or
-    tree of queries, coloured live, with each query's file.
-  - A progress bar.
-  - A Solver menu: backend (Marabou only; any VNN-LIB 2.0 solver could be added) and Marabou
-    options, validated by the server.
+  plans and saved counterexamples (`src/vehicle/results.js`), with a progress bar.
 - **SEO:** static `<h1>`, nav, meta description and Open Graph tags in `index.html`, with
-  `screenshot.png` (also the link preview); 39–59-character titles for each tab; the subtitle sits in the header.
-- **Syntax highlighting** in the editor: `src/vehicle/highlight.js`, drawn under a transparent
-  textarea, using token classes from vehicle-lang/vscode-vehicle-syntax-highlighting (MIT).
-- **Command builder:** the landing page's step 2 builds the command from memory, CPUs, port,
-  version, an update check, sudo on Linux, and "Open in browser" (off by default: pipes Docker's
-  output through a loop that opens the printed link; Windows' PowerShell form is untested). Settings are kept in localStorage.
-- **Shorter text:**
-  - easyNNV landing page: 824 → 291 words;
-  - easyNNV Method page: 2163 → 862 words;
-  - Estimate Method and Results pages: about 30% shorter.
-- **α,β-CROWN (2026-11-30):** the alternative solver, alone in the `abcrown` image (no Marabou;
-  owner's decision), through the adapter `runner/vehicle-abcrown` (rewrites queries and networks
-  into what α,β-CROWN reads; see STATE.md). One web interface for both: the page picks the
-  image's solver, and the Solver menu shows its options (the other is listed as "not in this
-  version"). The landing page's Solver dropdown picks the image; choosing α,β-CROWN sets 8 GB
-  and shows a note. A third image, `abcrown-gpu` (CUDA 12.6 PyTorch, for Pascal-era GPUs too; the server checks at start that PyTorch can use the GPU; the adapter uses the GPU
-  when `/dev/nvidiactl` or `/dev/dxg` exists), was added at the owner's request; untested on a
-  real GPU so far (waiting on the owner). Step 5 of the landing page gives the remove commands
-  for the chosen image (`removeCommands`, `src/vehicle/command.js`).
-  CI builds, tests and publishes the three images independently. Measured: same verdicts as Marabou
-  on the examples, but slower on the tutorial's small networks (PyTorch starts per query).
-- **Landing page (2026-11-30):** header tagline "Web interface for Vehicle and verifiers, running
-  in Docker" (owner; easyNNV itself verifies nothing). The meta description, JSON-LD and
-  `llms.txt` say "an open-source web interface for Vehicle and the neural network verifiers it
-  uses (Marabou or α,β-CROWN), running in Docker"; `screenshot.png` at the
-  top of About (also in the image); `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`;
-  version 2026.11.30. Quick facts were tried and removed (owner).
-- **Tested (Vehicle 0.30.0):** smoke tests (48 Marabou, 51 α,β-CROWN), parser checks, 48 unit
-  tests, 11 adapter tests, CI for both images, and browser checks at 1280, 375 and 320 px.
+  `screenshot.png`; `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`. Version
+  2026.12.03. Tagline (owner): "Web interface for Vehicle and verifiers, running in Docker".
+- **Syntax highlighting** in the editor: `src/vehicle/highlight.js` (token classes from
+  vehicle-lang/vscode-vehicle-syntax-highlighting, MIT).
+- **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 16 unit tests, smoke test 65 checks, parser check,
+  tutorial test (15 examples), browser checks at 1280 and 375 px with a mounted folder.
 
 **Open, waiting on the owner:**
 
-- a new name for easyNNV (Vehicle pun);
-- the image name;
-- Windows and macOS testing;
+- a new name for easyNNV (Vehicle pun) and the image name;
+- whether the tagline should drop "verifiers" now that it is Marabou only;
+- macOS (Apple Silicon) testing;
+- contacting the Vehicle team (owner will do it);
 - the other design questions in `LOG.md`.
 
 **Backlog:** see `STATE.md`, which also has the security model, CI details, example timings and
@@ -140,11 +119,9 @@ hard-won facts.
 **Key files:**
 
 - `easyNNV/README.md`
-- `easyNNV/runner/server.py`
-- `easyNNV/runner/Dockerfile`
-- `easyNNV/src/vehicle/runner-client.js` (`buildCommand`)
-- `easyNNV/src/app/router.js`
-- `easyNNV/src/pages/vehicle-page.js`
-- `easyNNV/src/pages/verify-landing-page.js`
+- `easyNNV/runner/server.py`, `easyNNV/runner/easynnv-verify`, `easyNNV/runner/Dockerfile`
+- `easyNNV/runner/smoke_test.py`, `easyNNV/runner/tutorial_test.mjs`
+- `easyNNV/src/vehicle/command.js` (`buildCommand`, `cliCommand`)
+- `easyNNV/src/pages/vehicle-page.js`, `vehicle-method-page.js`, `verify-landing-page.js`
 - `STATE.md`
 - `LOG.md`
