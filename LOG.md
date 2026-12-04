@@ -407,3 +407,12 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tests: 18 unit, smoke 61, parser check, tutorial 15/15, the old CLI name (exit 1 as expected),
   browser checks at 1280 and 375 px (app: compile, graph, colours, pictures, New file, dark mode;
   site: all pages, both redirects keep the address, About's image).
+
+## 2026-12-04 (About: an honest claim)
+
+- About said "vehicle_web_gui is maintained against the newest Vehicle". Only the automatic part is
+  guaranteed (daily rebuild with the newest Vehicle, published only if every tutorial example
+  passes; so far only Vehicle 0.30.0 has been seen). Now it says that, and that a breaking release
+  leaves the last working image in use until vehicle_web_gui is updated.
+- Files: `vehicle_web_gui/src/pages/vehicle-method-page.js`. Tests: 18 unit; About checked at 1280
+  and 375 px. Text only, so no image rebuild beyond CI's.

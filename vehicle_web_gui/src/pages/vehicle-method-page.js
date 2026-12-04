@@ -42,7 +42,7 @@ export function renderVehicleMethodPage() {
         p(
           "Vehicle's own graphical interface, ",
           link(VEHICLE_GUI, "vehicle_gui"),
-          ", is a desktop app; its current release (0.3.1) does not start with current Vehicle. vehicle_web_gui is maintained against the newest Vehicle: the image is rebuilt daily and published only if every tutorial example still gives its verdicts.",
+          ", is a desktop app; its current release (0.3.1) does not start with current Vehicle. vehicle_web_gui's image is rebuilt daily with the newest Vehicle and published only if every tutorial example still gives its verdicts. If a new release breaks something, the last working image stays in use until vehicle_web_gui is updated.",
         ),
       ],
     },
