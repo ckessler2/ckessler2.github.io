@@ -433,3 +433,12 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   `css/vehicle.css`, `llms.txt`, `README.md`, `index.html`, `screenshot.png`, CLAUDE.md.
 - Tests: 18 unit; app at 1280 and 375 px with the MNIST example and the and/or spec (no sideways
   scroll in the graph or the page, no errors); About at both widths. Server unchanged.
+
+## 2026-12-04 (tagline)
+
+- Owner: the tagline said "and verifiers", but the app runs Marabou only. Now "Web interface for
+  Vehicle and Marabou, running in Docker"; browser-tab titles to match ("… Vehicle and Marabou, in
+  Docker", "About vehicle_web_gui: Vehicle and Marabou in Docker"). "Other verifiers may be added
+  later" in About and the README stays (it is true). Open question about the tagline closed.
+- Files: `src/app/router.js`, `index.html`, `screenshot.png` (retaken, same 2400×1154), CLAUDE.md.
+- Tests: 18 unit; all pages at 1280 and 375 px (no sideways scroll, no errors).

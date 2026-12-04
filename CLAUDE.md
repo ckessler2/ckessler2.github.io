@@ -106,7 +106,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   progress bar.
 - **SEO:** static `<h1>`, nav, meta description and Open Graph tags in `index.html`, with
   `screenshot.png`; `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`. Version
-  2026.12.03. Tagline (owner): "Web interface for Vehicle and verifiers, running in Docker".
+  2026.12.03. Tagline: "Web interface for Vehicle and Marabou, running in Docker" (owner, 2026-12-04).
 - **Skeleton app (2026-12-03, owner):** the folder went from about 9,100 to 6,200 lines without
   `.md` files (browser code 3,983 → 2,521; CSS 3,002 → 1,706). Removed: dead code left from
   Estimate, counterexample pictures and the network check (so no onnxruntime and
@@ -137,7 +137,6 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 
 **Open, waiting on the owner:**
 
-- whether the tagline should drop "verifiers" now that it is Marabou only;
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);
 - the other design questions in `LOG.md`.

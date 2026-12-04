@@ -29,8 +29,8 @@ const DEFAULT_ROUTE = "verify";
 
 // Browser and search titles (30–60 characters).
 const TITLES = {
-  verify: "vehicle_web_gui: web interface for Vehicle and verifiers, in Docker",
-  "verify-method": "About vehicle_web_gui: Vehicle and its verifiers in Docker",
+  verify: "vehicle_web_gui: web interface for Vehicle and Marabou, in Docker",
+  "verify-method": "About vehicle_web_gui: Vehicle and Marabou in Docker",
 };
 
 function resolveRoute() {
@@ -108,7 +108,7 @@ export function createRouter(root, state) {
     const vehicle = el("a", "inline-link", "Vehicle");
     vehicle.href = "https://vehicle-lang.readthedocs.io/";
     const tagline = el("span", "site-tagline");
-    tagline.append("Web interface for ", vehicle, " and verifiers, running in Docker");
+    tagline.append("Web interface for ", vehicle, " and Marabou, running in Docker");
     brand.append(title);
     bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     header.append(bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
