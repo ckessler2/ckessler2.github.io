@@ -415,7 +415,7 @@ function buildToolbar() {
     if (c === "connected") {
       const stop = el("button", "vw-link-button", "Stop");
       stop.type = "button";
-      stop.title = "Stop easyNNV (it also stops when you close this tab)";
+      stop.title = "Stop vehicle_web_gui (it also stops when you close this tab)";
       stop.addEventListener("click", stopApp);
       parts.push(stop);
     }
@@ -473,7 +473,7 @@ function renderAppState() {
     const command = buildCommand();
     const line = el("div", "vw-command");
     line.append(el("code", "vw-command-text", command), copyButton(() => command));
-    box.append(el("h3", "", "easyNNV has stopped"), hint("To continue, run this again and open the new link:"), line);
+    box.append(el("h3", "", "vehicle_web_gui has stopped"), hint("To continue, run this again and open the new link:"), line);
   }
   return box;
 }
@@ -593,6 +593,7 @@ function renderQueries(job, parsed) {
     pick.setAttribute("aria-label", "Property");
     pick.append(...names.map((n) => Object.assign(el("option", "", n), { value: n, selected: n === name })));
     pick.addEventListener("change", () => {
+      view.queriesOpen = true; // the toggle event can come after this redraw
       view.queryProperty = pick.value;
       view.queryPicked = null;
       current?.refreshOutput();
@@ -605,6 +606,7 @@ function renderQueries(job, parsed) {
     return details;
   }
   const choose = (id) => {
+    view.queriesOpen = true;
     view.queryPicked = id;
     current?.refreshOutput();
   };
@@ -658,7 +660,7 @@ function renderFullOutput(job, open) {
   details.addEventListener("toggle", () => (view.fullOutputOpen = details.open));
   const record = button("Run record", {
     title: "JSON: versions, input hashes, verdicts, and a command to repeat the run",
-    onClick: async () => downloadTextFile(JSON.stringify(await runRecord(), null, 2), "easynnv-run.json", "application/json"),
+    onClick: async () => downloadTextFile(JSON.stringify(await runRecord(), null, 2), "vehicle-web-gui-run.json", "application/json"),
   });
   const pre = el("pre", "mono output-box vw-output-text", displayText(job.output) || "(no output yet)");
   // The pane is rebuilt as output streams in: keep the reader's place, or follow the end.
@@ -710,7 +712,7 @@ async function runRecord() {
     ...run.job.properties.map((p) => `-y ${p}`),
   ];
   return {
-    tool: "easyNNV",
+    tool: "vehicle_web_gui",
     page: window.location.href.split("#")[0],
     started: run.started,
     outcome: { status: job?.status, outcome: job?.outcome, exitCode: job?.exitCode, seconds: job?.seconds },

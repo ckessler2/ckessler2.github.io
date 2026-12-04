@@ -1,12 +1,12 @@
 // Validate certification + attack (what the page runs) on the built-in
 // benchmarks against their published verdicts.
 //
-//   cd easyNNV && npm install
+//   cd Estimate && npm install
 //   node tests/benchmarks/crown.js [--tasks=classification,properties] [--benchmarks=mnist_fc-256x6,...] [--eps=0.03,0.05]
 //
 // Defaults: every benchmark in src/spec/benchmark.js, at every ε with
 // published verdicts, with the page's default attack settings. Files are
-// downloaded once into easyNNV/.bench-cache/ (git-ignored).
+// downloaded once into Estimate/.bench-cache/ (git-ignored).
 //
 // Checks, per point:
 //   - certified ⇒ the published verdict is not "sat" (soundness of CROWN);

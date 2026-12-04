@@ -4,21 +4,22 @@
 
 Colin Kessler's personal academic site, served by GitHub Pages at https://ckessler2.github.io/.
 Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages.
-Folders were renamed on 2026-12-02: `robustness-calculator/` is now `easyNNV/` and `plate-model/` is
-now `FFPsim/`. The old folders hold only a redirect `index.html` each (keep them, so old links work).
-**Estimate** (deprecated) moved out of easyNNV into its own folder `Estimate/` on 2026-12-02 (own
-tabs Run | Method | Results, own copies of the shared helpers, its tests and `node_modules`; kept as
-it was). easyNNV's About page links to it (old `#/estimate…` links no longer forward).
-**FFPsim** (`FFPsim/`, a falling-plate simulator) shares easyNNV's look: the same header, tabs
+Folders renamed: `robustness-calculator/` → `easyNNV/` (2026-12-02) → `vehicle_web_gui/`
+(2026-12-04, owner); `plate-model/` → `FFPsim/`. The old folders hold only a redirect `index.html`
+each (keep them, so old links work). **Estimate** (deprecated) moved out into its own folder
+`Estimate/` on 2026-12-02 (own tabs, helpers, tests and `node_modules`; kept as it was).
+vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still links to it.
+**FFPsim** (`FFPsim/`, a falling-plate simulator) shares vehicle_web_gui's look: the same header, tabs
 (Simulator | Source code) and footer (Homepage · Source; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).
-Most work so far is on **easyNNV** (`easyNNV/`, see its README):
+Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 
-- **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image
-  (`easyNNV/runner/`, image `ghcr.io/ckessler2/easynnv-runner`, rebuilt daily by
+- **vehicle_web_gui** (formerly "Verify", then easyNNV; named after the Vehicle team's
+  `vehicle_gui`, as the owner will suggest it for Vehicle's documentation): a web frontend for Vehicle, as an app in one Docker image
+  (`vehicle_web_gui/runner/`, image `ghcr.io/ckessler2/vehicle-web-gui`, rebuilt daily by
   `.github/workflows/runner-image.yml`). It serves the page and runs Vehicle and Marabou, like
   JupyterLab. Marabou only (one image, 650 MB). Optional folder mount (`/work`) for opening and
-  saving files; given a command, the image runs it instead (`easynnv-verify` for CI). The app
+  saving files; given a command, the image runs it instead (`vehicle-web-gui-verify` for CI). The app
   and the site both have two tabs (Editor or Get started, then About) and the same header and
   browser-tab title. Get started has the start steps with two checkboxes (Use this folder, Open
   in browser); everything else is on the About page (route `verify-method`, with an "On this
@@ -29,19 +30,21 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 **People:** Colin Kessler (owner). Claude sessions work on branches named `claude/…`.
 
-**Owner's preferences for easyNNV** (don't re-open these):
+**Owner's preferences for vehicle_web_gui** (don't re-open these):
 
 - **A thin wrapper:** as little code as possible.
 - **Always the newest tools:** Vehicle, Marabou and the image are unpinned and rebuilt daily.
   Reproducibility comes from revision tags and run records.
 - **Minimal UI with details on demand:** ⓘ popovers and disclosures. Keep the look; Method pages
   are structured, not collapsed.
-- **Names:** easyNNV is the Vehicle frontend, and may be renamed (a Vehicle pun). Estimate is
-  separate, not part of easyNNV. Internal route keys stay `verify` and `verify-method`.
+- **Names:** vehicle_web_gui is the Vehicle frontend (image `vehicle-web-gui`, CLI
+  `vehicle-web-gui-verify`). Estimate is separate. Internal route keys stay `verify` and
+  `verify-method`. The workflow also publishes the old image name `easynnv-runner`, and the image
+  keeps `easynnv-verify` as an alias, so old commands and run records work; drop them later.
 - **Text:** keep it short; secondary detail goes behind ⓘ.
 - **Later, only when asked:** Train (property-driven training) and VNNLIB verifiers.
 - **The app lives and dies with its tab:** beacon on close, heartbeat every 5 s, 120 s idle stop,
-  Stop easyNNV button.
+  Stop vehicle_web_gui button.
 - **Keep the public site as a landing page plus Estimate.** The landing page explains everything,
   with quick starts for Windows and Linux.
 - **Keep `.md` files off the published site** (`_config.yml` excludes them).
@@ -59,12 +62,12 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (18 tests, no dependencies).
+  - `cd vehicle_web_gui && npm test` (18 tests, no dependencies).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
-    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test` (61 checks),
-    then `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`), then
-    `node runner/tutorial_test.mjs easynnv-runner:test` (every example, about 7 min, port 8765).
+    vehicle-web-gui:test .`, then `python3 runner/smoke_test.py vehicle-web-gui:test` (61 checks),
+    then `node runner/check_parser.mjs <events file>` (`VEHICLE_WEB_GUI_SMOKE_OUTPUT`), then
+    `node runner/tutorial_test.mjs vehicle-web-gui:test` (every example, about 7 min, port 8765).
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD
     `softwareVersion`, `dateModified`), `CITATION.cff` and `llms.txt`.
 - **Cloud sandbox notes:**
@@ -72,7 +75,7 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   - pip inside `docker build` needs the proxy CA: re-tag a local `python:3.11-slim` with it added,
     and never change the real Dockerfile for this.
   - jsDelivr and unpkg are blocked: in Playwright, route them to `Estimate/node_modules`
-    (Estimate only; easyNNV loads no libraries).
+    (Estimate only; vehicle_web_gui loads no libraries).
   - Playwright is preinstalled; don't install it.
   - Vehicle sources for reference are under `/home/user/vehicle-lang/`; clone them if missing.
 
@@ -80,23 +83,23 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 **Settled (2026-12-03):**
 
-- **easyNNV is a self-contained app:** one container serves the page (libraries bundled, works
+- **vehicle_web_gui is a self-contained app:** one container serves the page (libraries bundled, works
   offline) and runs Vehicle and Marabou. The user runs one command and opens the printed link
   (one-time key). It stops when the tab closes. **Works on Windows**, Open in browser included
   (owner, 2026-12-03).
 - **Simplified (2026-12-03, owner, after an adversarial review):** Marabou only. Removed:
-  the α,β-CROWN and GPU images and adapter, the file-size charts ("Inside easyNNV") and the
+  the α,β-CROWN and GPU images and adapter, the file-size charts ("Inside vehicle_web_gui") and the
   command builder (now two checkboxes). See STATE.md and
   git history if any is wanted back.
 - **Added (2026-12-03):**
   - **your folder:** `-v "${PWD}:/work"` (and `--user` on Linux); Open lists its `.vcl` files,
     inputs offer its `.onnx`/`.idx` files, Save writes `.vcl` back (`/files`, `/file`);
-  - **command-line mode:** `docker run … IMAGE easynnv-verify <vehicle verify args>`, exit code
+  - **command-line mode:** `docker run … IMAGE vehicle-web-gui-verify <vehicle verify args>`, exit code
     0/1/2 for CI; run records' repeat command uses it;
   - **pinned tags:** `vehicle-X.Y.Z` per Vehicle release, never overwritten;
   - **tutorial test** in CI: every example must give its recorded verdicts (`expect` in
     `src/vehicle/examples.js`);
-  - **About:** "Why easyNNV" (Marabou has no pip wheels for Windows, Apple Silicon or Python
+  - **About:** "Why vehicle_web_gui" (Marabou has no pip wheels for Windows, Apple Silicon or Python
     3.12+; `vehicle_gui` 0.3.1 doesn't start with current Vehicle), Your folder, Scripts and CI.
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
   plans (query counts only) and saved counterexamples (`src/vehicle/results.js`), with a
@@ -119,12 +122,14 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   and/or/query boxes, coloured by Marabou's answers, click for the query text), counterexamples as
   pictures with a Picture/Values choice (`src/vehicle/renderers.js`), New file. App code 4,020 →
   4,463 lines; whole folder 6,698 (vehicle_gui: 4,642).
+- **Renamed to vehicle_web_gui (2026-12-04, owner):** folder, image, CLI, headers, environment
+  variables; footer links trimmed; About's screenshot retaken (2400×1302: header, verdicts,
+  counterexample, query graph). Version 2026.12.04.
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 18 unit tests, smoke test 61 checks, parser check,
   tutorial test (15 examples), browser checks at 1280 and 375 px (light and dark) with a folder.
 
 **Open, waiting on the owner:**
 
-- a new name for easyNNV (Vehicle pun) and the image name;
 - whether the tagline should drop "verifiers" now that it is Marabou only;
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);
@@ -135,10 +140,10 @@ hard-won facts.
 
 **Key files:**
 
-- `easyNNV/README.md`
-- `easyNNV/runner/server.py`, `easyNNV/runner/easynnv-verify`, `easyNNV/runner/Dockerfile`
-- `easyNNV/runner/smoke_test.py`, `easyNNV/runner/tutorial_test.mjs`
-- `easyNNV/src/vehicle/command.js` (`buildCommand`, `cliCommand`)
-- `easyNNV/src/pages/vehicle-page.js`, `vehicle-method-page.js`, `verify-landing-page.js`
+- `vehicle_web_gui/README.md`
+- `vehicle_web_gui/runner/server.py`, `vehicle_web_gui/runner/vehicle-web-gui-verify`, `vehicle_web_gui/runner/Dockerfile`
+- `vehicle_web_gui/runner/smoke_test.py`, `vehicle_web_gui/runner/tutorial_test.mjs`
+- `vehicle_web_gui/src/vehicle/command.js` (`buildCommand`, `cliCommand`)
+- `vehicle_web_gui/src/pages/vehicle-page.js`, `vehicle-method-page.js`, `verify-landing-page.js`
 - `STATE.md`
 - `LOG.md`

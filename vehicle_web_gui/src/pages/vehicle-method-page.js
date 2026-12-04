@@ -3,14 +3,13 @@ import { info } from "../components/ui.js";
 import { docsPage, defs, bullets, subhead, callout, p, table } from "../components/docs-layout.js";
 import { START_COMMAND, buildCommand, cliCommand } from "../vehicle/runner-client.js";
 
-// easyNNV About page (route verify-method), the same on the public site and in the app (the image
+// vehicle_web_gui About page (route verify-method), the same on the public site and in the app (the image
 // copies this file): why it exists, features, use, results, Marabou, your folder, scripts and CI,
-// how it works, security, troubleshooting, reference and Estimate. "On this page" lists the
+// how it works, security, troubleshooting and reference. "On this page" lists the
 // sections. The roadmap and open questions live in README.md.
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
-const QUICK_START = "https://ckessler2.github.io/easyNNV/#/verify";
-const ESTIMATE = "https://ckessler2.github.io/Estimate/";
+const QUICK_START = "https://ckessler2.github.io/vehicle_web_gui/#/verify";
 const MARABOU = "https://github.com/NeuralNetworkVerification/Marabou";
 const VEHICLE = "https://vehicle-lang.github.io/tutorial/";
 const VEHICLE_GUI = "https://pypi.org/project/vehicle-gui/";
@@ -20,11 +19,11 @@ function screenshot() {
   const figure = el("figure", "landing-shot");
   const img = document.createElement("img");
   img.src = "./screenshot.png";
-  img.alt = "easyNNV: a Vehicle specification in the editor, with the verifier's verdicts beside it (one property proved, one with a counterexample).";
+  img.alt = "vehicle_web_gui: a Vehicle specification in the editor, with the verdicts beside it (one property proved, one with a counterexample) and the counterexample's query graph.";
   img.width = 1200;
-  img.height = 506;
+  img.height = 651;
   img.loading = "lazy";
-  figure.append(img, el("figcaption", "", "The easyNNV editor and results, in your browser."));
+  figure.append(img, el("figcaption", "", "The vehicle_web_gui editor and results, in your browser."));
   return [figure];
 }
 
@@ -34,16 +33,16 @@ export function renderVehicleMethodPage() {
   const sections = [
     {
       id: "why",
-      title: "Why easyNNV",
+      title: "Why vehicle_web_gui",
       body: [
         p(
           link(VEHICLE, "Vehicle"),
-          " installs with pip, but its verifier, Marabou, does not install everywhere: its Python package has builds only for x86 Linux and Intel Macs, on Python 3.8–3.11. So Vehicle cannot verify on Windows, on Apple Silicon or with a recent Python without extra work. easyNNV puts Vehicle and Marabou in one Docker image that runs anywhere Docker does, and adds an editor in your browser.",
+          " installs with pip, but its verifier, Marabou, does not install everywhere: its Python package has builds only for x86 Linux and Intel Macs, on Python 3.8–3.11. So Vehicle cannot verify on Windows, on Apple Silicon or with a recent Python without extra work. vehicle_web_gui puts Vehicle and Marabou in one Docker image that runs anywhere Docker does, and adds an editor in your browser.",
         ),
         p(
           "Vehicle's own graphical interface, ",
           link(VEHICLE_GUI, "vehicle_gui"),
-          ", is a desktop app; its current release (0.3.1) does not start with current Vehicle. easyNNV is maintained against the newest Vehicle: the image is rebuilt daily and published only if every tutorial example still gives its verdicts.",
+          ", is a desktop app; its current release (0.3.1) does not start with current Vehicle. vehicle_web_gui is maintained against the newest Vehicle: the image is rebuilt daily and published only if every tutorial example still gives its verdicts.",
         ),
       ],
     },
@@ -73,7 +72,7 @@ export function renderVehicleMethodPage() {
             ["Write a ", code(".vcl"), " specification, or pick an example under Open."],
             ["Give each ", code("@network"), ", ", code("@dataset"), " and ", code("@parameter"), " its input in the toolbar."],
             "Choose the properties and the time limit. Press Verify, or Compile to see the queries only.",
-            "Close the tab to stop easyNNV (within 10 s); a reload keeps it running.",
+            "Close the tab to stop vehicle_web_gui (within 10 s); a reload keeps it running.",
           ],
           { ordered: true, className: "docs-steps" },
         ),
@@ -128,7 +127,7 @@ export function renderVehicleMethodPage() {
         p(
           "Tick Use this folder in ",
           link(QUICK_START, "Get started"),
-          " and start easyNNV from a folder: the container sees it as /work. Open then lists its .vcl files, each input lists its .onnx or .idx files, and Save writes the specification there.",
+          " and start vehicle_web_gui from a folder: the container sees it as /work. Open then lists its .vcl files, each input lists its .onnx or .idx files, and Save writes the specification there.",
         ),
         el("pre", "mono docs-code", buildCommand({ folder: true })),
         defs([
@@ -144,7 +143,7 @@ export function renderVehicleMethodPage() {
       body: [
         p(
           "Given a command, the image runs it instead of the app. ",
-          code("easynnv-verify"),
+          code("vehicle-web-gui-verify"),
           " takes the arguments of ",
           code("vehicle verify"),
           ", prints one line per property and exits 0 if all hold, 1 if any does not, and 2 on an error. Run it in the folder with your files:",
@@ -152,7 +151,7 @@ export function renderVehicleMethodPage() {
         el("pre", "mono docs-code", cliCommand()),
         defs([
           ["Pinned versions", ["Tag ", code("vehicle-0.30.0"), " (one for each Vehicle release, never overwritten) or a revision such as ", code("2026-12-03-abc1234"), " keeps a CI job on one version. Without a tag you get the newest."]],
-          ["Plain Vehicle", ["Any command works, e.g. ", code("… easynnv-runner vehicle --version"), ". Vehicle writes a cache file beside the specification, so the folder must be writable."]],
+          ["Plain Vehicle", ["Any command works, e.g. ", code("… vehicle-web-gui vehicle --version"), ". Vehicle writes a cache file beside the specification, so the folder must be writable."]],
           ["Windows", ["Drop ", code("--user …"), "."]],
         ]),
       ],
@@ -172,7 +171,7 @@ export function renderVehicleMethodPage() {
           ],
           [
             "Vehicle's output",
-            ["easyNNV runs ", code("vehicle --json verify"), " and reads its events, query plans and saved counterexamples."],
+            ["vehicle_web_gui runs ", code("vehicle --json verify"), " and reads its events, query plans and saved counterexamples."],
           ],
           [
             "Lifetime",
@@ -200,7 +199,7 @@ export function renderVehicleMethodPage() {
         ),
         defs([
           ["This page only", "Same-origin requests only (no CORS), with the Host checked against DNS rebinding."],
-          ["Key", "Made at each start, printed in the link and valid until easyNNV stops; the server keeps only its SHA-256."],
+          ["Key", "Made at each start, printed in the link and valid until vehicle_web_gui stops; the server keeps only its SHA-256."],
           ["Strict parsing", "JSON jobs only; repeated headers and chunked bodies refused; at most 32 connections."],
         ]),
         subhead("Untrusted files", info("Vehicle and Marabou parse the files you give them. If a file came from someone else, the container is the wall.")),
@@ -224,7 +223,7 @@ export function renderVehicleMethodPage() {
       body: [
         defs([
           ["docker not found / no daemon", "Start Docker Desktop, or the Docker service (sudo systemctl start docker)."],
-          ["Port already allocated", ["Close the other easyNNV tab, or use another port: ", code("-p 127.0.0.1:9000:8765 -e EASYNNV_HOST_PORT=9000"), "."]],
+          ["Port already allocated", ["Close the other vehicle_web_gui tab, or use another port: ", code("-p 127.0.0.1:9000:8765 -e VEHICLE_WEB_GUI_HOST_PORT=9000"), "."]],
           ["“Open the link from the terminal”", "Use the full link it printed; it holds the key."],
           ["Permission denied saving (Linux)", ["Add ", code('--user "$(id -u):$(id -g)"'), " (Use this folder does)."]],
           ["Free the disk space", ["Step 5 of ", link(QUICK_START, "Get started"), " gives the commands that remove the image and its old versions."]],
@@ -245,7 +244,7 @@ export function renderVehicleMethodPage() {
             [code("-p 127.0.0.1:8765:8765"), "Only your machine can connect."],
             [[code("--read-only"), " ", code("--tmpfs …"), " ", code("--cap-drop=ALL"), " ", code("--security-opt=no-new-privileges")], "No writes outside /tmp, no privileges."],
             [[code("--memory"), " ", code("--cpus"), " ", code("--pids-limit")], "Resource caps."],
-            [code("-e EASYNNV_HOST_PORT=…"), "Only with another host port (e.g. -p 127.0.0.1:9000:8765)."],
+            [code("-e VEHICLE_WEB_GUI_HOST_PORT=…"), "Only with another host port (e.g. -p 127.0.0.1:9000:8765)."],
             [[code('-v "${PWD}:/work"'), " ", code("--user …")], "Only with Use this folder: your folder, and on Linux your user."],
             [code("| while read -r l; …"), "Only with Open in browser: prints Docker's output and opens the link when it appears (ForEach-Object on Windows)."],
           ],
@@ -265,17 +264,5 @@ export function renderVehicleMethodPage() {
     },
   ];
 
-  sections.push(
-    {
-      id: "estimate",
-      title: "Estimate",
-      body: [
-        p(
-          link(ESTIMATE, "Estimate"),
-          " is an earlier, separate tool (deprecated): in-browser lower and upper bounds on the robust accuracy of ONNX models. It is fast but incomplete; easyNNV decides each property.",
-        ),
-      ],
-    },
-  );
   return docsPage({ header, sections, className: "docs-method docs-vehicle", toc: true });
 }

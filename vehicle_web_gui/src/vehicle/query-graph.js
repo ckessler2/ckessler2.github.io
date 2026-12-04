@@ -3,7 +3,7 @@
 // shape; QueryStart / QueryFinish events give the answers (results.js, `queries`).
 
 const SVG = "http://www.w3.org/2000/svg";
-const BOX = { w: 116, h: 40, gx: 14, gy: 34 };
+const BOX = { w: 136, h: 40, gx: 14, gy: 34 };
 export const MAX_DRAWN = 300; // queries; more are listed in Full output instead
 
 function svg(tag, attrs, text) {
@@ -73,7 +73,8 @@ export function queryGraph(name, tree, states = {}, onPick = () => {}, picked = 
     const state = node.kind === "query" ? queryState(states[node.id], node.negated) : { text: "", tone: "idle" };
     const group = svg("g", { class: `vw-node is-${node.kind} is-${state.tone}${node.id === picked ? " is-picked" : ""}`, transform: `translate(${x(node)},${y(node)})` });
     group.append(svg("rect", { width: BOX.w, height: BOX.h, rx: node.kind === "and" || node.kind === "or" ? 20 : 6 }));
-    group.append(svg("text", { x: BOX.w / 2, y: state.text ? 17 : 25, "text-anchor": "middle" }, node.label.length > 16 ? `${node.label.slice(0, 15)}…` : node.label));
+    group.append(svg("title", {}, node.label));
+    group.append(svg("text", { x: BOX.w / 2, y: state.text ? 17 : 25, "text-anchor": "middle" }, node.label.length > 17 ? `${node.label.slice(0, 16)}…` : node.label));
     if (state.text) group.append(svg("text", { x: BOX.w / 2, y: 32, "text-anchor": "middle", class: "vw-node-state" }, state.text));
     if (node.kind === "query") {
       group.setAttribute("tabindex", "0");

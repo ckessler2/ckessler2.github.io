@@ -1,6 +1,6 @@
-# Builds the easyNNV runner image with the newest Vehicle and Marabou, tests it (smoke test, the
+# Builds the vehicle_web_gui runner image with the newest Vehicle and Marabou, tests it (smoke test, the
 # page's reading of Vehicle's output, and every tutorial example under Open), and publishes it to
-# ghcr.io/ckessler2/easynnv-runner. Runs daily, so the image tracks new releases.
+# ghcr.io/ckessler2/vehicle-web-gui. Runs daily, so the image tracks new releases.
 # An image is published only if the tests pass and something changed (base image, any installed
 # package version, or the runner's own files), so users don't re-download daily. Tags:
 #   latest, YYYY-MM-DD and its revision (date-commit, which /status and run records name);
@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["easyNNV/**", "!easyNNV/**/*.md", ".github/workflows/runner-image.yml"]
+    paths: ["vehicle_web_gui/**", "!vehicle_web_gui/**/*.md", ".github/workflows/runner-image.yml"]
   pull_request:
-    paths: ["easyNNV/**", "!easyNNV/**/*.md", ".github/workflows/runner-image.yml"]
+    paths: ["vehicle_web_gui/**", "!vehicle_web_gui/**/*.md", ".github/workflows/runner-image.yml"]
 
 permissions:
   contents: read
@@ -25,7 +25,10 @@ permissions:
   issues: write  # only to report a failed scheduled build
 
 env:
-  IMAGE: ghcr.io/ckessler2/easynnv-runner
+  IMAGE: ghcr.io/ckessler2/vehicle-web-gui
+  # The image's name before the rename (2026-12-04): published too for now, so commands and run
+  # records that name it keep getting updates.
+  OLD_IMAGE: ghcr.io/ckessler2/easynnv-runner
 
 jobs:
   build:
@@ -36,7 +39,7 @@ jobs:
           persist-credentials: false  # nothing later needs git credentials
 
       - name: Build with the newest packages
-        working-directory: easyNNV
+        working-directory: vehicle_web_gui
         run: |
           revision="$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
           echo "REVISION=$revision" >> "$GITHUB_ENV"
@@ -58,24 +61,24 @@ jobs:
 
       - name: Smoke test
         env:
-          EASYNNV_SMOKE_OUTPUT: ${{ runner.temp }}/vehicle-output.txt
-        run: python3 easyNNV/runner/smoke_test.py candidate
+          VEHICLE_WEB_GUI_SMOKE_OUTPUT: ${{ runner.temp }}/vehicle-output.txt
+        run: python3 vehicle_web_gui/runner/smoke_test.py candidate
 
       - name: The page reads Vehicle's output
-        run: node easyNNV/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" Marabou
+        run: node vehicle_web_gui/runner/check_parser.mjs "$RUNNER_TEMP/vehicle-output.txt" Marabou
 
       # Every example under Open, from the Vehicle tutorial: a new release must not break or change them.
       - name: Tutorial examples
-        run: node easyNNV/runner/tutorial_test.mjs candidate
+        run: node vehicle_web_gui/runner/tutorial_test.mjs candidate
 
       - name: Fingerprint the contents
         id: fingerprint
-        working-directory: easyNNV
+        working-directory: vehicle_web_gui
         run: |
           {
             docker image inspect python:3.11-slim --format '{{index .RepoDigests 0}}'
             docker run --rm --entrypoint pip candidate freeze
-            cat runner/Dockerfile runner/server.py runner/easynnv-verify
+            cat runner/Dockerfile runner/server.py runner/vehicle-web-gui-verify
             find index.html style.css css src runner/example -type f | sort | xargs sha256sum
           } > "$RUNNER_TEMP/contents.txt"
           { echo '### Image contents'; echo '```'; head -40 "$RUNNER_TEMP/contents.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -95,19 +98,21 @@ jobs:
             exit 0
           fi
           # The first image with each Vehicle release keeps its tag for good: never overwritten.
-          tags="$REVISION $(date -u +%Y-%m-%d) latest"
-          if docker manifest inspect "$IMAGE:vehicle-$VEHICLE" > /dev/null 2>&1; then
-            echo "vehicle-$VEHICLE already published; keeping it."
-          else
-            tags="$tags vehicle-$VEHICLE"
-          fi
           # The content tag ($TAG) goes last: it marks the image as published (checked above), so if
           # any push fails, the next run publishes again.
-          for tag in $tags "$TAG"; do
-            docker tag candidate "$IMAGE:$tag"
-            docker push "$IMAGE:$tag"
+          for image in "$OLD_IMAGE" "$IMAGE"; do
+            tags="$REVISION $(date -u +%Y-%m-%d) latest"
+            if docker manifest inspect "$image:vehicle-$VEHICLE" > /dev/null 2>&1; then
+              echo "$image:vehicle-$VEHICLE already published; keeping it."
+            else
+              tags="$tags vehicle-$VEHICLE"
+            fi
+            for tag in $tags "$TAG"; do
+              docker tag candidate "$image:$tag"
+              docker push "$image:$tag"
+            done
           done
-          echo "Published $IMAGE:$REVISION ($TAG; tags: $tags)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published $IMAGE:$REVISION and $OLD_IMAGE:$REVISION ($TAG)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report a failed scheduled build
         if: failure() && github.event_name == 'schedule'
@@ -118,5 +123,5 @@ jobs:
           title="Runner image build failed"
           if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
-              --body "The daily build of the easyNNV runner image failed: $RUN_URL. Users keep the last published image until it is fixed."
+              --body "The daily build of the vehicle_web_gui runner image failed: $RUN_URL. Users keep the last published image until it is fixed."
           fi

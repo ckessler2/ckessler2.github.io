@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""easynnv-verify: `vehicle verify` for scripts and CI, with an exit code that says the verdict.
+"""vehicle-web-gui-verify: `vehicle verify` for scripts and CI, with an exit code that says the verdict.
 
 Takes the same arguments as `vehicle verify`. Prints one line per property (as Vehicle checks it)
 and exits 0 if every property holds, 1 if any does not, and 2 on an error or an undecided query.
 `vehicle verify` itself exits 0 whatever the verdicts, so CI needs this. Example:
 
-  docker run --rm -v "${PWD}:/work" -w /work ghcr.io/ckessler2/easynnv-runner easynnv-verify \
+  docker run --rm -v "${PWD}:/work" -w /work ghcr.io/ckessler2/vehicle-web-gui vehicle-web-gui-verify \
     --specification spec.vcl --network f:model.onnx --solver Marabou
 """
 

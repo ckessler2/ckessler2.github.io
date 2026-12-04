@@ -6,7 +6,7 @@ import { renderVehicleMethodPage } from "../pages/vehicle-method-page.js";
 // The app (served by the Docker container) has two tabs, Editor and About; the public site has Get
 // started and About.
 const IN_APP = document.documentElement.dataset.app === "1";
-export const APP_NAME = "easyNNV";
+export const APP_NAME = "vehicle_web_gui";
 
 // Tabs, in nav order, grouped by tool. The group is shown as a label in the nav.
 const routes = IN_APP
@@ -29,8 +29,8 @@ const DEFAULT_ROUTE = "verify";
 
 // Browser and search titles (30–60 characters).
 const TITLES = {
-  verify: "easyNNV: web interface for Vehicle and verifiers, in Docker",
-  "verify-method": "About easyNNV: Vehicle and its verifiers in Docker",
+  verify: "vehicle_web_gui: web interface for Vehicle and verifiers, in Docker",
+  "verify-method": "About vehicle_web_gui: Vehicle and its verifiers in Docker",
 };
 
 function resolveRoute() {
@@ -76,7 +76,7 @@ function footer() {
     "By Colin Kessler (",
     link("Homepage", "https://ckessler2.github.io/"),
     ") · ",
-    link("Source", `${REPO}/tree/main/easyNNV`),
+    link("Source", `${REPO}/tree/main/vehicle_web_gui`),
   );
   return node;
 }
@@ -89,7 +89,7 @@ export function createRouter(root, state) {
     document.body.dataset.theme = appState.useDarkMode ? "dark" : "light";
     try {
       localStorage.setItem(
-        "easynnv-display",
+        "vehicle-web-gui-display",
         JSON.stringify({ useDarkMode: appState.useDarkMode, useSansSerif: appState.useSansSerif }),
       );
     } catch {

@@ -1,7 +1,7 @@
-"""easyNNV app: serves the easyNNV page and runs `vehicle verify` for it, in one container.
+"""vehicle_web_gui app: serves the vehicle_web_gui page and runs `vehicle verify` for it, in one container.
 
 Standard library only. Meant to run inside the image (see Dockerfile), started with
-`docker run ... -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. At start it makes a
+`docker run ... -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/vehicle-web-gui`. At start it makes a
 random key and prints a link holding it (in the URL fragment, which browsers never send); the
 page opened from that link keeps the key for its tab. The app stops itself when the page goes.
 Given a command instead (`docker run ... IMAGE vehicle verify ...`), the image runs that command
@@ -51,27 +51,27 @@ if __name__ == "__main__" and len(sys.argv) > 1:
         sys.exit(f"Cannot run {sys.argv[1]}: {error.strerror}")
 
 TOKEN_SHA256 = ""  # set in main(): the SHA-256 of the key in the printed link
-HOST_PORT = os.environ.get("EASYNNV_HOST_PORT", "8765")  # the port as published on the host
+HOST_PORT = os.environ.get("VEHICLE_WEB_GUI_HOST_PORT", "8765")  # the port as published on the host
 HOSTS = {f"127.0.0.1:{HOST_PORT}", f"localhost:{HOST_PORT}"}
 ORIGINS = {f"http://127.0.0.1:{HOST_PORT}", f"http://localhost:{HOST_PORT}"}  # this page only
-SITE = os.path.realpath(os.environ.get("EASYNNV_SITE", "/app/site"))  # the page's files
+SITE = os.path.realpath(os.environ.get("VEHICLE_WEB_GUI_SITE", "/app/site"))  # the page's files
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
               ".css": "text/css; charset=utf-8",
               ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream",
               ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
-START_TIMEOUT = float(os.environ.get("EASYNNV_START_TIMEOUT", "600"))  # to open the link at first
-IDLE_TIMEOUT = float(os.environ.get("EASYNNV_IDLE_TIMEOUT", "120"))  # seconds without a tab
+START_TIMEOUT = float(os.environ.get("VEHICLE_WEB_GUI_START_TIMEOUT", "600"))  # to open the link at first
+IDLE_TIMEOUT = float(os.environ.get("VEHICLE_WEB_GUI_IDLE_TIMEOUT", "120"))  # seconds without a tab
 SHUTDOWN_GRACE = 10.0  # after the last tab closes, a reloaded page has this long to reconnect
-MAX_TIMEOUT = int(os.environ.get("EASYNNV_MAX_TIMEOUT", "3600"))
+MAX_TIMEOUT = int(os.environ.get("VEHICLE_WEB_GUI_MAX_TIMEOUT", "3600"))
 # 200 MB of files per run, all together; the page sends them base64-encoded (4/3 larger) in one JSON body.
-MAX_FILES_MB = int(os.environ.get("EASYNNV_MAX_BODY_MB", "200"))
+MAX_FILES_MB = int(os.environ.get("VEHICLE_WEB_GUI_MAX_BODY_MB", "200"))
 MAX_BODY = (MAX_FILES_MB * 4 // 3 + 2) * 1024 * 1024
 MAX_CONNECTIONS = 32
 SOCKET_TIMEOUT = 20  # seconds a connection may stall while sending a request or receiving output
 KEEPALIVE = 2.0  # seconds between keep-alive events while a job runs
-IN_CONTAINER = os.environ.get("EASYNNV_CONTAINER") == "1"  # set by the image; enables full clean-up
+IN_CONTAINER = os.environ.get("VEHICLE_WEB_GUI_CONTAINER") == "1"  # set by the image; enables full clean-up
 # Your folder: mounted with -v "${PWD}:/work" (optional). The page lists, opens and saves files there.
-WORK = os.path.realpath(os.environ.get("EASYNNV_WORK", "/work"))
+WORK = os.path.realpath(os.environ.get("VEHICLE_WEB_GUI_WORK", "/work"))
 FOLDER_TYPES = {".vcl", ".onnx", ".idx"}  # files the page can use (it saves only .vcl)
 MAX_FOLDER_FILES = 2000
 MAX_FOLDER_DEPTH = 4
@@ -132,7 +132,7 @@ def versions():
         "vehicle": run("vehicle", "--version"),
         "maraboupy": package("maraboupy"),
         "python": platform.python_version(),
-        "image": os.environ.get("EASYNNV_IMAGE_REVISION", "unknown"),
+        "image": os.environ.get("VEHICLE_WEB_GUI_IMAGE_REVISION", "unknown"),
         "packages": packages(),
     }
 
@@ -288,7 +288,7 @@ def printable(text):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "easyNNV-runner"
+    server_version = "vehicle-web-gui"
     sys_version = ""
     timeout = SOCKET_TIMEOUT
 
@@ -321,10 +321,10 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400, {"error": "send a Content-Length, not chunked data"})
             return False
         if need_token:
-            if not check_token(self.header("X-EasyNNV-Token")):
+            if not check_token(self.header("X-Vehicle-Web-Gui-Token")):
                 self.reply(401, {"error": "wrong or missing token"})
                 return False
-            if not TAB.fullmatch(self.header("X-EasyNNV-Tab") or ""):
+            if not TAB.fullmatch(self.header("X-Vehicle-Web-Gui-Tab") or ""):
                 self.reply(400, {"error": "missing tab id"})
                 return False
         return True
@@ -398,7 +398,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_site()
         if not self.allowed():
             return
-        tab_seen(self.header("X-EasyNNV-Tab"))
+        tab_seen(self.header("X-Vehicle-Web-Gui-Tab"))
         if path == "/files":
             if not has_folder():
                 return self.reply(404, {"error": "no folder mounted"})
@@ -434,7 +434,7 @@ class Handler(BaseHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if path != "/file":
             return self.reply(404, {"error": "not found"})
-        tab_seen(self.header("X-EasyNNV-Tab"))
+        tab_seen(self.header("X-Vehicle-Web-Gui-Tab"))
         file = folder_path(query)
         if file is None or not file.endswith(".vcl") or not os.path.isdir(os.path.dirname(file)):
             return self.reply(400, {"error": "only .vcl files in your folder can be saved"})
@@ -471,7 +471,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return self.reply(415, {"error": "send application/json"})
-        tab = self.header("X-EasyNNV-Tab")
+        tab = self.header("X-Vehicle-Web-Gui-Tab")
         tab_seen(tab)
         length = self.body_length(MAX_BODY)
         if length is None:
@@ -848,7 +848,7 @@ def watchdog():
                         deadline = now
             stop = not tabs and deadline is not None and now >= deadline and not job_lock.locked()
         if stop:
-            print("No easyNNV page is open: stopping the runner.", flush=True)
+            print("No vehicle_web_gui page is open: stopping the runner.", flush=True)
             if current is not None:
                 clean_up(*current)
             os._exit(0)
@@ -857,9 +857,9 @@ def watchdog():
 def main():
     global TOKEN_SHA256
     if not os.path.isfile(os.path.join(SITE, "index.html")):
-        sys.exit(f"The page's files are missing from {SITE}: use the easyNNV image.")
+        sys.exit(f"The page's files are missing from {SITE}: use the vehicle_web_gui image.")
     if os.geteuid() == 0:
-        print("Warning: running as root. Use the easyNNV image, which runs as an unprivileged user.")
+        print("Warning: running as root. Use the vehicle_web_gui image, which runs as an unprivileged user.")
     server = Server(("0.0.0.0", 8765), Handler)  # Docker publishes it on 127.0.0.1 only
     key = secrets.token_hex(16)
     TOKEN_SHA256 = hashlib.sha256(key.encode()).hexdigest()
@@ -869,8 +869,8 @@ def main():
     tools = f"Vehicle {VERSIONS['vehicle']}, Marabou {VERSIONS['maraboupy']}"
     if has_folder():
         tools += "; your folder is at /work"
-    print(f"easyNNV is ready ({tools}). Open:\n\n"
-          f"    {link}\n\nThe link holds a key that works until easyNNV stops. It stops when you close its tab, or press Ctrl+C.",
+    print(f"vehicle_web_gui is ready ({tools}). Open:\n\n"
+          f"    {link}\n\nThe link holds a key that works until vehicle_web_gui stops. It stops when you close its tab, or press Ctrl+C.",
           flush=True)
     del link
     try:

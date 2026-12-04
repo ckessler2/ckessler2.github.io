@@ -6,7 +6,7 @@ const appRoot = document.getElementById("app");
 // Display settings are remembered per browser; the first visit follows the system theme.
 function savedDisplay() {
   try {
-    return JSON.parse(localStorage.getItem("easynnv-display") ?? "null");
+    return JSON.parse(localStorage.getItem("vehicle-web-gui-display") ?? "null");
   } catch {
     return null;
   }

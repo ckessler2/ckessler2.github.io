@@ -1,15 +1,15 @@
-# easyNNV: detailed state
+# vehicle_web_gui: detailed state
 
-The current state of easyNNV (`easyNNV/`) in more detail than `CLAUDE.md` has room
+The current state of vehicle_web_gui (`vehicle_web_gui/`) in more detail than `CLAUDE.md` has room
 for. Edit it in place; don't append to it. Last updated 2026-12-03 (skeleton app: Marabou only, no browser libraries), on `main`.
 
 ## What it is
 
-easyNNV (`easyNNV/`, formerly Verify) is a static page plus one Docker image
-(`ghcr.io/ckessler2/easynnv-runner`, linux/amd64, Python 3.11) that serves the page and runs
+vehicle_web_gui (`vehicle_web_gui/`, formerly Verify) is a static page plus one Docker image
+(`ghcr.io/ckessler2/vehicle-web-gui`, linux/amd64, Python 3.11) that serves the page and runs
 Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Estimate/`.
 
-- `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/easynnv-runner`. The app prints
+- `docker run … -p 127.0.0.1:8765:8765 ghcr.io/ckessler2/vehicle-web-gui`. The app prints
   `http://127.0.0.1:8765/#/verify?token=<one-time key>`; the tab keeps the key.
 - The app marks `index.html` with `data-app="1"`. The page loads no libraries (plain
   JavaScript), so there is nothing to bundle.
@@ -21,16 +21,16 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   sorted, no hidden folders or links out), `GET /file?path=` reads one, `PUT /file?path=` saves a
   `.vcl` (5 MB). The page: Open lists the `.vcl` files and has Save; each input row has a
   "From your folder…" picker.
-- **Command-line mode:** `server.py` execs its arguments if given any. `easynnv-verify`
-  (`runner/easynnv-verify`) runs `vehicle --json verify` and exits 0/1/2 (all hold / one fails /
+- **Command-line mode:** `server.py` execs its arguments if given any. `vehicle-web-gui-verify`
+  (`runner/vehicle-web-gui-verify`) runs `vehicle --json verify` and exits 0/1/2 (all hold / one fails /
   error); plain `vehicle verify` exits 0 whatever the verdicts. Vehicle writes `spec.vclo` beside
   the specification, so the folder must be writable. `cliCommand()` in `src/vehicle/command.js`.
-- Browser side: `src/vehicle/runner-client.js` (`IN_APP`, key, heartbeat, beacon, Stop easyNNV,
+- Browser side: `src/vehicle/runner-client.js` (`IN_APP`, key, heartbeat, beacon, Stop vehicle_web_gui,
   folder calls), `src/vehicle/command.js` (commands), `src/vehicle/results.js` (JSON events),
   `src/vehicle/examples.js` (with each example's expected verdicts).
-- Lifetime: the app stops 10 s after the last tab closes (or on Stop easyNNV), 2 min after the
+- Lifetime: the app stops 10 s after the last tab closes (or on Stop vehicle_web_gui), 2 min after the
   last heartbeat, or 10 min after start if the link is never opened.
-- Developing the page against the app: add `-v "$PWD":/app/site:ro` (from `easyNNV/`).
+- Developing the page against the app: add `-v "$PWD":/app/site:ro` (from `vehicle_web_gui/`).
 
 ## App security model (keep it intact)
 
@@ -39,7 +39,7 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   - Same origin only: Origin must be the app's own origin, or absent with
     `Sec-Fetch-Site: same-origin`. No CORS headers at all; preflights get 403.
   - Key: made at start with `secrets`, printed in the link's fragment; only its SHA-256 is kept.
-  - `X-EasyNNV-Tab` header on every request.
+  - `X-Vehicle-Web-Gui-Tab` header on every request.
   - Headers must not be repeated; chunked bodies are refused; JSON only; every error reply
     closes the connection.
   - Marabou only; its options only from `MARABOU_OPTIONS`, sent as one `--solver-args`.
@@ -55,9 +55,9 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
 
 ## CI (`.github/workflows/runner-image.yml`)
 
-- Runs daily, on push to main (the path filter covers `easyNNV/**` except `.md`)
+- Runs daily, on push to main (the path filter covers `vehicle_web_gui/**` except `.md`)
   and on pull requests.
-- Builds `--target marabou` with context `easyNNV/`, then:
+- Builds `--target marabou` with context `vehicle_web_gui/`, then:
   1. asserts the newest PyPI releases of vehicle-lang and maraboupy were installed;
   2. runs the smoke test, the parser check and the tutorial test (`runner/tutorial_test.mjs`:
      every example under Open, compared with its `expect`; about 7 minutes);
@@ -84,7 +84,7 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   the printed form (`addressKey`), and the server converts file names (`property_key`). The smoke
   test's `example/points.vcl` checks that events, plans and query files agree.
 - **α,β-CROWN** was a second solver (2026-11-30 to 12-03, in `abcrown` and `abcrown-gpu`
-  images through an adapter) and was removed to keep easyNNV small. It gave Marabou's verdicts on
+  images through an adapter) and was removed to keep vehicle_web_gui small. It gave Marabou's verdicts on
   the tutorial but was slower there (PyTorch starts per query). Its adapter and notes are in git
   history (commit before the 2026-12-03 simplification) if it is wanted again.
 - **The official GUI:** `vehicle-lang/vehicle-specification-editor` (PyQt6, `pip install
@@ -141,5 +141,4 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
    - names for Fashion-MNIST class indices in the counterexample check.
 8. **Bigger, only when asked:**
    - Vehicle's language server in the editor;
-   - Estimate as a first pass that sends only undecided queries to Marabou;
    - Train, with a before/after comparison.

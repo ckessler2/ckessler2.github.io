@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vehicle_web_gui: web interface for Vehicle and verifiers, in Docker</title>
+    <meta name="description" content="vehicle_web_gui is an open-source web interface for Vehicle and the Marabou verifier, running in Docker." />
+    <link rel="canonical" href="https://ckessler2.github.io/vehicle_web_gui/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ckessler2.github.io/vehicle_web_gui/" />
+    <meta property="og:title" content="vehicle_web_gui: web interface for Vehicle and verifiers, in Docker" />
+    <meta property="og:description" content="vehicle_web_gui is an open-source web interface for Vehicle and the Marabou verifier, running in Docker." />
+    <meta property="og:image" content="https://ckessler2.github.io/vehicle_web_gui/screenshot.png" />
+    <meta property="og:image:width" content="2400" />
+    <meta property="og:image:height" content="1302" />
+    <meta property="og:image:alt" content="The vehicle_web_gui editor beside Vehicle's verification results" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Machine-readable: how to install and use vehicle_web_gui (plain text), and the facts below. -->
+    <link rel="help" type="text/plain" href="./llms.txt" title="vehicle_web_gui: directions for machines" />
+    <script type="application/ld+json" id="vehicle-web-gui-software">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "vehicle_web_gui",
+  "description": "vehicle_web_gui is an open-source web interface for Vehicle and the Marabou verifier, running in Docker.",
+  "url": "https://ckessler2.github.io/vehicle_web_gui/",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "Neural network verification",
+  "operatingSystem": "Windows, Linux, macOS (in Docker)",
+  "softwareRequirements": "Docker (Docker Engine on Linux, Docker Desktop on Windows and macOS)",
+  "softwareVersion": "2026.12.04",
+  "datePublished": "2026-11-19",
+  "dateModified": "2026-12-04",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "GBP"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Colin Kessler",
+    "url": "https://ckessler2.github.io/"
+  },
+  "maintainer": {
+    "@type": "Person",
+    "name": "Colin Kessler",
+    "url": "https://ckessler2.github.io/"
+  },
+  "codeRepository": "https://github.com/ckessler2/ckessler2.github.io/tree/main/vehicle_web_gui",
+  "downloadUrl": "https://github.com/ckessler2/ckessler2.github.io/pkgs/container/vehicle-web-gui",
+  "installUrl": "https://ckessler2.github.io/vehicle_web_gui/#/verify",
+  "screenshot": "https://ckessler2.github.io/vehicle_web_gui/screenshot.png",
+  "featureList": [
+    "Editor for Vehicle specifications, with 15 examples",
+    "Verification with Marabou, with live progress",
+    "Opens and saves files in a folder on your computer",
+    "Command-line mode for scripts and CI, with images pinned to each Vehicle release",
+    "Counterexamples for properties that do not hold, as values or pictures",
+    "Compile to queries, shown as a graph",
+    "Run records for reproducing results"
+  ],
+  "programmingLanguage": [
+    "Python",
+    "JavaScript"
+  ],
+  "keywords": "neural network verification, Vehicle, Marabou, formal verification, Docker"
+}
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./css/vehicle.css" />
+    <link rel="stylesheet" href="./css/docs.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Replaced by the app when JavaScript runs; also what search engines and link previews read. -->
+      <header>
+        <h1>vehicle_web_gui</h1>
+        <p>Web interface for <a href="https://vehicle-lang.readthedocs.io/">Vehicle</a> and verifiers, running in Docker</p>
+        <nav aria-label="Page">
+          <a href="#/verify">Get started with vehicle_web_gui</a>
+          <a href="#/verify-method">About vehicle_web_gui</a>
+          <a href="./llms.txt">Directions for machines (llms.txt)</a>
+          <a href="https://ckessler2.github.io/">Colin Kessler's homepage</a>
+        </nav>
+      </header>
+      <noscript><p>vehicle_web_gui needs JavaScript.</p></noscript>
+    </div>
+    <script type="module" src="./src/app/bootstrap.js"></script>
+  </body>
+</html>

@@ -14,7 +14,7 @@ if (!IMAGE) throw new Error("usage: node runner/tutorial_test.mjs IMAGE");
 const PORT = 8765;
 const URL = `http://127.0.0.1:${PORT}`;
 const TAB = randomBytes(8).toString("hex");
-const name = `easynnv-tutorial-${randomBytes(4).toString("hex")}`;
+const name = `vehicle-web-gui-tutorial-${randomBytes(4).toString("hex")}`;
 const here = new globalThis.URL(".", import.meta.url).pathname;
 
 // Local examples are read from this folder instead of the page's address.
@@ -25,14 +25,14 @@ globalThis.fetch = ((original) => async (url, ...rest) =>
 
 execFileSync("docker", ["run", "-d", "--rm", "--name", name, "-p", `127.0.0.1:${PORT}:8765`, "--platform=linux/amd64",
   "--init", "--read-only", "--tmpfs", "/tmp:size=2g", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-  "--memory=4g", "--cpus=2", "--pids-limit=256", "-e", "EASYNNV_IDLE_TIMEOUT=900", IMAGE]);
+  "--memory=4g", "--cpus=2", "--pids-limit=256", "-e", "VEHICLE_WEB_GUI_IDLE_TIMEOUT=900", IMAGE]);
 let token = null;
 for (let i = 0; i < 60 && !token; i++) {
   token = /token=([0-9a-f]{32})/.exec(execFileSync("docker", ["logs", name]).toString())?.[1];
   if (!token) await new Promise((r) => setTimeout(r, 1000));
 }
 if (!token) throw new Error("the app printed no link");
-const headers = { Origin: URL, "X-EasyNNV-Token": token, "X-EasyNNV-Tab": TAB };
+const headers = { Origin: URL, "X-Vehicle-Web-Gui-Token": token, "X-Vehicle-Web-Gui-Tab": TAB };
 
 const base64 = (bytes) => Buffer.from(bytes).toString("base64");
 const failures = [];

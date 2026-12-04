@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use vehicle_web_gui, please cite it as below."
+title: "vehicle_web_gui: neural network verification from your browser"
+type: software
+authors:
+  - family-names: Kessler
+    given-names: Colin
+repository-code: "https://github.com/ckessler2/ckessler2.github.io/tree/main/vehicle_web_gui"
+url: "https://ckessler2.github.io/vehicle_web_gui/"
+license: MIT
+version: "2026.12.04"
+date-released: "2026-12-04"

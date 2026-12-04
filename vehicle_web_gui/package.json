@@ -1,5 +1,5 @@
 {
-  "name": "easynnv",
+  "name": "vehicle-web-gui",
   "private": true,
   "type": "module",
   "description": "Dev-only: Node test harness (no dependencies). The site itself has no build step.",

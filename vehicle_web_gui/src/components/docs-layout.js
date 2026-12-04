@@ -1,4 +1,4 @@
-// Building blocks for the documentation pages (Estimate Method and Results, Verify Method):
+// Building blocks for the About page:
 // a page with an "On this page" table of contents, sections that open with a one-sentence summary,
 // an "In short" box, small cards, definition lists and scrolling tables. Styles: css/docs.css.
 

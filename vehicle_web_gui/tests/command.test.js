@@ -24,16 +24,16 @@ test("your folder: mounted at /work; on Linux the container runs as you", () => 
 });
 
 test("open in browser: per system it opens the printed link", () => {
-  assert.match(buildCommand({ open: true }), /easynnv-runner \| while read -r l; .*xdg-open "\$l"/);
+  assert.match(buildCommand({ open: true }), /vehicle-web-gui \| while read -r l; .*xdg-open "\$l"/);
   assert.match(buildCommand({ open: true, os: "Mac" }), /\| while read -r l; .* open "\$l";;/);
   assert.match(buildCommand({ open: true, os: "Windows" }), /\| ForEach-Object \{ \$_; .*Start-Process \$Matches\[1\]/);
-  assert.match(buildCommand({ open: true, folder: true }), /:\/work" .*easynnv-runner \| while/);
+  assert.match(buildCommand({ open: true, folder: true }), /:\/work" .*vehicle-web-gui \| while/);
 });
 
 test("command-line mode and removal", () => {
   assert.equal(
     cliCommand({ version: "vehicle-0.30.0" }),
-    `docker run --rm --platform=linux/amd64 -v "\${PWD}:/work" --user "$(id -u):$(id -g)" -w /work ${IMAGE}:vehicle-0.30.0 easynnv-verify --specification spec.vcl --network f:model.onnx --solver Marabou`,
+    `docker run --rm --platform=linux/amd64 -v "\${PWD}:/work" --user "$(id -u):$(id -g)" -w /work ${IMAGE}:vehicle-0.30.0 vehicle-web-gui-verify --specification spec.vcl --network f:model.onnx --solver Marabou`,
   );
   assert.doesNotMatch(cliCommand({ os: "Windows" }), /--user/);
   const [rm, prune] = removeCommands();

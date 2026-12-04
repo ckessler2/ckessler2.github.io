@@ -29,7 +29,7 @@ function link(text, href, className = "inline-link") {
   return a;
 }
 
-/** Sans serif and Dark mode, as in easyNNV's header. */
+/** Sans serif and Dark mode, as in vehicle_web_gui's header. */
 function displayToggles(appState, state, render) {
   const toggle = (text, checked, onChange) => {
     const label = document.createElement("label");

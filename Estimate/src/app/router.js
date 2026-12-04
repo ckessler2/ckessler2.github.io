@@ -6,7 +6,7 @@ import { renderResultsPage } from "../pages/results-page.js";
 import { renderMath } from "./math.js";
 
 // Estimate (deprecated): in-browser bounds on robust accuracy for ONNX models. It moved here from
-// easyNNV's site on 2026-12-02 and is kept as it was; easyNNV is the maintained tool.
+// vehicle_web_gui's site on 2026-12-02 and is kept as it was; vehicle_web_gui is the maintained tool.
 export const APP_NAME = "Estimate";
 
 const routes = {
@@ -90,7 +90,7 @@ export function createRouter(root, state, worker) {
     document.body.dataset.theme = appState.useDarkMode ? "dark" : "light";
     try {
       localStorage.setItem(
-        "easynnv-display",
+        "vehicle-web-gui-display",
         JSON.stringify({ useDarkMode: appState.useDarkMode, useSansSerif: appState.useSansSerif }),
       );
     } catch {
@@ -106,8 +106,8 @@ export function createRouter(root, state, worker) {
     const title = el("a", "site-title", APP_NAME);
     title.href = "#/estimate";
     brand.append(title);
-    const easy = el("a", "inline-link", "easyNNV");
-    easy.href = "../easyNNV/";
+    const easy = el("a", "inline-link", "vehicle_web_gui");
+    easy.href = "../vehicle_web_gui/";
     const tagline = el("span", "site-tagline");
     tagline.append("Deprecated: in-browser robustness bounds for ONNX models. For complete verification, use ", easy, ".");
     bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));

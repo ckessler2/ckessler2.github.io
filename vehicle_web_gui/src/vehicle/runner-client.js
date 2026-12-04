@@ -1,4 +1,4 @@
-// Talks to the easyNNV app's server (runner/server.py) from the page it serves. Module state, so
+// Talks to the vehicle_web_gui app's server (runner/server.py) from the page it serves. Module state, so
 // the connection and a running job survive re-renders and tab switches.
 //
 // The app is one Docker container: it serves this page and runs Vehicle and Marabou. At start
@@ -42,9 +42,9 @@ export function subscribe(listener) {
 function loadToken() {
   const match = /[?&]token=([0-9a-f]{32})/.exec(window.location.hash);
   try {
-    if (!match) return sessionStorage.getItem("easynnv-token");
+    if (!match) return sessionStorage.getItem("vehicle-web-gui-token");
     history.replaceState(null, "", window.location.hash.replace(match[0], ""));
-    sessionStorage.setItem("easynnv-token", match[1]);
+    sessionStorage.setItem("vehicle-web-gui-token", match[1]);
   } catch {
     /* no storage: the key lasts until the page is reloaded */
   }
@@ -54,7 +54,7 @@ function loadToken() {
 const TOKEN = IN_APP ? loadToken() : null;
 // Identifies this page load, so the app knows when the last open tab has gone.
 const TAB = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
-const HEADERS = { "X-EasyNNV-Token": TOKEN ?? "", "X-EasyNNV-Tab": TAB };
+const HEADERS = { "X-Vehicle-Web-Gui-Token": TOKEN ?? "", "X-Vehicle-Web-Gui-Tab": TAB };
 
 // Asks /status every 5 s. The app counts as gone after 3 failures in a row (a laptop waking from
 // sleep can miss one), or at once if it refuses the key. Redraws only when the connection changes,

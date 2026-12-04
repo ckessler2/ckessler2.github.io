@@ -1,11 +1,11 @@
 # Estimate (deprecated)
 
 In-browser robustness bounds for ONNX models: [ckessler2.github.io/Estimate](https://ckessler2.github.io/Estimate/).
-It used to share a page with [easyNNV](../easyNNV/) and moved to its own folder on 2026-12-02. It is
-kept as it was and is no longer developed; for complete verification, use easyNNV.
+It used to share a page with [vehicle_web_gui](../vehicle_web_gui/) and moved to its own folder on 2026-12-02. It is
+kept as it was and is no longer developed; for complete verification, use vehicle_web_gui.
 
 
-A static, client-side tool, separate from easyNNV, that checks the robustness of ONNX networks: ε-ball
+A static, client-side tool, separate from vehicle_web_gui, that checks the robustness of ONNX networks: ε-ball
 robustness of classifiers, and published-style regression properties (an
 input box and an unsafe condition on the outputs). For each point or property
 it either **certifies** it with CROWN (a bound propagation method), finds a
@@ -25,7 +25,7 @@ network (as in VNN-COMP), with a float32 safety margin; it is not a
 floating-point-sound proof. Certification has no branch and bound, so it
 fails at larger ε, and the attack can miss counterexamples (a counterexample,
 when found, is a concrete input re-checked with onnxruntime). Only a complete
-verifier decides every point; for that, use easyNNV.
+verifier decides every point; for that, use vehicle_web_gui.
 
 Regression around points comes in two attack-only modes: standard robustness
 (outputs move by at most δ within ε) and Lipschitz robustness (output change

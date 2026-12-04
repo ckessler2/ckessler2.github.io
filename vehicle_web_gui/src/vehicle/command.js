@@ -1,8 +1,8 @@
-// The commands that start easyNNV, use it from scripts, and remove it (Get started, the About
+// The commands that start vehicle_web_gui, use it from scripts, and remove it (Get started, the About
 // page and the app's restart hint). Kept free of browser APIs so the unit tests can load it.
 
-export const IMAGE = "ghcr.io/ckessler2/easynnv-runner";
-/** Docker's label on every easyNNV image (the Dockerfile's LABEL), for removing them all. */
+export const IMAGE = "ghcr.io/ckessler2/vehicle-web-gui";
+/** Docker's label on every vehicle_web_gui image (the Dockerfile's LABEL), for removing them all. */
 export const IMAGE_LABEL = "org.opencontainers.image.source=https://github.com/ckessler2/ckessler2.github.io";
 
 /** The image at a tag: latest, a revision (2026-11-30-abc1234) or a Vehicle release (vehicle-0.30.0). */
@@ -42,7 +42,7 @@ export function buildCommand({ os = "Linux", folder = false, open = false, versi
 
 /** Command-line mode, for scripts and CI: verify in the current folder; exits 1 if a property fails. */
 export function cliCommand({ os = "Linux", version = "latest", args = "--specification spec.vcl --network f:model.onnx" } = {}) {
-  return ["docker run --rm --platform=linux/amd64", ...mount(os), "-w /work", imageRef(version), "easynnv-verify", args, "--solver Marabou"]
+  return ["docker run --rm --platform=linux/amd64", ...mount(os), "-w /work", imageRef(version), "vehicle-web-gui-verify", args, "--solver Marabou"]
     .filter(Boolean)
     .join(" ");
 }

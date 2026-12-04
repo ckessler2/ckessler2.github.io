@@ -1,4 +1,4 @@
-// easyNNV on the public site: how to start it on Windows, Mac or Linux. The start command is fixed;
+// vehicle_web_gui on the public site: how to start it on Windows, Mac or Linux. The start command is fixed;
 // two checkboxes add your folder and opening the browser. The app itself runs in Docker and serves
 // its own copy of this site, where this tab is the editor (vehicle-page.js).
 
@@ -38,9 +38,9 @@ function startCommand(os) {
   toggle(
     "folder",
     "Use this folder",
-    `Run the command in the folder that holds your specifications and networks: easyNNV can then open them, and save specifications there (it sees only this folder, at /work).${os === "Linux" ? " The container then runs as your user, so the files it saves are yours." : ""}`,
+    `Run the command in the folder that holds your specifications and networks: vehicle_web_gui can then open them, and save specifications there (it sees only this folder, at /work).${os === "Linux" ? " The container then runs as your user, so the files it saves are yours." : ""}`,
   );
-  toggle("open", "Open in browser", "Opens the link in your browser when easyNNV is ready. The command passes Docker's output through a short loop that spots the link.");
+  toggle("open", "Open in browser", "Opens the link in your browser when vehicle_web_gui is ready. The command passes Docker's output through a short loop that spots the link.");
   text.textContent = buildCommand(chosen);
   box.append(options, line, el("p", "cmd-wait", "First start: downloads about 90 MB (650 MB on disk). Later starts take a few seconds."));
   return box;
@@ -53,7 +53,7 @@ function steps(os) {
           "Install and start ",
           external("https://docs.docker.com/desktop/setup/install/mac-install/", "Docker Desktop"),
           " ",
-          info("Docker Desktop must be running whenever you start easyNNV. On Apple Silicon (M1 and later) the image runs emulated, so it is slower."),
+          info("Docker Desktop must be running whenever you start vehicle_web_gui. On Apple Silicon (M1 and later) the image runs emulated, so it is slower."),
         ]
       : os === "Windows"
       ? [
@@ -61,7 +61,7 @@ function steps(os) {
           external("https://docs.docker.com/desktop/setup/install/windows-install/", "Docker Desktop"),
           " ",
           info(
-            "Keep the WSL 2 option. Docker Desktop must be running whenever you start easyNNV: open it and wait for “Engine running”. On WSL errors, run wsl --update. Lighter: Docker Engine inside WSL 2 (no Docker Desktop); then follow the Linux steps in a WSL terminal.",
+            "Keep the WSL 2 option. Docker Desktop must be running whenever you start vehicle_web_gui: open it and wait for “Engine running”. On WSL errors, run wsl --update. Lighter: Docker Engine inside WSL 2 (no Docker Desktop); then follow the Linux steps in a WSL terminal.",
           ),
         ]
       : [
@@ -79,12 +79,12 @@ function steps(os) {
       [os === "Windows" ? "Run in PowerShell:" : "Run in a terminal:", startCommand(os)],
       [
         "Open the link it prints when it is ready ",
-        info("http://127.0.0.1:8765/#/verify?token=…: the token is a key made at each start, valid until easyNNV stops. On the first start, wait for the download."),
+        info("http://127.0.0.1:8765/#/verify?token=…: the token is a key made at each start, valid until vehicle_web_gui stops. On the first start, wait for the download."),
       ],
       "Close the tab to stop.",
       [
-        "To remove easyNNV from your computer, run: ",
-        info("Docker keeps the image after easyNNV stops, so the next start is quick; updates also leave old versions behind. The first command removes this version; the second removes old easyNNV versions, and nothing else."),
+        "To remove vehicle_web_gui from your computer, run: ",
+        info("Docker keeps the image after vehicle_web_gui stops, so the next start is quick; updates also leave old versions behind. The first command removes this version; the second removes old vehicle_web_gui versions, and nothing else."),
         removeLine,
       ],
     ],

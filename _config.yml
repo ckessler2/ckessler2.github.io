@@ -7,9 +7,9 @@ exclude:
   - LOG.md
   - STATE.md
   - README.md
-  - easyNNV/README.md
-  - easyNNV/tests
-  - easyNNV/package.json
+  - vehicle_web_gui/README.md
+  - vehicle_web_gui/tests
+  - vehicle_web_gui/package.json
   - Estimate/node_modules
   - Estimate/tests
   - Estimate/package.json

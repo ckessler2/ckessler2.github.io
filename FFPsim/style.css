@@ -704,7 +704,7 @@ body[data-theme="dark"] .code-number {
 
 
 
-/* ---------- Header and footer, as in easyNNV (../easyNNV/style.css) ---------- */
+/* ---------- Header and footer, as in vehicle_web_gui (../vehicle_web_gui/style.css) ---------- */
 
 .site-shell {
   grid-template-columns: minmax(0, 1fr); /* children never widen the page */

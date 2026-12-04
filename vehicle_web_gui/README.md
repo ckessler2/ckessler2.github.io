@@ -1,15 +1,14 @@
-# easyNNV
+# vehicle_web_gui
 
 A web frontend for verifying [Vehicle](https://vehicle-lang.readthedocs.io/) specifications, in
 Docker. The public site has two tabs, Get started and About; the app itself has Editor and About.
-Older links (`#/vehicle…`) still work. [Estimate](../Estimate/) is in its own folder; its old
-addresses here (`#/estimate…`) now open Get started.
+It was called easyNNV until 2026-12-04; the old address and image name still work.
 
-Vehicle and Marabou do all the work; easyNNV only makes them easier to run.
-easyNNV is an **app in one Docker image**
-(`ghcr.io/ckessler2/easynnv-runner`): a small Python server that serves this
+Vehicle and Marabou do all the work; vehicle_web_gui only makes them easier to run.
+vehicle_web_gui is an **app in one Docker image**
+(`ghcr.io/ckessler2/vehicle-web-gui`): a small Python server that serves this
 page (plain JavaScript, no libraries, so it works offline) and runs
-`vehicle verify` for it. The public site's easyNNV tab explains it and gives
+`vehicle verify` for it. The public site's vehicle_web_gui tab explains it and gives
 the quick start for Windows, Mac and Linux, with two options for the start
 command (use this folder; open the browser):
 
@@ -17,7 +16,7 @@ command (use this folder; open the browser):
 2. Run the start command:
 
    ```sh
-   docker run --rm --init --pull=always --platform=linux/amd64 -p 127.0.0.1:8765:8765 --read-only --tmpfs /tmp:size=2g --cap-drop=ALL --security-opt=no-new-privileges --memory=4g --cpus=2 --pids-limit=256 ghcr.io/ckessler2/easynnv-runner
+   docker run --rm --init --pull=always --platform=linux/amd64 -p 127.0.0.1:8765:8765 --read-only --tmpfs /tmp:size=2g --cap-drop=ALL --security-opt=no-new-privileges --memory=4g --cpus=2 --pids-limit=256 ghcr.io/ckessler2/vehicle-web-gui
    ```
 
 3. Open the link it prints, `http://127.0.0.1:8765/#/verify?token=…`. The
@@ -50,12 +49,12 @@ offers its `.onnx` or `.idx` files, and Save writes the specification back
 (`GET /files`, `GET /file`, `PUT /file`; `.vcl` only, paths kept inside `/work`).
 
 **Command-line mode.** Given a command, the image runs it instead of the app.
-`easynnv-verify` takes `vehicle verify`'s arguments, prints one line per
+`vehicle-web-gui-verify` takes `vehicle verify`'s arguments, prints one line per
 property and exits 0 (all hold), 1 (one does not) or 2 (an error); plain
 `vehicle verify` exits 0 whatever the verdicts. For CI:
 
 ```sh
-docker run --rm --platform=linux/amd64 -v "${PWD}:/work" --user "$(id -u):$(id -g)" -w /work ghcr.io/ckessler2/easynnv-runner:vehicle-0.30.0 easynnv-verify --specification spec.vcl --network f:model.onnx --solver Marabou
+docker run --rm --platform=linux/amd64 -v "${PWD}:/work" --user "$(id -u):$(id -g)" -w /work ghcr.io/ckessler2/vehicle-web-gui:vehicle-0.30.0 vehicle-web-gui-verify --specification spec.vcl --network f:model.onnx --solver Marabou
 ```
 
 ### Examples
@@ -95,8 +94,8 @@ The **About** tab explains the design and the security measures in full.
 | File | What it is |
 | --- | --- |
 | `server.py` | The app's HTTP server (standard library only): serves the page, makes the key (one per start) and prints the link, runs `vehicle verify` and streams its output, checks every request (Host, same origin, key, tab id, content type; no CORS); tracks open tabs; kills everything a run started and empties `/tmp` after it |
-| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page. Build context is `easyNNV/` (target `marabou`) |
-| `easynnv-verify` | Command-line mode for scripts and CI: `vehicle --json verify` with an exit code for the verdict |
+| `Dockerfile` | `python:3.11-slim` plus the newest `vehicle-lang`, `maraboupy` and `typing-extensions` (`--no-deps`: nothing else), as an unprivileged user; the page. Build context is `vehicle_web_gui/` (target `marabou`) |
+| `vehicle-web-gui-verify` | Command-line mode for scripts and CI: `vehicle --json verify` with an exit code for the verdict |
 | `smoke_test.py` | Starts the image hardened, reads the key from the printed link, verifies `example/`, checks the page and its bundled libraries, the request rules, the folder endpoints, the command-line mode, and that the app stops itself |
 | `tutorial_test.mjs` | Runs every example under Open through the image and checks its verdicts (`expect` in `src/vehicle/examples.js`) |
 | `check_parser.mjs` | Runs the page's output parser on the smoke test's real Vehicle output |
@@ -105,7 +104,7 @@ The **About** tab explains the design and the security measures in full.
 `../.github/workflows/runner-image.yml` rebuilds the image daily with the
 newest packages, checks that the newest PyPI releases were really installed,
 runs the smoke test, the parser check and the tutorial test, and publishes
-`ghcr.io/ckessler2/easynnv-runner` only if they pass and the contents changed.
+`ghcr.io/ckessler2/vehicle-web-gui` only if they pass and the contents changed.
 Each published image is tagged `latest`, with the date, with a content hash,
 with its revision (`YYYY-MM-DD-<commit>`, which `/status` and the run record
 report) and, once per Vehicle release, `vehicle-X.Y.Z` (never overwritten, for
@@ -119,15 +118,15 @@ link is never opened.
 To build and test it locally (needs Docker):
 
 ```sh
-cd easyNNV
-docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t easynnv-runner .
-python3 runner/smoke_test.py easynnv-runner
-node runner/tutorial_test.mjs easynnv-runner   # about 7 minutes
+cd vehicle_web_gui
+docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t vehicle-web-gui .
+python3 runner/smoke_test.py vehicle-web-gui
+node runner/tutorial_test.mjs vehicle-web-gui   # about 7 minutes
 ```
 
 To try changes to the page in the app without rebuilding, mount the folder
 over the image's copy: add `-v "$PWD":/app/site:ro` to the start command (run
-from `easyNNV/`).
+from `vehicle_web_gui/`).
 
 Keep `-p 127.0.0.1:8765:8765` as it is: publishing the port on all interfaces
 (`-p 8765:8765` or `0.0.0.0`) would let other machines on your network reach
@@ -135,7 +134,7 @@ the app (they would still need the key).
 
 ### Security: known limits
 
-The easyNNV **About** tab describes the security measures in full.
+The vehicle_web_gui **About** tab describes the security measures in full.
 These limits are known and accepted for now:
 
 - **Outbound network.** The container can make outbound connections;
@@ -162,7 +161,7 @@ from the container removed both.
    and macOS, and Firefox and Safari as the app's browser.
 4. **Tried and removed (2026-12-03):** α,β-CROWN as a second solver, in larger
    versions of the image (CPU, NVIDIA GPU); also file-size charts and a command
-   builder. Removed to keep easyNNV small (see `LOG.md`). Compile and a query
+   builder. Removed to keep vehicle_web_gui small (see `LOG.md`). Compile and a query
    view came back on 2026-12-04, as a graph like vehicle_gui's. Other VNN-LIB 2.0 verifiers could be added later.
 5. **Done:** verdict rows, counterexample values, run records, reading
    `vehicle --json` events, counterexample pictures (back on 2026-12-04, without
@@ -172,9 +171,6 @@ from the container removed both.
 6. **Done (2026-12-03):** your folder (open and save), command-line mode for
    CI, `vehicle-X.Y.Z` tags, the tutorial test on every build. Windows works
    (owner); Apple Silicon is untested.
-7. A combined mode: Estimate reads VNNLib, so it can first try Vehicle's
-   compiled queries in the browser and send only the undecided ones to
-   Marabou.
 
 ### Open questions
 

@@ -386,3 +386,24 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tests: 18 unit; browser check of all four pages at 1280 and 375 px (no errors, no horizontal
   scroll). Server unchanged, so no image rebuild.
 - Open: a new name, closer to `vehicle_gui` (options sent to the owner).
+
+## 2026-12-04 (renamed to vehicle_web_gui)
+
+- Owner chose the name **vehicle_web_gui** (after the Vehicle team's `vehicle_gui`; the owner will
+  suggest it for Vehicle's documentation). Renamed everywhere: folder `easyNNV/` →
+  `vehicle_web_gui/` (redirect left at `easyNNV/`; `robustness-calculator/` now points straight to
+  the new folder), image `ghcr.io/ckessler2/vehicle-web-gui`, CLI `vehicle-web-gui-verify`, headers
+  `X-Vehicle-Web-Gui-*`, environment variables `VEHICLE_WEB_GUI_*`, titles, SEO, citation, llms.txt,
+  sitemap. Kept for old commands and run records: the workflow also publishes
+  `ghcr.io/ckessler2/easynnv-runner` (with its own never-overwritten `vehicle-X.Y.Z` tags), and the
+  image has `easynnv-verify` as an alias. Version 2026.12.04.
+- Removed Estimate from vehicle_web_gui: the About section, README lines, a roadmap item, a code
+  comment. Estimate itself is unchanged and still links to vehicle_web_gui.
+- About's screenshot retaken from the app (2400×1302): header with the new name, toolbar with
+  Compile, the tiny example verified, its counterexample and its query graph.
+- Fixes found while checking: graph boxes widened (a 16-letter bold name overflowed) with the full
+  name on hover; choosing a property or query keeps Queries open (the toggle event can arrive after
+  a redraw).
+- Tests: 18 unit, smoke 61, parser check, tutorial 15/15, the old CLI name (exit 1 as expected),
+  browser checks at 1280 and 375 px (app: compile, graph, colours, pictures, New file, dark mode;
+  site: all pages, both redirects keep the address, About's image).

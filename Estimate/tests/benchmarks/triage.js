@@ -2,7 +2,7 @@
 // ε-balls hide a counterexample that PGD misses but a gradient-free random
 // search (Square Attack) finds?
 //
-//   cd easyNNV && npm install
+//   cd Estimate && npm install
 //   node tests/benchmarks/triage.js [--nets=256x6] [--eps=0.03,0.05]
 //        [--budget=60000] [--chains=100] [--p-init=0.8] [--seed=0]
 //        [--images=0,1,...] [--seeds=1]
@@ -12,7 +12,7 @@
 // often it succeeds. Example: --eps=0.05 --images=1,7 --seeds=5 --budget=100000
 //
 // Downloads the VNN-COMP 2022 mnist_fc files it needs (pinned commit) into
-// easyNNV/.bench-cache/ (git-ignored). For every instance it:
+// Estimate/.bench-cache/ (git-ignored). For every instance it:
 //   1. runs the tool's PGD at the page defaults (R=10, K=50, APGD schedule);
 //   2. records cheap signals: clean margin, best margin PGD reached, relative
 //      drop, and the first-order (gradient) prediction of the largest drop;

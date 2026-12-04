@@ -581,7 +581,7 @@ details.vw-row[open] > summary .vw-row-head::after {
   word-break: break-all;
 }
 
-/* easyNNV quick start: settings that shape the start command */
+/* vehicle_web_gui quick start: settings that shape the start command */
 .cmd-builder {
   display: grid;
   gap: 8px;

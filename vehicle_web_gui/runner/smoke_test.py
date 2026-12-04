@@ -38,11 +38,11 @@ def request(path, body=None, origin=ORIGIN, token="current", host=None, content_
     token = TOKEN if token == "current" else token
     headers = {"Content-Type": content_type, **(extra or {})}
     if tab:
-        headers["X-EasyNNV-Tab"] = tab
+        headers["X-Vehicle-Web-Gui-Tab"] = tab
     if origin:
         headers["Origin"] = origin
     if token:
-        headers["X-EasyNNV-Token"] = token
+        headers["X-Vehicle-Web-Gui-Token"] = token
     if host:
         headers["Host"] = host
     data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
@@ -58,7 +58,7 @@ def start(*extra_env, connect=True, docker_args=()):
     """Start the app; read the key from the link it prints; optionally check in as a tab."""
     global TOKEN
     env = [a for e in extra_env for a in ("-e", e)]
-    name = "easynnv-smoke-" + secrets.token_hex(4)
+    name = "vehicle-web-gui-smoke-" + secrets.token_hex(4)
     subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{PORT}:8765",
                     *HARDENING, *docker_args, *env, IMAGE], check=True, capture_output=True)
     for _ in range(60):
@@ -115,7 +115,7 @@ def check(label, ok, detail=""):
             print("     " + detail[:2000].replace("\n", "\n     "))
 
 
-name = start("EASYNNV_IDLE_TIMEOUT=15")
+name = start("VEHICLE_WEB_GUI_IDLE_TIMEOUT=15")
 try:
     status, body = request("/status")
     print("status:", body)
@@ -138,8 +138,8 @@ try:
     plans = {e["property"]: e["queries"] for e in events if e["type"] == "plan"}
     check("plans are read (one query each)", plans == {"belowOneAndAHalf": 1, "belowTwoAndAHalf": 1}, plans)
     check("no colour codes in output", "\x1b[" not in output)
-    if os.environ.get("EASYNNV_SMOKE_OUTPUT"):  # the workflow checks the page's reading of it
-        with open(os.environ["EASYNNV_SMOKE_OUTPUT"], "w") as handle:
+    if os.environ.get("VEHICLE_WEB_GUI_SMOKE_OUTPUT"):  # the workflow checks the page's reading of it
+        with open(os.environ["VEHICLE_WEB_GUI_SMOKE_OUTPUT"], "w") as handle:
             handle.write(body)
 
     check("plans carry the query tree", all(e["tree"] == {"kind": "query", "negated": True, "ids": [1]}
@@ -203,7 +203,7 @@ try:
         reply = conn.getresponse()
         return reply.status, reply.read()
     status, page = get("/")
-    check("runner serves the page", status == 200 and b"easyNNV" in page)
+    check("runner serves the page", status == 200 and b"vehicle_web_gui" in page)
     check("page files only", get("/../server.py")[0] == 404 and get("/%2e%2e/server.py")[0] == 404
           and get("/runner/example/../../../server.py")[0] == 404)
     check("page needs the right Host", get("/", host="evil.example:8765")[0] == 403)
@@ -243,7 +243,7 @@ try:
             return b"".join(chunks).decode("latin-1")
 
     good = (f"GET /status HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nOrigin: {ORIGIN}\r\n"
-            f"X-EasyNNV-Token: {TOKEN}\r\nX-EasyNNV-Tab: {TAB}\r\n\r\n")
+            f"X-Vehicle-Web-Gui-Token: {TOKEN}\r\nX-Vehicle-Web-Gui-Tab: {TAB}\r\n\r\n")
     smuggle = (f"POST /verify HTTP/1.1\r\nHost: evil.example\r\nOrigin: https://evil.example\r\n"
                f"Content-Type: text/plain\r\nContent-Length: {len(good)}\r\n\r\n{good}")
     reply = raw(smuggle.encode())
@@ -252,7 +252,7 @@ try:
     check("chunked request bodies rejected", reply.startswith("HTTP/1.1 400"), reply)
     reply = raw(f"POST /shutdown HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nOrigin: {ORIGIN}\r\nContent-Length: 100000000\r\n\r\n".encode())
     check("large shutdown body refused before reading", reply.startswith("HTTP/1.1 413"), reply)
-    reply = raw(good.replace(f"X-EasyNNV-Token: {TOKEN}", "X-EasyNNV-Token: \xff\xfe").encode("latin-1"))
+    reply = raw(good.replace(f"X-Vehicle-Web-Gui-Token: {TOKEN}", "X-Vehicle-Web-Gui-Token: \xff\xfe").encode("latin-1"))
     check("non-ASCII token rejected cleanly", reply.startswith("HTTP/1.1 401"), reply)
     reply = raw(good.replace("\r\n\r\n", f"\r\nOrigin: {ORIGIN}\r\n\r\n").encode())
     check("duplicate Origin header rejected", reply.startswith("HTTP/1.1 403"), reply)
@@ -277,13 +277,13 @@ try:
     check("shutdown accepted", status == 200)
     check("runner stops after shutdown", wait_for_exit(name, 30), logs(name))
 
-    name = start("EASYNNV_IDLE_TIMEOUT=5")
+    name = start("VEHICLE_WEB_GUI_IDLE_TIMEOUT=5")
     check("runner stops when the page goes quiet", wait_for_exit(name, 30), logs(name))
 
     # Your folder, mounted at /work (as Get started's "Use this folder" does; on Linux with your
     # user id, so saved files are yours).
-    work = tempfile.mkdtemp(prefix="easynnv-work-")
-    outside = tempfile.mkdtemp(prefix="easynnv-outside-")
+    work = tempfile.mkdtemp(prefix="vehicle-web-gui-work-")
+    outside = tempfile.mkdtemp(prefix="vehicle-web-gui-outside-")
     try:
         os.makedirs(os.path.join(work, "nets"))
         os.makedirs(os.path.join(work, ".hidden"))
@@ -294,7 +294,7 @@ try:
         open(os.path.join(outside, "secret.vcl"), "w").write("secret")
         os.symlink(os.path.join(outside, "secret.vcl"), os.path.join(work, "link.vcl"))
         os.chmod(work, 0o777)
-        name = start("EASYNNV_IDLE_TIMEOUT=15", docker_args=("-v", f"{work}:/work", "--user", f"{os.getuid()}:{os.getgid()}"))
+        name = start("VEHICLE_WEB_GUI_IDLE_TIMEOUT=15", docker_args=("-v", f"{work}:/work", "--user", f"{os.getuid()}:{os.getgid()}"))
         quote = lambda path: "/file?path=" + urllib.parse.quote(path)
         check("folder: status says a folder is mounted", json.loads(request("/status")[1]).get("folder") is True)
         status, body = request("/files")
@@ -327,17 +327,17 @@ try:
               "belowTwoAndAHalf" in text and "belowOneAndAHalf" in text and "Traceback" not in text, text[-2000:])
         def ci(*extra):
             return subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", "-v", f"{work}:/work", "-w", "/work",
-                                   "--user", f"{os.getuid()}:{os.getgid()}", IMAGE, "easynnv-verify", "--specification",
+                                   "--user", f"{os.getuid()}:{os.getgid()}", IMAGE, "vehicle-web-gui-verify", "--specification",
                                    "spec.vcl", "--network", "f:nets/model.onnx", "--solver", "Marabou", *extra],
                                   capture_output=True, text=True, timeout=300)
         some = ci()
-        check("command line: easynnv-verify exits 1 when a property does not hold",
+        check("command line: vehicle-web-gui-verify exits 1 when a property does not hold",
               some.returncode == 1 and "belowOneAndAHalf: does not hold" in some.stdout
               and "belowTwoAndAHalf: holds" in some.stdout, some.stdout + some.stderr)
         held = ci("--property", "belowTwoAndAHalf")
-        check("command line: easynnv-verify exits 0 when all hold", held.returncode == 0, held.stdout + held.stderr)
+        check("command line: vehicle-web-gui-verify exits 0 when all hold", held.returncode == 0, held.stdout + held.stderr)
         broken = ci("--property", "noSuchProperty")
-        check("command line: easynnv-verify exits 2 on an error", broken.returncode == 2, broken.stdout + broken.stderr)
+        check("command line: vehicle-web-gui-verify exits 2 on an error", broken.returncode == 2, broken.stdout + broken.stderr)
         version = subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", IMAGE, "Marabou", "--version"],
                                  capture_output=True, text=True, timeout=120)
         check("command line: Marabou runs too", version.returncode == 0, version.stdout + version.stderr)
@@ -349,7 +349,7 @@ try:
         shutil.rmtree(work, ignore_errors=True)
         shutil.rmtree(outside, ignore_errors=True)
 
-    name = start("EASYNNV_START_TIMEOUT=5", connect=False)
+    name = start("VEHICLE_WEB_GUI_START_TIMEOUT=5", connect=False)
     check("app stops if its link is never opened", wait_for_exit(name, 30), logs(name))
 finally:
     subprocess.run(["docker", "rm", "-f", name], capture_output=True)
