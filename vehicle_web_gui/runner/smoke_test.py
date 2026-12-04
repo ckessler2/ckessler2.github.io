@@ -154,7 +154,39 @@ try:
           and [e["property"] for e in events if e["type"] == "plan"] == ["belowOneAndAHalf"]
           and [(q["property"], q["id"]) for q in queries] == [("belowOneAndAHalf", 1)] and "x0" in queries[0]["text"],
           body[-3000:])
-    check("an unknown mode is refused", request("/verify", {**job, "mode": "train"})[0] == 400)
+    check("an unknown mode is refused", request("/verify", {**job, "mode": "guess"})[0] == 400)
+
+    # Training (the train image only): train a property, then verify the trained network.
+    can_train = json.loads(request("/status")[1]).get("train")
+    settings = {"epochs": 30, "batch": 32, "learningRate": 0.05, "logic": "Vehicle"}
+    if not can_train:
+        status, body = request("/verify", {**job, "mode": "train", "properties": ["belowOneAndAHalf"], "train": settings})
+        check("train: refused by an image without PyTorch", status == 400 and "train image" in body, body[:300])
+    else:
+        def train_then_verify(base, network, prop, expect):
+            status, body = request("/verify", {**base, "mode": "train", "properties": [prop], "train": settings})
+            events = [json.loads(line) for line in body.splitlines() if line]
+            epochs = [e["event"] for e in events if e["type"] == "train" and e["event"].get("event") == "epoch"]
+            trained = [e for e in events if e["type"] == "trained" and e["network"] == network]
+            ok = status == 200 and events[-1].get("exitCode") == 0 and len(epochs) == 30 and len(trained) == 1
+            check(f"train {prop}: 30 epochs and the trained network", ok, body[-3000:])
+            if not ok:
+                return
+            status, body = request("/verify", {**base, "networks": {network: {"data": trained[0]["data"]}}})
+            finished = {e["event"]["contents"][0]["propertyName"]: e["event"]["contents"][1] for e in map(json.loads, body.splitlines())
+                        if e["type"] == "vehicle" and e["event"]["tag"] == "PropertyFinish"}
+            check(f"train {prop}: Marabou then proves {expect}", finished == expect, body[-3000:])
+
+        train_then_verify(job, "f", "belowOneAndAHalf", {"belowTwoAndAHalf": True, "belowOneAndAHalf": True})
+        conv_job = {"specification": open(os.path.join(HERE, "example", "conv.vcl")).read(), "timeout": 300,
+                    "networks": {"g": {"data": base64.b64encode(open(os.path.join(HERE, "example", "conv.onnx"), "rb").read()).decode()}}}
+        train_then_verify(conv_job, "g", "belowTwenty", {"belowTwentySix": True, "belowTwenty": True})
+        status, body = request("/verify", {**job, "mode": "train", "properties": ["belowOneAndAHalf"],
+                                           "train": {**settings, "logic": "Fuzzy"}})
+        check("train: an unknown logic is refused", status == 400 and "logic" in body, body[:300])
+        status, body = request("/verify", {**job, "mode": "train", "properties": ["belowOneAndAHalf", "belowTwoAndAHalf"],
+                                           "train": settings})
+        check("train: exactly one property", status == 400 and "one property" in body, body[:300])
 
     info = json.loads(request("/status")[1])
     check("no folder unless one is mounted", info.get("folder") is False and request("/files")[0] == 404, str(info.get("folder")))
@@ -308,8 +340,12 @@ try:
         saved = "-- saved by the smoke test\n" + open(os.path.join(HERE, "example", "spec.vcl")).read()
         status, body = request(quote("nets/new.vcl"), saved.encode(), content_type="text/plain", method="PUT")
         check("folder: saves a .vcl file", status == 200 and open(os.path.join(work, "nets", "new.vcl")).read() == saved, body)
-        check("folder: saves only .vcl files", request(quote("nets/model.onnx"), b"x", content_type="text/plain", method="PUT")[0] == 400
-              and request(quote("new.txt"), b"x", content_type="text/plain", method="PUT")[0] == 400)
+        network = open(os.path.join(HERE, "example", "model.onnx"), "rb").read()
+        status, body = request(quote("nets/trained.onnx"), network, content_type="application/octet-stream", method="PUT")
+        check("folder: saves a trained .onnx network", status == 200 and open(os.path.join(work, "nets", "trained.onnx"), "rb").read() == network, body)
+        os.remove(os.path.join(work, "nets", "trained.onnx"))
+        check("folder: saves only .vcl and .onnx files", request(quote("new.txt"), b"x", content_type="text/plain", method="PUT")[0] == 400
+              and request(quote("nets/data.idx"), b"x", content_type="application/octet-stream", method="PUT")[0] == 400)
         check("folder: saving needs the key", request(quote("x.vcl"), b"x", content_type="text/plain", method="PUT", token=None)[0] == 401)
         check("folder: nothing written outside", open(os.path.join(outside, "secret.vcl")).read() == "secret"
               and request(quote("link.vcl"), b"x", content_type="text/plain", method="PUT")[0] == 400)

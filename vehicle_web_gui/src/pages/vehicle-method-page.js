@@ -4,7 +4,7 @@ import { docsPage, defs, bullets, subhead, callout, p, table } from "../componen
 import { START_COMMAND, buildCommand, cliCommand } from "../vehicle/runner-client.js";
 
 // vehicle_web_gui About page (route verify-method), the same on the public site and in the app (the image
-// copies this file): why it exists, features, use, results, Marabou, your folder, scripts and CI,
+// copies this file): why it exists, features, use, results, Marabou, training, your folder, scripts and CI,
 // how it works, security, troubleshooting and reference. "On this page" lists the
 // sections. The roadmap and open questions live in README.md.
 
@@ -62,6 +62,7 @@ export function renderVehicleMethodPage() {
           ["Results", "One row per property, a progress bar, and Vehicle's full output."],
           ["Counterexamples", "The values that break a property; image-shaped ones also as a picture."],
           ["Queries", "Compile shows each property's queries as a graph, with each query's text; after Verify the graph shows each answer."],
+          ["Training", "Optional, in a larger image: change a network's weights so that a property holds more often, then verify the result."],
           ["Run records", "Versions, input hashes, verdicts and a command that repeats the run."],
           ["Scripts and CI", "The same image verifies from the command line, with an exit code for the verdict."],
         ]),
@@ -76,7 +77,7 @@ export function renderVehicleMethodPage() {
             ["Start it with one ", code("docker run"), " command (", link(QUICK_START, "Get started"), ") and open the link it prints."],
             ["Write a ", code(".vcl"), " specification, or pick an example under Open."],
             ["Give each ", code("@network"), ", ", code("@dataset"), " and ", code("@parameter"), " its input in the toolbar."],
-            "Choose the properties and the time limit. Press Verify, or Compile to see the queries only.",
+            "Choose the properties and the time limit. Press Verify, or Compile to see the queries only (or Train, in the training image).",
             "Close the tab to stop vehicle_web_gui (within 10 s); a reload keeps it running.",
           ],
           { ordered: true, className: "docs-steps" },
@@ -126,6 +127,27 @@ export function renderVehicleMethodPage() {
       ],
     },
     {
+      id: "training",
+      title: "Training",
+      body: [
+        p(
+          "Tick Training in ",
+          link(QUICK_START, "Get started"),
+          " to use the larger image (about 380 MB to download), which adds Train to the toolbar. Train changes a network's weights so that one property holds more often: Vehicle turns the property into a loss, and PyTorch lowers it on the CPU.",
+        ),
+        el("pre", "mono docs-code", buildCommand({ train: true })),
+        defs([
+          ["Settings", "The property, epochs, batch size, learning rate, and how Vehicle turns the property into a loss (its own logic, or DL2). Datasets as long as the first one are split into batches."],
+          ["Result", "The same network with new weights. Use for Verify puts it in place of the old one; then press Verify. You can also download it or save it in your folder."],
+          [
+            ["Limits ", info("Only the property's loss is used, with no ordinary loss on labels, so accuracy can drop. The network may use only common ONNX operations (Gemm, MatMul, Conv, Relu, Reshape and similar). In Vehicle 0.30.0, a property with => between index comparisons (such as j != label => …) gives a loss that is always 0, so nothing changes; the tutorial's training specification avoids this.")],
+            "Small networks and datasets: there is no GPU support.",
+          ],
+          ["Tested", "The daily build publishes a training image only if it trains two examples whose results Marabou then proves."],
+        ]),
+      ],
+    },
+    {
       id: "folder",
       title: "Your folder",
       body: [
@@ -137,7 +159,7 @@ export function renderVehicleMethodPage() {
         el("pre", "mono docs-code", buildCommand({ folder: true })),
         defs([
           ["Linux", [code('--user "$(id -u):$(id -g)"'), " runs the container as you, so saved files are yours. Windows and Mac don't need it."]],
-          ["Reach", "Files up to 4 folders deep (at most 2000); hidden folders are skipped. Only .vcl files can be saved."],
+          ["Reach", "Files up to 4 folders deep (at most 2000); hidden folders are skipped. Specifications (.vcl) and trained networks (.onnx) can be saved."],
         ]),
         callout("The container can then read and write that folder. Start it from a folder that holds only your verification files.", "note"),
       ],

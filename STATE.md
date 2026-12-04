@@ -51,7 +51,8 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
 - **Cleanup:** after every job the app kills the process group plus `kill(-1)` and wipes `/tmp`.
 - **Container flags:** `--read-only --tmpfs /tmp --cap-drop=ALL no-new-privileges --memory
   --cpus=2 --pids-limit=256 -p 127.0.0.1:8765:8765`.
-- **Smoke test:** 58 checks (folder and command-line checks included).
+- **Smoke test:** 63 checks on the main image, 68 on the training image (folder, command-line and,
+  in the training image, train-then-verify checks included).
 
 ## CI (`.github/workflows/runner-image.yml`)
 
@@ -65,6 +66,10 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
 - Publishes only on main, and only if the contents changed. Tags: the revision
   `YYYY-MM-DD-<sha7>`, the date, `latest`, `vehicle-X.Y.Z` only if that tag doesn't exist yet
   (never overwritten), and the content tag `c-<hash>` last.
+- Then the training image (`--target train`, same layers from the build cache): its smoke test
+  trains the tiny and the convolutional example and has Marabou prove the results. Published
+  after the main image, so a training failure never holds that back. Tags: `train`,
+  `<revision>-train`, `<date>-train`, `vehicle-X.Y.Z-train` (never overwritten), and `t-<hash>` last.
 - A failed scheduled build opens an issue.
 
 ## Facts learned the hard way
@@ -111,6 +116,13 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   | ACAS Xu 1_8, before training | 1 of 4 hold | 6 s |
   | ACAS Xu 1_8, after training | 4 of 4 hold | 21 s |
 
+- **Training (Vehicle 0.30.0):** `vehicle_lang.loss.pytorch` needs torch plus black, jaxtyping and
+  wadler_lindig, and torch's own sympy, networkx, jinja2 (the Dockerfile lists them; `--no-deps`).
+  Each compiled loss takes only the declarations it uses (pass more and it raises), and
+  `@parameter(infer=True)` values must be passed. `j != label => …` compiles to a loss that is
+  always 0 (the tutorial's training spec uses `>=` to avoid it). Only the logics VehicleLoss and
+  DL2Loss exist in 0.30.0 (the tutorial's `qllAdditive` is newer). PyPI's torch carries CUDA;
+  the CPU build comes from download.pytorch.org (files on download-r2.pytorch.org).
 - **Tutorial specs Marabou can't run:** standard robustness (two network applications),
   Euclidean robustness (non-linear; Vehicle 0.29 crashes), `hyperrec/spec2.vcl` (doesn't
   compile) and Iris `property0` (it starts unticked).
@@ -141,4 +153,5 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
    - names for Fashion-MNIST class indices in the counterexample check.
 8. **Bigger, only when asked:**
    - Vehicle's language server in the editor;
-   - Train, with a before/after comparison.
+   - Train: a GPU image (see LOG.md, 2026-12-04), an ordinary loss on labels beside the
+     property's, a before/after comparison.

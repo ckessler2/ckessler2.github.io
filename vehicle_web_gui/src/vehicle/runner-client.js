@@ -169,10 +169,11 @@ function base64ToBytes(text) {
  * Run `vehicle verify`.
  * job: { specification, networks: {name: {bytes}}, datasets: {name: {bytes, extension}},
  *        parameters: {name: value}, properties: [names; empty = all], timeout,
- *        mode: verify | compile }
+ *        mode: verify | compile | train, train: {epochs, batch, learningRate, logic} }
  * runner.job collects: output (Vehicle's warnings and errors), events (its JSON events), plans
  * ({property: {tree, queries, negated}}: progress, wording and the query graph),
- * queries ({property: {query number: text}}, after Compile), assignments ({property: {variable: IDX bytes}}).
+ * queries ({property: {query number: text}}, after Compile), assignments ({property: {variable: IDX bytes}}),
+ * epochs ([{epoch, loss, seconds}]) and trained ({network: ONNX bytes}) after Train.
  */
 export async function runJob(job, onOutput) {
   if (runner.job?.status === "running") return;
@@ -184,6 +185,8 @@ export async function runJob(job, onOutput) {
     plans: {},
     assignments: {},
     queries: {},
+    epochs: [],
+    trained: {},
     outcome: null,
     seconds: null,
     error: null,
@@ -201,6 +204,7 @@ export async function runJob(job, onOutput) {
     ),
     parameters: job.parameters,
     properties: job.properties ?? [],
+    ...(job.train ? { train: job.train } : {}),
   };
   controller = new AbortController();
   try {
@@ -243,6 +247,15 @@ export async function runJob(job, onOutput) {
           current.assignments[event.property] = Object.fromEntries(
             Object.entries(event.variables).map(([name, data]) => [name, base64ToBytes(data)]),
           );
+        } else if (event.type === "train") {
+          if (event.event.event === "start") current.epochCount = event.event.epochs;
+          if (event.event.event === "epoch") {
+            current.epochs.push(event.event);
+            append(`Epoch ${event.event.epoch}: loss ${event.event.loss}\n`);
+          }
+          onOutput?.();
+        } else if (event.type === "trained") {
+          current.trained[event.network] = base64ToBytes(event.data);
         } else if (event.type === "done") {
           runner.job.outcome = event.outcome;
           runner.job.seconds = event.seconds;
@@ -289,8 +302,9 @@ export async function readFolderFile(path) {
 }
 
 /** Save a specification (.vcl) into your folder. */
-export async function saveFolderFile(path, text) {
-  await folderRequest(`/file?path=${encodeURIComponent(path)}`, { method: "PUT", headers: { "Content-Type": "text/plain" }, body: text });
+export async function saveFolderFile(path, content) {
+  const type = typeof content === "string" ? "text/plain" : "application/octet-stream";
+  await folderRequest(`/file?path=${encodeURIComponent(path)}`, { method: "PUT", headers: { "Content-Type": type }, body: content });
 }
 
 /** Closing the stream is how a job is cancelled: the runner notices within seconds and stops it. */

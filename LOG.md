@@ -442,3 +442,33 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   later" in About and the README stays (it is true). Open question about the tagline closed.
 - Files: `src/app/router.js`, `index.html`, `screenshot.png` (retaken, same 2400×1154), CLAUDE.md.
 - Tests: 18 unit; all pages at 1280 and 375 px (no sideways scroll, no errors).
+
+## 2026-12-04 (training on the CPU)
+
+- Owner: build training on the CPU now, GPU later. Asked first how hard it would be (estimate
+  ~650 lines, 3 new files; a button, not a tab) and about GPUs (another ~100 lines, but a 5–6 GB
+  image, NVIDIA setup per OS, no GPU in CI, and PyTorch's CUDA builds keep dropping old cards).
+- Built:
+  - `runner/train.py` (new): runs each network's ONNX graph in PyTorch (common ops: Gemm,
+    MatMul, Conv, Relu, Reshape, …) with its float initializers as weights, lowers Vehicle's loss
+    for one property (`vehicle_lang.loss.pytorch`, logic Vehicle or DL2, Adam), and writes the
+    weights back into the same graph, so Marabou reads it as before. Only the property's loss.
+  - `runner/Dockerfile`: stage `train` (CPU PyTorch from download.pytorch.org, onnx, and what
+    Vehicle's loss code imports; `--no-deps`). 2.0 GB on disk, about 380 MB to download.
+  - `runner/server.py`: job mode `train` (settings checked), `train` and `trained` events,
+    `/status` says `train`, versions list torch; `PUT /file` also saves `.onnx`.
+  - Page: Train ▾ (only in the training image) with property, epochs, batch size, learning rate,
+    logic; progress per epoch; then Use for Verify, Download, Save in your folder
+    (`src/vehicle/train.js` new, `vehicle-page.js`, `runner-client.js`, `css/vehicle.css`).
+  - `command.js`: `train` option (tag `train`, or `<tag>-train`); Get started has a Training box
+    with the download size; the remove command is now one `docker image prune -a` by label
+    (checked: removes every tag, nothing else).
+  - Workflow: builds, smoke-tests and publishes the training image after the main one.
+  - About: Training section; README, llms.txt, STATE.md (facts about Vehicle's loss API).
+- Found: in Vehicle 0.30.0 `j != label => …` compiles to a loss that is always 0, so the chapter 4
+  Fashion-MNIST spec trains nothing; the tutorial's own training spec (with `>=`) trains (loss
+  1.57 → 0.64 in 2 epochs on 50 images, ~15 s per epoch). Documented under About › Training › Limits.
+- Environment: allowed download.pytorch.org and download-r2.pytorch.org in "Website".
+- Tests: 18 unit; smoke test 63 (main) and 68 (training: tiny and conv examples trained, then
+  proved by Marabou); tutorial test; browser at 1280 and 375 px, light and dark: train, use,
+  verify (2 of 2 hold), save to folder; main image shows no Train. Folder 6,702 → 7,239 lines.

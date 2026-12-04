@@ -1,5 +1,6 @@
 import { el, info, hint, statusPill, button, popover, copyButton } from "../components/ui.js";
 import { downloadTextFile } from "../components/download.js";
+import { trainPanel, trainHeadline, trainedNetworks } from "../vehicle/train.js";
 import {
   runner,
   subscribe,
@@ -29,6 +30,7 @@ import { RENDERERS, renderersFor } from "../vehicle/renderers.js";
 // Vehicle's events are read into one row per property; the raw text is under "Full output". With
 // a folder mounted at /work, Open lists its specifications, Inputs its files, and Save writes there.
 // Compile only writes the queries; "Queries" draws each property's queries as a graph.
+// Train (the train image only) lowers one property's loss and returns the trained networks.
 // Marabou's own options are for the command-line mode (About, Scripts and CI).
 //
 // Typing never redraws the editor: runner events, streamed output and edits update the toolbar
@@ -44,6 +46,7 @@ const form = {
   timeout: 600,
   specPath: null, // where the specification was opened from or saved to, in your folder
   skip: new Set(), // declared properties not to verify (empty: verify all)
+  train: { property: null, epochs: 20, batch: 32, learningRate: 0.01, logic: "Vehicle" },
   exampleLoaded: false,
   loading: null, // title of the example being fetched
   error: null,
@@ -121,6 +124,11 @@ function verify(mode = "verify") {
     timeout: form.timeout,
     mode,
   };
+  if (mode === "train") {
+    const { property, ...settings } = form.train;
+    job.properties = [found.properties.includes(property) ? property : chosen[0]];
+    job.train = settings;
+  }
   lastRun = { properties: chosen, job, info: runner.info, started: new Date().toISOString() };
   runJob(job, scheduleOutput);
 }
@@ -205,6 +213,29 @@ async function saveToFolder() {
   current?.refresh();
 }
 
+/** After Train: verify with the trained network from now on, or save it in your folder. */
+function useNetwork(name, bytes, fileName) {
+  form.networks[name] = { fileName, bytes };
+  folder.message = `${name} is now ${fileName}. Press Verify to check it.`;
+  form.error = null;
+  current?.refresh();
+}
+
+async function saveNetwork(name, bytes, fileName) {
+  const path = window.prompt("Save as (in your folder):", fileName)?.trim();
+  if (!path) return;
+  const file = path.endsWith(".onnx") ? path : `${path}.onnx`;
+  try {
+    await saveFolderFile(file, bytes);
+    folder.message = `Saved ${file}`;
+    form.error = null;
+    refreshFolder();
+  } catch (error) {
+    form.error = `Could not save ${file}: ${error.message}`;
+  }
+  current?.refresh();
+}
+
 function closePopovers() {
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 }
@@ -263,6 +294,9 @@ function buildToolbar() {
   compile.title = "Compile to Marabou queries without solving them, and show them under Queries";
   compile.addEventListener("click", () => verify("compile"));
   const needs = el("span", "vw-needs");
+  const trainButton = el("button", "secondary-button vw-tool", "Train ▾");
+  const trainBox = el("div", "vw-train-panel");
+  const train = popover(trainButton, trainBox);
 
   // Open: a .vcl file, your folder (if mounted) and the examples.
   const vclInput = hiddenFileInput(".vcl,text/plain", async (file) => {
@@ -320,7 +354,7 @@ function buildToolbar() {
   const tools = el("div", "vw-tools");
   tools.append(openMenu, popover(inputsButton, inputsPanel), popover(propsButton, propsPanel), time, vclInput);
   const actions = el("div", "vw-actions");
-  actions.append(primary, compile, needs, el("span", "vw-spacer"), status);
+  actions.append(primary, compile, train, needs, el("span", "vw-spacer"), status);
   bar.append(tools, actions);
   bar.addEventListener("click", () => fitPopovers(bar), true); // capture: popover buttons stop propagation
 
@@ -441,7 +475,13 @@ function buildToolbar() {
       for (const name of [...form.skip]) if (!found.properties.includes(name)) form.skip.delete(name);
       renderInputsPanel(found);
       renderPropsPanel(found);
+      trainBox.replaceChildren(...trainPanel(form.train, selectedProperties(found), () => {
+        closePopovers();
+        verify("train");
+      }));
     }
+    train.hidden = !runner.info?.train;
+    trainButton.disabled = compile.disabled;
     const inputs = found.networks.length + found.datasets.length + found.parameters.length;
     const open = missing.filter((m) => /^(network|dataset|parameter) /.test(m)).length;
     inputsButton.textContent = open ? `Inputs: ${open} missing` : `Inputs: ${inputs}`;
@@ -470,7 +510,7 @@ function renderAppState() {
   if (c === "no-token") box.append(el("h3", "", "Open the link from the terminal"), hint("It holds the key; this address alone has none."));
   else if (c === "wrong-token") box.append(el("h3", "", "Key from an earlier start"), hint("Open the latest link from the terminal."));
   else {
-    const command = buildCommand();
+    const command = buildCommand({ train: !!runner.info?.train });
     const line = el("div", "vw-command");
     line.append(el("code", "vw-command-text", command), copyButton(() => command));
     box.append(el("h3", "", "vehicle_web_gui has stopped"), hint("To continue, run this again and open the new link:"), line);
@@ -630,11 +670,13 @@ function headline(job, rows, parsed) {
   if (job.status === "running") {
     const { done, total } = parsed.progress;
     if (job.mode === "compile") return { state: "busy", text: "Compiling to queries…" };
+    if (job.mode === "train") return trainHeadline(job);
     return { state: "busy", text: parsed.verifying ? `Verifying… ${done} of ${total} queries` : "Compiling the specification…" };
   }
   if (job.status === "failed") return { state: "error", text: `Failed: ${job.error}` };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { state: "idle", text: "Cancelled" };
   if (job.outcome === "finished" && job.exitCode !== 0) return { state: "error", text: ["Vehicle error", seconds].filter(Boolean).join(" · ") };
+  if (job.mode === "train") return trainHeadline(job);
   if (job.mode === "compile") {
     const plans = Object.values(job.plans ?? {});
     const queries = plans.reduce((n, p) => n + p.queries, 0);
@@ -713,12 +755,14 @@ async function runRecord() {
   ];
   return {
     tool: "vehicle_web_gui",
+    mode: run.job.mode,
+    ...(run.job.train ? { training: run.job.train, losses: job?.epochs?.map((e) => e.loss) } : {}),
     page: window.location.href.split("#")[0],
     started: run.started,
     outcome: { status: job?.status, outcome: job?.outcome, exitCode: job?.exitCode, seconds: job?.seconds },
     verdicts: jobResults(job).properties.map((p) => ({ property: p.name, verdict: p.verdict, message: p.message })),
     runner: {
-      image: imageRef(published ? versions.image : "latest"),
+      image: imageRef(published ? versions.image : "latest", !!run.info?.train),
       imageRevision: versions.image ?? "unknown",
       pinned: published,
       vehicle: versions.vehicle,
@@ -728,7 +772,7 @@ async function runRecord() {
       limits: { ...(run.info?.limits ?? {}), timeoutSeconds: run.job.timeout },
     },
     inputs: { specification: run.job.specification, networks, datasets, parameters: run.job.parameters, properties: run.job.properties },
-    repeat: {
+    repeat: run.job.mode === "train" ? undefined : {
       note: "Save the specification as spec.vcl next to the input files, then run this in that folder (on Windows and Mac, without --user …). It exits 0 if every property holds, 1 if not.",
       command: cliCommand({ version: published ? versions.image : "latest", args: args.join(" ") }),
     },
@@ -746,11 +790,12 @@ function renderResults(found) {
   line.append(el("span", "status-dot"), el("span", "", text));
   line.setAttribute("role", "status");
   box.append(line);
-  if (job.status === "running" && parsed.progress.total) {
+  const epochs = job.mode === "train" && job.epochCount;
+  if (job.status === "running" && (parsed.progress.total || epochs)) {
     const bar = document.createElement("progress");
     bar.className = "vw-progress";
-    bar.max = parsed.progress.total;
-    bar.value = parsed.progress.done;
+    bar.max = epochs || parsed.progress.total;
+    bar.value = epochs ? job.epochs.length : parsed.progress.done;
     box.append(bar);
   }
   const errored = job.status === "done" && job.outcome === "finished" && job.exitCode !== 0 && !!parsed.error;
@@ -761,13 +806,14 @@ function renderResults(found) {
     box.append(note);
   }
   for (const warning of parsed.warnings) box.append(el("p", "vw-note", `Warning: ${warning}`));
-  if (job.mode !== "compile" && rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
+  if (job.mode === "train" && job.status === "done") box.append(...trainedNetworks(job, lastRun, { useNetwork, saveNetwork: runner.info?.folder ? saveNetwork : null }));
+  if (job.mode === "verify" && rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
     const list = el("div", "vw-rows");
     list.append(...rows.map((row) => renderRow(row)));
     box.append(list);
   }
   if (Object.keys(job.plans ?? {}).length) box.append(renderQueries(job, parsed));
-  const fallback = job.status !== "running" && !errored && !Object.keys(job.plans ?? {}).length && !parsed.properties.length;
+  const fallback = job.status !== "running" && !errored && !Object.keys(job.plans ?? {}).length && !parsed.properties.length && job.mode !== "train";
   box.append(renderFullOutput(job, fallback));
   return box;
 }

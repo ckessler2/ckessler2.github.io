@@ -42,7 +42,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   `verify-method`. The workflow also publishes the old image name `easynnv-runner`, and the image
   keeps `easynnv-verify` as an alias, so old commands and run records work; drop them later.
 - **Text:** keep it short; secondary detail goes behind ⓘ.
-- **Later, only when asked:** Train (property-driven training) and VNNLIB verifiers.
+- **Later, only when asked:** a GPU training image, and VNNLIB verifiers.
 - **The app lives and dies with its tab:** beacon on close, heartbeat every 5 s, 120 s idle stop,
   Stop vehicle_web_gui button.
 - **Keep the public site as a landing page plus Estimate.** The landing page explains everything,
@@ -65,7 +65,8 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   - `cd vehicle_web_gui && npm test` (18 tests, no dependencies).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
-    vehicle-web-gui:test .`, then `python3 runner/smoke_test.py vehicle-web-gui:test` (61 checks),
+    vehicle-web-gui:test .`, then `python3 runner/smoke_test.py vehicle-web-gui:test` (63 checks;
+    68 on `--target train`),
     then `node runner/check_parser.mjs <events file>` (`VEHICLE_WEB_GUI_SMOKE_OUTPUT`), then
     `node runner/tutorial_test.mjs vehicle-web-gui:test` (every example, about 7 min, port 8765).
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD
@@ -78,6 +79,9 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
     (Estimate only; vehicle_web_gui loads no libraries).
   - Playwright is preinstalled; don't install it.
   - Vehicle sources for reference are under `/home/user/vehicle-lang/`; clone them if missing.
+  - The training image needs download.pytorch.org and download-r2.pytorch.org (allowed in the
+    "Website" environment) and `docker build --network host --build-arg
+    https_proxy=http://127.0.0.1:<proxy port> --build-arg NO_PROXY="$NO_PROXY" --target train …`.
 
 ## Current state
 
@@ -132,8 +136,18 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   re-enable under Actions), leaves the last working image. Same in llms.txt and the README.
 - **Query graph drawn sideways** (property left, queries stacked right; and/or as small pills), so
   it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1154.
-- **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 18 unit tests, smoke test 61 checks, parser check,
-  tutorial test (15 examples), browser checks at 1280 and 375 px (light and dark) with a folder.
+- **Tested (Vehicle 0.30.0, Marabou 2.0.0, PyTorch 2.15.0):** 18 unit tests, smoke test 63 checks
+  (68 on the training image), tutorial test (15 examples), browser checks at 1280 and 375 px
+  (light and dark) with a folder, Train included.
+
+- **Training (2026-12-04, owner: CPU now, GPU later):** image tag `train` (Dockerfile stage
+  `train`: CPU PyTorch, `runner/train.py`, 2 GB on disk, about 380 MB to download). Train ▾ in the
+  toolbar (only when `/status` says `train`): property, epochs, batch size, learning rate, logic
+  (Vehicle or DL2). `train.py` runs the ONNX graph in PyTorch, lowers Vehicle's loss for the
+  property (no label loss) and writes the weights back into the same graph. Then Use for Verify,
+  Download, or save in the folder (`PUT /file` takes `.onnx` too). Get started has a Training
+  box; the remove command is now one `docker image prune -a` by label. About has a Training
+  section. Folder: 6,702 → 7,239 lines.
 
 **Open, waiting on the owner:**
 

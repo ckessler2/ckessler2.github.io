@@ -5,7 +5,7 @@
 - Version: 2026.12.04 (released 4 December 2026); tested with Vehicle 0.30.0 and Marabou 2.0.0. Not actively maintained: a daily build publishes a new image with newer releases only if every tutorial example passes; if a release breaks something, or the repository is unchanged for 60 days (GitHub pauses scheduled builds), the last working image stays.
 - Licence: MIT. Maintainer: Colin Kessler (https://ckessler2.github.io/).
 - Source: https://github.com/ckessler2/ckessler2.github.io/tree/main/vehicle_web_gui
-- Image: ghcr.io/ckessler2/vehicle-web-gui (tags: latest; a revision such as 2026-12-03-abc1234; or a Vehicle release such as vehicle-0.30.0, never overwritten).
+- Image: ghcr.io/ckessler2/vehicle-web-gui (tags: latest; a revision such as 2026-12-03-abc1234; or a Vehicle release such as vehicle-0.30.0, never overwritten). The training image has the same tags with -train added (train for the newest).
 
 ## Roles
 
@@ -24,7 +24,11 @@
 3. Wait for the link it prints: http://127.0.0.1:8765/#/verify?token=... (the token is a key made at each start, valid until vehicle_web_gui stops). The first start downloads 650 MB (about 2 minutes at 50 Mbit/s); later starts take a few seconds.
 4. Open the link. Write or open a .vcl specification (or pick an example under Open), give the networks (.onnx), datasets (.idx) and parameters it declares, and press Verify.
 5. Close the tab to stop vehicle_web_gui (it stops within 10 seconds), or press Ctrl+C in the terminal.
-6. To free the disk space afterwards (Docker keeps the image, and old versions after updates): docker image rm ghcr.io/ckessler2/vehicle-web-gui, then docker image prune -f --filter "label=org.opencontainers.image.source=https://github.com/ckessler2/ckessler2.github.io".
+6. To free the disk space afterwards (Docker keeps the image, and old versions after updates): docker image prune -a -f --filter "label=org.opencontainers.image.source=https://github.com/ckessler2/ckessler2.github.io" (every vehicle_web_gui image, and nothing else).
+
+## Training
+
+Optional: the image ghcr.io/ckessler2/vehicle-web-gui:train (about 2 GB on disk) adds PyTorch (CPU only) and a Train button. Train changes a network's weights so that one property holds more often: Vehicle turns the property into a loss, which is lowered with the chosen epochs, batch size, learning rate and logic (Vehicle or DL2). Only the property's loss is used. The trained network keeps its ONNX graph; Use for Verify puts it in place for Verify. The daily build publishes a training image only if it trains two examples whose results Marabou then proves.
 
 ## Scripts and CI
 
@@ -35,5 +39,5 @@ The image runs any command it is given. vehicle-web-gui-verify takes vehicle ver
 ## Pages
 
 - Get started (this tool's landing page): https://ckessler2.github.io/vehicle_web_gui/#/verify
-- About vehicle_web_gui (why it exists, how it works, your folder, scripts and CI, security, reference): https://ckessler2.github.io/vehicle_web_gui/#/verify-method
+- About vehicle_web_gui (why it exists, how it works, training, your folder, scripts and CI, security, reference): https://ckessler2.github.io/vehicle_web_gui/#/verify-method
 - Cite: https://github.com/ckessler2/ckessler2.github.io/blob/main/vehicle_web_gui/CITATION.cff

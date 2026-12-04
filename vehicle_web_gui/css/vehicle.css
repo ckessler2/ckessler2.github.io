@@ -849,3 +849,30 @@ p.cmd-wait {
   max-height: 320px;
   font-size: var(--font-size-small);
 }
+
+/* Train (train.js): its settings panel, and the trained networks after a run. */
+.vw-train-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 240px;
+}
+
+.vw-train-row {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.vw-train-row .vw-number,
+.vw-train-row select {
+  width: 100%;
+}
+
+.vw-trained {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}

@@ -46,3 +46,18 @@ RUN pip install --no-cache-dir --only-binary=:all: --upgrade --no-deps maraboupy
  && pip freeze > /app/packages.txt
 USER 10001
 
+
+# Optional, tag `train`: property-driven training (train.py, the page's Train button). CPU PyTorch
+# from PyTorch's own index (PyPI's build carries CUDA, several GB more), onnx, and what Vehicle's
+# loss code and PyTorch import (vehicle-lang's own list includes pytest and pre-commit, so the
+# packages are named here; the smoke test catches a newly needed one). About 1 GB more.
+FROM marabou AS train
+USER 0
+RUN pip install --no-cache-dir --only-binary=:all: --upgrade --no-deps \
+      --index-url https://download.pytorch.org/whl/cpu torch \
+ && pip install --no-cache-dir --only-binary=:all: --upgrade --no-deps \
+      numpy onnx protobuf ml_dtypes jaxtyping wadler_lindig black click mypy_extensions packaging \
+      pathspec platformdirs pytokens sympy mpmath networkx jinja2 MarkupSafe filelock fsspec \
+ && pip freeze > /app/packages.txt
+COPY runner/train.py /app/train.py
+USER 10001

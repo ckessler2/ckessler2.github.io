@@ -12,8 +12,9 @@ other site is allowed in (no CORS). Requests to the API need a local Host, this 
 origin, the key and the tab's id:
   GET  /status    versions, limits, whether a job is running. Each tab polls it as a heartbeat.
   POST /verify    JSON job; the reply streams newline-delimited JSON events while Vehicle runs.
+                  Its mode: verify, compile (queries only) or train (the `train` image, train.py).
   GET  /files     the .vcl, .onnx and .idx files in your folder, if one is mounted at /work.
-  GET  /file?path=…  one of those files. PUT /file?path=… saves a .vcl file there.
+  GET  /file?path=…  one of those files. PUT /file?path=… saves a .vcl or .onnx file there.
   POST /shutdown  a tab is closing (sent by navigator.sendBeacon; body "<key> <tab id>").
 Everything else is a GET for the page's files (public, read-only; only a local Host).
 
@@ -25,6 +26,7 @@ import base64
 import hashlib
 import hmac
 import importlib.metadata
+import importlib.util
 import json
 import os
 import platform
@@ -76,6 +78,9 @@ FOLDER_TYPES = {".vcl", ".onnx", ".idx"}  # files the page can use (it saves onl
 MAX_FOLDER_FILES = 2000
 MAX_FOLDER_DEPTH = 4
 MAX_SAVE = 5 * 1024 * 1024  # bytes of a saved specification
+TRAIN_SCRIPT = os.environ.get("VEHICLE_WEB_GUI_TRAIN", "/app/train.py")
+CAN_TRAIN = os.path.isfile(TRAIN_SCRIPT) and importlib.util.find_spec("torch") is not None  # the train image
+LOGICS = ("Vehicle", "DL2")  # Vehicle's differentiable logics (vehicle compile loss --logic)
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']{0,63}")
 EXTENSION = re.compile(r"[a-z0-9]{1,8}")
@@ -131,6 +136,7 @@ def versions():
     return {
         "vehicle": run("vehicle", "--version"),
         "maraboupy": package("maraboupy"),
+        "torch": package("torch"),
         "python": platform.python_version(),
         "image": os.environ.get("VEHICLE_WEB_GUI_IMAGE_REVISION", "unknown"),
         "packages": packages(),
@@ -184,12 +190,15 @@ class JobError(ValueError):
 def build_command(job, folder):
     """Validate a job and write its files. Returns the arguments for `vehicle --json verify` (mode
     "verify"), which writes the plans and counterexamples to `cache` in the job's folder, or for
-    `vehicle compile queries` (mode "compile"), which writes the plans and the query files there."""
+    `vehicle compile queries` (mode "compile"), which writes the plans and the query files there,
+    or for train.py (mode "train"), which writes trained-<network>.onnx there."""
     if not isinstance(job, dict):
         raise JobError("the job must be a JSON object")
     mode = job.get("mode", "verify")
-    if mode not in ("verify", "compile"):
-        raise JobError("mode must be verify or compile")
+    if mode not in ("verify", "compile", "train"):
+        raise JobError("mode must be verify, compile or train")
+    if mode == "train" and not CAN_TRAIN:
+        raise JobError("this image cannot train: use the vehicle-web-gui:train image")
     spec = job.get("specification")
     if not isinstance(spec, str) or not spec.strip():
         raise JobError("the specification is missing")
@@ -197,6 +206,9 @@ def build_command(job, folder):
         f.write(spec)
     if mode == "verify":
         args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", "Marabou", "--cache", "cache"]
+    elif mode == "train":
+        args = ["python", "-I", TRAIN_SCRIPT, "train.json"]
+        training = {"networks": {}, "datasets": {}, "parameters": {}}
     else:
         args = ["vehicle", "--json", "compile", "queries", "--format", "MarabouQueries", "--specification", "spec.vcl",
                 "--output", "cache"]
@@ -222,7 +234,10 @@ def build_command(job, folder):
                 raise JobError(f"{kind[:-1]} {name}: invalid base64") from error
             with open(os.path.join(folder, filename), "wb") as f:
                 f.write(data)
-            args.extend([flag, f"{name}:{filename}"])
+            if mode == "train":
+                training[kind][name] = filename
+            else:
+                args.extend([flag, f"{name}:{filename}"])
 
     files("networks", "--network")
     files("datasets", "--dataset")
@@ -235,16 +250,52 @@ def build_command(job, folder):
         value = str(value)
         if not NAME.fullmatch(name) or not PARAMETER_VALUE.fullmatch(value):
             raise JobError("invalid parameter name or value")
-        args.extend(["--parameter", f"{name}:{value}"])
+        if mode == "train":
+            training["parameters"][name] = value
+        else:
+            args.extend(["--parameter", f"{name}:{value}"])
     properties = job.get("properties", [])
     if not isinstance(properties, list) or not all(isinstance(p, str) and NAME.fullmatch(p) for p in properties):
         raise JobError("properties must be a list of property names")
-    for name in properties:
+    if mode == "train":
+        if len(properties) != 1:
+            raise JobError("training needs exactly one property")
+        training.update(property=properties[0], **train_settings(job.get("train")))
+        with open(os.path.join(folder, "train.json"), "w", encoding="utf-8") as f:
+            json.dump(training, f)
+    for name in properties if mode != "train" else []:
         args.extend(["--property" if mode == "verify" else "--declaration", name])
     timeout = job.get("timeout", 600)
     if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1 <= timeout <= MAX_TIMEOUT:
         raise JobError(f"timeout must be a whole number of seconds from 1 to {MAX_TIMEOUT}")
     return args, timeout
+
+
+def train_settings(settings):
+    """The training settings of a job: epochs, batch size, learning rate and logic."""
+    if not isinstance(settings, dict):
+        raise JobError("training needs its settings ('train')")
+    whole = lambda v, low, high: isinstance(v, int) and not isinstance(v, bool) and low <= v <= high  # noqa: E731
+    if not whole(settings.get("epochs"), 1, 10000) or not whole(settings.get("batch"), 1, 100000):
+        raise JobError("epochs (1 to 10000) and batch size (1 to 100000) must be whole numbers")
+    rate = settings.get("learningRate")
+    if not isinstance(rate, (int, float)) or isinstance(rate, bool) or not 0 < rate <= 10:
+        raise JobError("the learning rate must be a number above 0, at most 10")
+    if settings.get("logic") not in LOGICS:
+        raise JobError(f"the logic must be one of {', '.join(LOGICS)}")
+    return {"epochs": settings["epochs"], "batch": settings["batch"], "learningRate": float(rate),
+            "logic": settings["logic"]}
+
+
+def trained_networks(folder):
+    """The networks train.py wrote (trained-<name>.onnx), as events."""
+    events = []
+    for entry in sorted(os.listdir(folder)):
+        name = entry[len("trained-"):-len(".onnx")]
+        if entry.startswith("trained-") and entry.endswith(".onnx") and NAME.fullmatch(name):
+            with open(os.path.join(folder, entry), "rb") as handle:
+                events.append({"type": "trained", "network": name, "data": base64.b64encode(handle.read()).decode()})
+    return events
 
 
 def clean_up(process, folder):
@@ -407,7 +458,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_folder_file(query)
         self.reply(200, {"versions": VERSIONS, "busy": job_lock.locked(),
                          "maxTimeout": MAX_TIMEOUT, "idleTimeout": IDLE_TIMEOUT, "limits": LIMITS,
-                         "maxFilesMB": MAX_FILES_MB, "folder": has_folder()})
+                         "maxFilesMB": MAX_FILES_MB, "folder": has_folder(), "train": CAN_TRAIN})
 
     def send_folder_file(self, query):
         file = folder_path(query)
@@ -428,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_PUT(self):
-        """Save a specification (.vcl) into your folder."""
+        """Save a specification (.vcl) or a trained network (.onnx) into your folder."""
         if not self.allowed():
             return
         path, _, query = self.path.partition("?")
@@ -436,14 +487,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         tab_seen(self.header("X-Vehicle-Web-Gui-Tab"))
         file = folder_path(query)
-        if file is None or not file.endswith(".vcl") or not os.path.isdir(os.path.dirname(file)):
-            return self.reply(400, {"error": "only .vcl files in your folder can be saved"})
-        length = self.body_length(MAX_SAVE)
+        network = file is not None and file.endswith(".onnx")
+        if file is None or not (file.endswith(".vcl") or network) or not os.path.isdir(os.path.dirname(file)):
+            return self.reply(400, {"error": "only .vcl and .onnx files in your folder can be saved"})
+        length = self.body_length(MAX_FILES_MB * 1024 * 1024 if network else MAX_SAVE)
         if length is None:
             return
         data = self.rfile.read(length)
         try:
-            data.decode("utf-8")
+            if not network:
+                data.decode("utf-8")
             with open(file, "wb") as handle:
                 handle.write(data)
         except UnicodeDecodeError:
@@ -485,7 +538,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def run_job(self, body, tab):
         """Run `vehicle --json verify` and stream newline-delimited JSON: started; output (Vehicle's
-        warnings and errors, as text); vehicle (each JSON event of a verification); plan (each
+        warnings and errors, as text); vehicle (each JSON event of a verification); train (each
+        event of train.py: start, epoch, saved); trained (each trained network, base64); plan (each
         property's query tree, for the progress bar and the query graph); assignments
         (counterexamples and witnesses, as IDX in base64); query (each query's text, as Vehicle
         wrote it); done."""
@@ -567,12 +621,14 @@ class Handler(BaseHTTPRequestHandler):
                         send({"type": "output", "text": error_text(item) if isinstance(item, dict) else ANSI.sub("", item)})
                 else:
                     for item in events.feed(text):
-                        send({"type": "vehicle", "event": item} if isinstance(item, dict)
-                             else {"type": "output", "text": ANSI.sub("", item)})
+                        if not isinstance(item, dict):
+                            send({"type": "output", "text": ANSI.sub("", item)})
+                        else:
+                            send({"type": "train", "event": item} if args[0] == "python" else {"type": "vehicle", "event": item})
             if outcome == "finished":
                 for plan in plans.new(final=True):
                     send(plan)
-                for event in assignments(cache) + query_texts(cache):
+                for event in assignments(cache) + query_texts(cache) + trained_networks(folder):
                     send(event)
             clean_up(process, folder)
             send({"type": "done", "outcome": outcome,

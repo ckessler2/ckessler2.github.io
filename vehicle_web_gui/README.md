@@ -46,7 +46,24 @@ that repeats the run with exactly the same image.
 **Your folder.** With `-v "${PWD}:/work"` (and `--user "$(id -u):$(id -g)"` on
 Linux) in the start command, Open lists the folder's `.vcl` files, each input
 offers its `.onnx` or `.idx` files, and Save writes the specification back
-(`GET /files`, `GET /file`, `PUT /file`; `.vcl` only, paths kept inside `/work`).
+(`GET /files`, `GET /file`, `PUT /file`; `.vcl` and trained `.onnx` only, paths kept inside `/work`).
+
+**Training (image tag `train`).** The Dockerfile's `train` stage adds CPU PyTorch
+(from download.pytorch.org; PyPI's build carries CUDA) and `runner/train.py`;
+the page then shows **Train**. Vehicle compiles one property to a PyTorch loss
+(`vehicle_lang.loss.pytorch`); `train.py` runs each network's ONNX graph in
+PyTorch with its weights as trainable tensors, lowers that loss with Adam, and
+writes the new weights into the same graph, so Marabou can still read it.
+Only the property's loss is used (no cross-entropy). Datasets as long as the
+first are batched; `@parameter(infer=True)` gets the batch size. The page's
+settings: property, epochs, batch size, learning rate, logic (Vehicle or DL2);
+afterwards **Use for Verify**, Download, or save in your folder
+(`src/vehicle/train.js`). In Vehicle 0.30.0, `j != label => …` compiles to a
+loss that is always 0; the tutorial's training specification avoids it. The
+workflow builds it after the main image and publishes it (`train`,
+`<revision>-train`, `vehicle-X.Y.Z-train`) only if its smoke test passes,
+which trains the tiny and the convolutional example and has Marabou prove the
+results. GPU: not built (see `LOG.md`).
 
 **Command-line mode.** Given a command, the image runs it instead of the app.
 `vehicle-web-gui-verify` takes `vehicle verify`'s arguments, prints one line per
@@ -172,6 +189,9 @@ from the container removed both.
 6. **Done (2026-12-03):** your folder (open and save), command-line mode for
    CI, `vehicle-X.Y.Z` tags, the tutorial test on every build. Windows works
    (owner); Apple Silicon is untested.
+7. **Done (2026-12-04):** property-driven training on the CPU, in a separate
+   `train` image. Later, if asked: a GPU image, and an ordinary loss on labels
+   beside the property's.
 
 ### Open questions
 

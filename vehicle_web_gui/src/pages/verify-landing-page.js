@@ -1,5 +1,5 @@
 // vehicle_web_gui on the public site: how to start it on Windows, Mac or Linux. The start command is fixed;
-// two checkboxes add your folder and opening the browser. The app itself runs in Docker and serves
+// checkboxes add your folder, opening the browser and training. The app itself runs in Docker and serves
 // its own copy of this site, where this tab is the editor (vehicle-page.js).
 
 import { el, link } from "../components/prose.js";
@@ -14,9 +14,11 @@ const external = (href, text) => {
   return a;
 };
 
-/** The start command for this system, with its two options. */
+/** The start command for this system, with its options. */
 function startCommand(os) {
-  const chosen = { os, folder: false, open: false };
+  const chosen = { os, folder: false, open: false, train: false };
+  const size = () => (chosen.train ? "about 380 MB (2 GB on disk)" : "about 90 MB (650 MB on disk)");
+  const wait = el("p", "cmd-wait");
   const box = el("div", "cmd-builder");
   const text = el("code", "vw-command-text is-full");
   const line = el("div", "vw-command landing-command");
@@ -31,6 +33,7 @@ function startCommand(os) {
     box.addEventListener("change", () => {
       chosen[key] = box.checked;
       text.textContent = buildCommand(chosen);
+      wait.textContent = `First start: downloads ${size()}. Later starts take a few seconds.`;
     });
     wrap.append(box, el("span", "cmd-label", label), info(help));
     options.append(wrap);
@@ -41,8 +44,10 @@ function startCommand(os) {
     `Run the command in the folder that holds your specifications and networks: vehicle_web_gui can then open them, and save specifications there (it sees only this folder, at /work).${os === "Linux" ? " The container then runs as your user, so the files it saves are yours." : ""}`,
   );
   toggle("open", "Open in browser", "Opens the link in your browser when vehicle_web_gui is ready. The command passes Docker's output through a short loop that spots the link.");
+  toggle("train", "Training", "Uses the larger image with PyTorch, which adds a Train button: it changes a network's weights so that a property holds more often. Runs on the CPU.");
   text.textContent = buildCommand(chosen);
-  box.append(options, line, el("p", "cmd-wait", "First start: downloads about 90 MB (650 MB on disk). Later starts take a few seconds."));
+  wait.textContent = `First start: downloads ${size()}. Later starts take a few seconds.`;
+  box.append(options, line, wait);
   return box;
 }
 
@@ -84,7 +89,7 @@ function steps(os) {
       "Close the tab to stop.",
       [
         "To remove vehicle_web_gui from your computer, run: ",
-        info("Docker keeps the image after vehicle_web_gui stops, so the next start is quick; updates also leave old versions behind. The first command removes this version; the second removes old vehicle_web_gui versions, and nothing else."),
+        info("Docker keeps the image after vehicle_web_gui stops, so the next start is quick; updates also leave old versions behind. This removes every vehicle_web_gui image (old versions and the training image too), and nothing else."),
         removeLine,
       ],
     ],

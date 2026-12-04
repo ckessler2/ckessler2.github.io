@@ -6,6 +6,8 @@
 #   latest, YYYY-MM-DD and its revision (date-commit, which /status and run records name);
 #   vehicle-X.Y.Z: the first image with each Vehicle release, never overwritten, for classes and
 #   papers that need one version that does not change.
+# The training image (PyTorch for the page's Train button) gets the same tags with -train added
+# (train for latest). It is built and published after the main image, so it never holds that back.
 # A failed scheduled build opens an issue.
 name: Runner image
 
@@ -113,6 +115,42 @@ jobs:
             done
           done
           echo "Published $IMAGE:$REVISION and $OLD_IMAGE:$REVISION ($TAG)" >> "$GITHUB_STEP_SUMMARY"
+
+      # The training image: the image above (same layers, from the build cache) plus PyTorch and
+      # train.py. Its smoke test trains two examples and has Marabou prove the trained networks.
+      - name: Build the training image
+        working-directory: vehicle_web_gui
+        run: |
+          docker build --platform linux/amd64 --target train \
+            --build-arg REVISION="$REVISION" -f runner/Dockerfile -t candidate-train .
+
+      - name: Smoke test (training image)
+        run: python3 vehicle_web_gui/runner/smoke_test.py candidate-train
+
+      - name: Publish the training image if anything changed
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        working-directory: vehicle_web_gui
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          tag="t-$({ cat "$RUNNER_TEMP/contents.txt" runner/train.py; docker run --rm --entrypoint pip candidate-train freeze; } | sha256sum | cut -c1-16)"
+          if docker manifest inspect "$IMAGE:$tag" > /dev/null 2>&1; then
+            echo "Nothing changed since the published training image ($tag); not publishing."
+            exit 0
+          fi
+          tags="$REVISION-train $(date -u +%Y-%m-%d)-train train"
+          if docker manifest inspect "$IMAGE:vehicle-$VEHICLE-train" > /dev/null 2>&1; then
+            echo "$IMAGE:vehicle-$VEHICLE-train already published; keeping it."
+          else
+            tags="$tags vehicle-$VEHICLE-train"
+          fi
+          for t in $tags "$tag"; do
+            docker tag candidate-train "$IMAGE:$t"
+            docker push "$IMAGE:$t"
+          done
+          echo "Published $IMAGE:$REVISION-train ($tag)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report a failed scheduled build
         if: failure() && github.event_name == 'schedule'
