@@ -2,7 +2,7 @@
 
 > vehicle_web_gui is an open-source web interface for Vehicle and the Marabou verifier, running in Docker. It runs on the user's own computer and opens in their browser.
 
-- Version: 2026.12.04 (released 4 December 2026); the Docker image is rebuilt daily with the newest Vehicle and Marabou.
+- Version: 2026.12.04 (released 4 December 2026); tested with Vehicle 0.30.0 and Marabou 2.0.0. Not actively maintained: a daily build publishes a new image with newer releases only if every tutorial example passes; if a release breaks something, or the repository is unchanged for 60 days (GitHub pauses scheduled builds), the last working image stays.
 - Licence: MIT. Maintainer: Colin Kessler (https://ckessler2.github.io/).
 - Source: https://github.com/ckessler2/ckessler2.github.io/tree/main/vehicle_web_gui
 - Image: ghcr.io/ckessler2/vehicle-web-gui (tags: latest; a revision such as 2026-12-03-abc1234; or a Vehicle release such as vehicle-0.30.0, never overwritten).

@@ -1,9 +1,11 @@
 // A property's queries as a graph, like vehicle_gui's: the property, its and / or nodes and one box
-// per query, coloured by the solver's answer. Vehicle's plan (the server's "plan" event) gives the
+// per query, coloured by the solver's answer. Drawn sideways (the property on the left, queries
+// stacked on the right): plans are shallow but can have hundreds of queries, so the graph's width
+// stays small and long lists scroll down. Vehicle's plan (the server's "plan" event) gives the
 // shape; QueryStart / QueryFinish events give the answers (results.js, `queries`).
 
 const SVG = "http://www.w3.org/2000/svg";
-const BOX = { w: 136, h: 40, gx: 14, gy: 34 };
+const BOX = { w: 120, small: 44, h: 40, gx: 22, gy: 8 }; // small: and / or nodes
 export const MAX_DRAWN = 300; // queries; more are listed in Full output instead
 
 function svg(tag, attrs, text) {
@@ -37,7 +39,7 @@ export function queryState(state, negated) {
   return { text: "", tone: "idle" };
 }
 
-/** Leaves numbered left to right; a parent sits above the middle of its children. */
+/** Leaves numbered top to bottom; a parent sits level with the middle of its children. */
 export function layout(root) {
   let next = 0;
   let depth = 0;
@@ -58,24 +60,35 @@ export function layout(root) {
 export function queryGraph(name, tree, states = {}, onPick = () => {}, picked = null) {
   const root = displayTree(name, tree);
   const { leaves, depth } = layout(root);
-  const x = (node) => node.slot * (BOX.w + BOX.gx);
-  const y = (node) => node.level * (BOX.h + BOX.gy);
-  const width = leaves * (BOX.w + BOX.gx) - BOX.gx;
-  const height = (depth + 1) * (BOX.h + BOX.gy) - BOX.gy;
+  const wide = (node) => (node.kind === "and" || node.kind === "or" ? BOX.small : BOX.w);
+  // Each column is as wide as its widest node.
+  const columns = Array(depth + 1).fill(0);
+  const measure = (node) => {
+    columns[node.level] = Math.max(columns[node.level], wide(node));
+    node.children.forEach(measure);
+  };
+  measure(root);
+  const left = columns.map((_, i) => columns.slice(0, i).reduce((sum, w) => sum + w + BOX.gx, 0));
+  const x = (node) => left[node.level] + (columns[node.level] - wide(node)) / 2;
+  const y = (node) => node.slot * (BOX.h + BOX.gy);
+  const width = left[depth] + columns[depth];
+  const height = leaves * (BOX.h + BOX.gy) - BOX.gy;
   const pad = 3; // room for the thick outline of the picked box
   const graph = svg("svg", { class: "vw-graph", width: width + 2 * pad, height: height + 2 * pad, viewBox: `${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`, role: "group", "aria-label": `Queries of ${name}` });
   const draw = (node) => {
     for (const child of node.children) {
-      const [x1, y1, x2, y2] = [x(node) + BOX.w / 2, y(node) + BOX.h, x(child) + BOX.w / 2, y(child)];
-      graph.append(svg("path", { class: "vw-edge", d: `M${x1},${y1} C${x1},${y1 + BOX.gy / 2} ${x2},${y2 - BOX.gy / 2} ${x2},${y2}` }));
+      const [x1, y1, x2, y2] = [x(node) + wide(node), y(node) + BOX.h / 2, x(child), y(child) + BOX.h / 2];
+      const mid = (x1 + x2) / 2;
+      graph.append(svg("path", { class: "vw-edge", d: `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}` }));
       draw(child);
     }
     const state = node.kind === "query" ? queryState(states[node.id], node.negated) : { text: "", tone: "idle" };
     const group = svg("g", { class: `vw-node is-${node.kind} is-${state.tone}${node.id === picked ? " is-picked" : ""}`, transform: `translate(${x(node)},${y(node)})` });
-    group.append(svg("rect", { width: BOX.w, height: BOX.h, rx: node.kind === "and" || node.kind === "or" ? 20 : 6 }));
+    const w = wide(node);
+    group.append(svg("rect", { width: w, height: BOX.h, rx: w === BOX.small ? 20 : 6 }));
     group.append(svg("title", {}, node.label));
-    group.append(svg("text", { x: BOX.w / 2, y: state.text ? 17 : 25, "text-anchor": "middle" }, node.label.length > 17 ? `${node.label.slice(0, 16)}…` : node.label));
-    if (state.text) group.append(svg("text", { x: BOX.w / 2, y: 32, "text-anchor": "middle", class: "vw-node-state" }, state.text));
+    group.append(svg("text", { x: w / 2, y: state.text ? 17 : 25, "text-anchor": "middle" }, node.label.length > 14 ? `${node.label.slice(0, 12)}…` : node.label));
+    if (state.text) group.append(svg("text", { x: w / 2, y: 32, "text-anchor": "middle", class: "vw-node-state" }, state.text));
     if (node.kind === "query") {
       group.setAttribute("tabindex", "0");
       group.setAttribute("role", "button");

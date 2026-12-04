@@ -125,6 +125,13 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 - **Renamed to vehicle_web_gui (2026-12-04, owner):** folder, image, CLI, headers, environment
   variables; footer links trimmed; About's screenshot retaken (2400×1302: header, verdicts,
   counterexample, query graph). Version 2026.12.04.
+- **Honest status (2026-12-04, owner):** the owner may not touch it again for a long time, so
+  every claim must hold without maintenance. About says "Not actively maintained": tested with
+  Vehicle 0.30.0 / Marabou 2.0.0; the daily build publishes only images that pass every tutorial
+  example; a breaking release, or 60 days without a commit (GitHub pauses scheduled workflows;
+  re-enable under Actions), leaves the last working image. Same in llms.txt and the README.
+- **Query graph drawn sideways** (property left, queries stacked right; and/or as small pills), so
+  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1154.
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 18 unit tests, smoke test 61 checks, parser check,
   tutorial test (15 examples), browser checks at 1280 and 375 px (light and dark) with a folder.
 

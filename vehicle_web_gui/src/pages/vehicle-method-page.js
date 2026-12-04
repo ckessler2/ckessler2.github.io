@@ -21,7 +21,7 @@ function screenshot() {
   img.src = "./screenshot.png";
   img.alt = "vehicle_web_gui: a Vehicle specification in the editor, with the verdicts beside it (one property proved, one with a counterexample) and the counterexample's query graph.";
   img.width = 1200;
-  img.height = 651;
+  img.height = 577;
   img.loading = "lazy";
   figure.append(img, el("figcaption", "", "The vehicle_web_gui editor and results, in your browser."));
   return [figure];
@@ -42,7 +42,12 @@ export function renderVehicleMethodPage() {
         p(
           "Vehicle's own graphical interface, ",
           link(VEHICLE_GUI, "vehicle_gui"),
-          ", is a desktop app; its current release (0.3.1) does not start with current Vehicle. vehicle_web_gui's image is rebuilt daily with the newest Vehicle and published only if every tutorial example still gives its verdicts. If a new release breaks something, the last working image stays in use until vehicle_web_gui is updated.",
+          ", is a desktop app; in December 2026 its release 0.3.1 did not start with Vehicle 0.30.",
+        ),
+        p(
+          el("strong", "", "Not actively maintained. "),
+          "Built and tested with Vehicle 0.30.0 and Marabou 2.0.0 (December 2026). A daily build publishes a new image with newer releases only if every tutorial example still gives its verdicts, so each published image works, but it may be older than the newest Vehicle ",
+          info("If a Vehicle or Marabou release breaks something, or the repository goes 60 days without a change (GitHub then pauses daily builds), no new image is published: the last working one stays, with its older Vehicle, until someone updates vehicle_web_gui."),
         ),
       ],
     },
@@ -150,7 +155,7 @@ export function renderVehicleMethodPage() {
         ),
         el("pre", "mono docs-code", cliCommand()),
         defs([
-          ["Pinned versions", ["Tag ", code("vehicle-0.30.0"), " (one for each Vehicle release, never overwritten) or a revision such as ", code("2026-12-03-abc1234"), " keeps a CI job on one version. Without a tag you get the newest."]],
+          ["Pinned versions", ["Tag ", code("vehicle-0.30.0"), " (one for each Vehicle release, never overwritten) or a revision such as ", code("2026-12-03-abc1234"), " keeps a CI job on one version. Without a tag you get the latest published image."]],
           ["Plain Vehicle", ["Any command works, e.g. ", code("… vehicle-web-gui vehicle --version"), ". Vehicle writes a cache file beside the specification, so the folder must be writable."]],
           ["Windows", ["Drop ", code("--user …"), "."]],
         ]),
@@ -179,7 +184,7 @@ export function renderVehicleMethodPage() {
           ],
           [
             ["Versions ", info("Marabou's latest release (2.0.0, April 2024) is x86-only, for Python 3.8–3.11, so the image is x86 on Python 3.11; Apple Silicon runs it emulated, several times slower.")],
-            ["The image is rebuilt daily with the newest Vehicle and Marabou, and published only if its tests and every tutorial example pass. Each is tagged with its revision (e.g. ", code("2026-12-03-abc1234"), "), which run records name, and with its Vehicle release (", code("vehicle-0.30.0"), ")."],
+            ["A daily build tries the newest Vehicle and Marabou and publishes an image only if its tests and every tutorial example pass (see Why vehicle_web_gui for when this stops). Each is tagged with its revision (e.g. ", code("2026-12-03-abc1234"), "), which run records name, and with its Vehicle release (", code("vehicle-0.30.0"), ")."],
           ],
         ]),
       ],
@@ -238,7 +243,7 @@ export function renderVehicleMethodPage() {
         el("pre", "mono docs-code", START_COMMAND),
         defs(
           [
-            [code("--pull=always"), "Fetch the newest image (omit to start offline)."],
+            [code("--pull=always"), "Fetch the latest published image (omit to start offline)."],
             [code("--platform=linux/amd64"), "The image is x86; other machines emulate it."],
             [[code("--init"), " ", code("--rm")], "Clean up processes; delete the container when it stops."],
             [code("-p 127.0.0.1:8765:8765"), "Only your machine can connect."],

@@ -416,3 +416,20 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   leaves the last working image in use until vehicle_web_gui is updated.
 - Files: `vehicle_web_gui/src/pages/vehicle-method-page.js`. Tests: 18 unit; About checked at 1280
   and 375 px. Text only, so no image rebuild beyond CI's.
+
+## 2026-12-04 (claims that hold unmaintained; sideways graph)
+
+- Owner: claims must stay true if nobody touches the project again. About's "Why" now says "Not
+  actively maintained", the tested versions (Vehicle 0.30.0, Marabou 2.0.0), that the daily build
+  publishes only images that pass every tutorial example, and (behind ⓘ) that a breaking release
+  or 60 days without a commit (GitHub pauses scheduled workflows in public repositories) leaves
+  the last working image. vehicle_gui's status is dated ("in December 2026"). "Newest image" →
+  "latest published image". Same facts in llms.txt; the README says how to re-enable the build.
+- Query graph: drawn sideways, as the MNIST example (9 queries per property) overflowed the pane
+  after four boxes. Width now depends on depth only (334 px for property → or → query); long
+  lists scroll down (box max-height 480 px). Names over 14 characters are cut (full name on hover
+  and in the property list).
+- Screenshot retaken (2400×1154). Files: `vehicle-method-page.js`, `query-graph.js`,
+  `css/vehicle.css`, `llms.txt`, `README.md`, `index.html`, `screenshot.png`, CLAUDE.md.
+- Tests: 18 unit; app at 1280 and 375 px with the MNIST example and the and/or spec (no sideways
+  scroll in the graph or the page, no errors); About at both widths. Server unchanged.

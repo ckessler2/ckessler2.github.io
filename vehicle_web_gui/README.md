@@ -102,7 +102,8 @@ The **About** tab explains the design and the security measures in full.
 | `example/` | `spec.vcl` (one true property, one false) and its 2-input ReLU network `model.onnx` (made by `make-model.js`) |
 
 `../.github/workflows/runner-image.yml` rebuilds the image daily with the
-newest packages, checks that the newest PyPI releases were really installed,
+newest packages (GitHub pauses this after 60 days without a commit; re-enable
+it under Actions), checks that the newest PyPI releases were really installed,
 runs the smoke test, the parser check and the tutorial test, and publishes
 `ghcr.io/ckessler2/vehicle-web-gui` only if they pass and the contents changed.
 Each published image is tagged `latest`, with the date, with a content hash,
