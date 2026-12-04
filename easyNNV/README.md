@@ -2,9 +2,8 @@
 
 A web frontend for verifying [Vehicle](https://vehicle-lang.readthedocs.io/) specifications, in
 Docker. The public site has two tabs, Get started and About; the app itself has Editor and About.
-Older links (`#/vehicle…`) still work, and Estimate's old addresses here (`#/estimate…`,
-`#/check`, `#/method`, `#/results`, `#/rapid…`) forward to [Estimate](../Estimate/), which moved to
-its own folder.
+Older links (`#/vehicle…`) still work. [Estimate](../Estimate/) is in its own folder; its old
+addresses here (`#/estimate…`) now open Get started.
 
 Vehicle and Marabou do all the work; easyNNV only makes them easier to run.
 easyNNV is an **app in one Docker image**

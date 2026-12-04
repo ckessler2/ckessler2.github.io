@@ -1,4 +1,4 @@
-// Reads a job's results from Vehicle's JSON events (`vehicle --json verify`), its plans and the
+// Reads a job's results from Vehicle's JSON events (`vehicle --json verify`), its plans (query counts) and the
 // counterexamples it saved, into the shape the page draws: one entry per property (or dataset
 // element, e.g. robust!3), with progress. Warnings and errors come from Vehicle's text output
 // (parseVehicleOutput).
@@ -35,18 +35,6 @@ export function parseIdx(bytes) {
 export function addressKey(address) {
   const indices = [...(address?.propertyIndices ?? [])].reverse();
   return indices.length ? `${address.propertyName}!${indices.join("!")}` : address?.propertyName;
-}
-
-function planQueries(tree) {
-  if (!tree) return [];
-  if (tree.kind === "query") return [tree];
-  return (tree.children ?? []).flatMap(planQueries);
-}
-
-/** False only if the plan's queries all look for a witness; otherwise they look for a counterexample. */
-function negatedPlan(tree) {
-  const queries = planQueries(tree);
-  return !queries.length || queries.some((q) => q.negated);
 }
 
 function nested(dims, values, offset = 0) {
@@ -100,7 +88,7 @@ export function jobResults(job) {
       p.errors.push(String(c[1]));
     } else if (event.tag === "PropertyFinish") {
       const p = prop(addressKey(c[0]));
-      const negated = negatedPlan(plans[p.name]?.tree);
+      const negated = plans[p.name]?.negated ?? true;
       p.verdict = c[1] ? "proved" : "false";
       p.message = c[1]
         ? negated
@@ -121,13 +109,13 @@ export function jobResults(job) {
     if (saved) p.values = Object.entries(saved).map(([name, bytes]) => assignmentValue(name, bytes));
   }
 
+  // Progress in queries; a decided property counts as complete.
   let done = 0;
   let total = 0;
   for (const [key, plan] of Object.entries(plans)) {
-    total += plan.queries;
     const p = props.get(key);
-    if (p && p.verdict !== "running") done += plan.queries;
-    else if (p) done += Math.min(p.done, plan.queries);
+    total += plan.queries;
+    done += !p ? 0 : p.verdict === "running" ? Math.min(p.done, plan.queries) : plan.queries;
   }
 
   return {

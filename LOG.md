@@ -339,3 +339,20 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Files: `src/pages/vehicle-page.js`, `css/vehicle.css`, README, CLAUDE.md.
 - Tests: 15 unit; browser checks at 1280 and 375 px, light and dark (overlay aligned, scroll in
   step). Server unchanged, so no image rebuild.
+
+## 2026-12-04 (smaller handshake and plans)
+
+- Owner chose: drop the examples' unused `detail` text and the old `#/estimate…` forwarding (they
+  now open Get started), keep the progress bar but simplify it, and simplify the start-up
+  handshake. Kept: the toggles, "On this page", everything else.
+- Plans: the server sends each property's query count and a "negated" flag (counterexample or
+  witness) instead of a query tree; reads only Vehicle 0.30+ plans. Handshake: one heartbeat loop
+  (first beat connects; lost after 3 failures in a row, about 15 s; wrong key at once), no
+  separate retry loop; the page no longer sends unused `solver` fields.
+- Files: `runner/server.py`, `runner/check_parser.mjs`, `src/vehicle/runner-client.js`,
+  `results.js`, `examples.js`, `src/app/router.js`, `tests/results.test.js`, README, STATE.md,
+  CLAUDE.md.
+- Size (no `.md`, no binaries): 6,297 → 6,203 lines, 43 files.
+- Tests: 15 unit, smoke 58, parser check, tutorial test, browser checks at 1280 and 375 px
+  (folder, witness wording, reload keeps the key, wrong key, no key, app killed → Stopped in 13 s;
+  public site pages).

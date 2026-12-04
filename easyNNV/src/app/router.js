@@ -4,7 +4,7 @@ import { renderVehiclePage } from "../pages/vehicle-page.js";
 import { renderVehicleMethodPage } from "../pages/vehicle-method-page.js";
 
 // The app (served by the Docker container) has two tabs, Editor and About; the public site has Get
-// started and About. Estimate, which used to be a third tab here, is its own site at ../Estimate/.
+// started and About.
 const IN_APP = document.documentElement.dataset.app === "1";
 export const APP_NAME = "easyNNV";
 
@@ -24,9 +24,6 @@ const aliases = {
   vehicle: "verify",
   "vehicle-method": "verify-method",
 };
-
-// Estimate's old addresses here (#/estimate…, #/check…, #/rapid…) now live at ../Estimate/.
-const ESTIMATE_ROUTES = /^(estimate|estimate-method|estimate-results|check|method|results|rapid|rapid-method|rapid-results)$/;
 
 const DEFAULT_ROUTE = "verify";
 
@@ -92,11 +89,6 @@ function footer() {
 
 export function createRouter(root, state) {
   function render() {
-    const requested = window.location.hash.replace(/^#\/?/, "").split("?")[0];
-    if (!IN_APP && ESTIMATE_ROUTES.test(requested)) {
-      window.location.replace(`../Estimate/${window.location.hash}`);
-      return;
-    }
     const activeRoute = resolveRoute();
     const appState = state.getState();
     document.body.dataset.fontMode = appState.useSansSerif ? "sans" : "serif";

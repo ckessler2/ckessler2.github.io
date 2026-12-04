@@ -26,7 +26,7 @@ test("results from Vehicle's JSON events: verdicts and progress", () => {
   const job = {
     status: "running",
     output: "",
-    plans: { "p!0": { tree: { kind: "query", negated: true, ids: [1, 2] }, queries: 2 }, "p!1": { tree: { kind: "query", negated: true, ids: [1, 2] }, queries: 2 } },
+    plans: { "p!0": { queries: 2, negated: true }, "p!1": { queries: 2, negated: true } },
     events: [
       { tag: "VerificationStart" },
       { tag: "PropertyStart", contents: address("p", [0]) },
@@ -50,7 +50,7 @@ test("verdicts name Marabou", () => {
     solver,
     status: "done",
     output: "",
-    plans: { p: { tree: { kind: "query", negated: true, ids: [1] }, queries: 1 } },
+    plans: { p: { queries: 1, negated: true } },
     events: [{ tag: "VerificationStart" }, { tag: "PropertyFinish", contents: [address, true] }],
     assignments: {},
   });
@@ -64,7 +64,7 @@ test("a solver timeout leaves the property undecided as a timeout", () => {
     solver: "Marabou",
     status: "done",
     output: "",
-    plans: { p: { tree: { kind: "query", negated: true, ids: [1] }, queries: 1 } },
+    plans: { p: { queries: 1, negated: true } },
     events: [{ tag: "VerificationStart" }, { tag: "PropertyStart", contents: address }, { tag: "QueryError", contents: [query, "Verification timed out"] }],
     assignments: {},
   });

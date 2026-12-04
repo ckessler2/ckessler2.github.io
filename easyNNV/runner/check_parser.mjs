@@ -10,7 +10,7 @@ for (const line of readFileSync(process.argv[2], "utf8").split("\n").filter(Bool
   const e = JSON.parse(line);
   if (e.type === "output") job.output += e.text;
   else if (e.type === "vehicle") job.events.push(e.event);
-  else if (e.type === "plan") job.plans[e.property] = { tree: e.tree, queries: e.queries };
+  else if (e.type === "plan") job.plans[e.property] = { queries: e.queries, negated: e.negated };
   else if (e.type === "assignments") {
     job.assignments[e.property] = Object.fromEntries(Object.entries(e.variables).map(([k, v]) => [k, Buffer.from(v, "base64")]));
   }

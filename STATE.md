@@ -76,7 +76,8 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
     and `vehicle --json list` lists declarations. Counterexample values are not in the JSON.
   - The cache's `.vcl-plan` format changes between releases. 0.30.0 renamed `queryMetaData` to
     `propertyPlan` and moved queries under `partitions`, each with its `queryAddress`; the
-    server reads either. The smoke test's "plans are read" check and `check_parser.mjs` catch
+    server reads only the newer format, and only the number of queries and whether they are
+    negated (counterexample or witness). The smoke test's "plans are read" check and `check_parser.mjs` catch
     the next change.
 - **Property keys (Vehicle 0.30):** per-element files are named `robust-3` (`-` between name and
   indices), while Vehicle prints `robust!3`; both list indices reversed. The page keys everything by

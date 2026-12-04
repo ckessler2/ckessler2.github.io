@@ -8,7 +8,7 @@ Folders were renamed on 2026-12-02: `robustness-calculator/` is now `easyNNV/` a
 now `FFPsim/`. The old folders hold only a redirect `index.html` each (keep them, so old links work).
 **Estimate** (deprecated) moved out of easyNNV into its own folder `Estimate/` on 2026-12-02 (own
 tabs Run | Method | Results, own copies of the shared helpers, its tests and `node_modules`; kept as
-it was). easyNNV's old `#/estimate…` addresses forward there; easyNNV's About page links to it.
+it was). easyNNV's About page links to it (old `#/estimate…` links no longer forward).
 **FFPsim** (`FFPsim/`, a falling-plate simulator) shares easyNNV's look: the same header, tabs
 (Simulator | Source code) and footer (Homepage · Source · Issues; no licence or citation yet).
 Most work so far is on **easyNNV** (`easyNNV/`, see its README):
@@ -98,7 +98,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   - **About:** "Why easyNNV" (Marabou has no pip wheels for Windows, Apple Silicon or Python
     3.12+; `vehicle_gui` 0.3.1 doesn't start with current Vehicle), Your folder, Scripts and CI.
 - **Vehicle's JSON mode:** the app runs `vehicle --json verify --cache` and reads its events,
-  plans and saved counterexamples (`src/vehicle/results.js`), with a progress bar.
+  plans (query counts only) and saved counterexamples (`src/vehicle/results.js`), with a
+  progress bar.
 - **SEO:** static `<h1>`, nav, meta description and Open Graph tags in `index.html`, with
   `screenshot.png`; `llms.txt` (here and at the site root), `robots.txt`, `sitemap.xml`. Version
   2026.12.03. Tagline (owner): "Web interface for Vehicle and verifiers, running in Docker".
@@ -109,7 +110,9 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   menu, the "changed since this run" bar, Copy/Download and "Go to line". Kept: syntax colours
   (restored as 17 lines), examples,
   folder, inputs, properties, time limit, verdict rows with counterexample values, progress, Full
-  output, run records. `screenshot.png` retaken from the new app.
+  output, run records. `screenshot.png` retaken from the new app. Later the same day: dropped
+  the examples' unused `detail` text and the `#/estimate…` forwarding, simplified plan reading
+  and the start-up handshake (one heartbeat loop).
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 15 unit tests, smoke test 58 checks, parser check,
   tutorial test (15 examples), browser checks at 1280 and 375 px (light and dark) with a folder.
 

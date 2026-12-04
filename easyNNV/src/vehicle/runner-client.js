@@ -15,8 +15,7 @@ export const IN_APP = document.documentElement.dataset.app === "1";
 
 export const START_COMMAND = buildCommand();
 const HEARTBEAT_MS = 5_000; // notices a stopped app quickly; the app stops after 120 s without a tab
-const CONNECT_RETRY_MS = 2_000;
-const CONNECT_ATTEMPTS = 5;
+const HEARTBEAT_FAILURES = 3;
 const OUTPUT_LIMIT = 2_000_000; // characters of output kept
 
 const listeners = new Set();
@@ -24,7 +23,7 @@ export const runner = {
   // connecting | connected | stopped (Stop pressed) | lost | no-token | wrong-token | off (public site)
   connection: IN_APP ? "connecting" : "off",
   error: null,
-  info: null, // /status reply: versions, solvers, busy, …
+  info: null, // /status reply: versions, folder, …
   job: null, // { status: running|done|failed|cancelled, output, outcome, seconds, error }
 };
 
@@ -37,99 +36,64 @@ export function subscribe(listener) {
   return () => listeners.delete(listener);
 }
 
-// ---- the key --------------------------------------------------------------------------------
+// ---- the key, the connection and the heartbeat ----------------------------------------------
 
-function storage() {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
-const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-
-/** The key from the link (removed from the address bar at once), else the one this tab kept. */
+/** The key from the link (then removed from the address bar), else the one this tab kept. */
 function loadToken() {
-  const match = /[?&]token=([0-9a-f]{32})(?=&|$)/.exec(window.location.hash);
-  if (match) {
-    const hash = window.location.hash.replace(/[?&]token=[0-9a-f]{32}/, "");
-    history.replaceState(null, "", window.location.pathname + window.location.search + hash);
-    try {
-      storage()?.setItem("easynnv-token", match[1]);
-    } catch {
-      /* the key then lasts until the page is reloaded */
-    }
-    return match[1];
-  }
+  const match = /[?&]token=([0-9a-f]{32})/.exec(window.location.hash);
   try {
-    const saved = storage()?.getItem("easynnv-token");
-    if (saved && /^[0-9a-f]{32}$/.test(saved)) return saved;
+    if (!match) return sessionStorage.getItem("easynnv-token");
+    history.replaceState(null, "", window.location.hash.replace(match[0], ""));
+    sessionStorage.setItem("easynnv-token", match[1]);
   } catch {
-    /* no saved key */
+    /* no storage: the key lasts until the page is reloaded */
   }
-  return null;
+  return match?.[1] ?? null;
 }
 
 const TOKEN = IN_APP ? loadToken() : null;
 // Identifies this page load, so the app knows when the last open tab has gone.
-const TAB = hex(crypto.getRandomValues(new Uint8Array(8)));
+const TAB = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 const HEADERS = { "X-EasyNNV-Token": TOKEN ?? "", "X-EasyNNV-Tab": TAB };
 
-// ---- connection and heartbeat ---------------------------------------------------------------
-
+// Asks /status every 5 s. The app counts as gone after 3 failures in a row (a laptop waking from
+// sleep can miss one), or at once if it refuses the key. Redraws only when the connection changes,
+// so the editor keeps its focus.
 let heartbeat = null;
-
-async function fetchStatus() {
-  const response = await fetch("/status", { headers: HEADERS, cache: "no-store" });
-  if (response.status === 401) throw Object.assign(new Error("wrong key"), { kind: "wrong-token" });
-  if (!response.ok) throw new Error(`the app replied ${response.status}`);
-  return response.json();
-}
-
-async function connect() {
-  if (!TOKEN) {
-    runner.connection = "no-token";
-    notify();
-    return;
-  }
-  for (let attempt = 1; ; attempt++) {
-    try {
-      runner.info = await fetchStatus();
-      runner.connection = "connected";
-      heartbeat = setInterval(beat, HEARTBEAT_MS);
-      notify();
-      return;
-    } catch (error) {
-      if (error.kind || attempt >= CONNECT_ATTEMPTS) {
-        runner.connection = error.kind ?? "lost";
-        runner.error = error.message;
-        notify();
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, CONNECT_RETRY_MS));
-    }
-  }
-}
-
-// A heartbeat may fail once (a laptop waking from sleep, a brief network hiccup): the app is only
-// treated as gone after this many failures in a row, or at once if it refuses the key.
-const HEARTBEAT_FAILURES = 3;
-let failedBeats = 0;
+let failures = 0;
 
 async function beat() {
+  let lost;
   try {
-    runner.info = await fetchStatus();
-    failedBeats = 0;
-    return; // still connected: nothing to redraw (a redraw would steal focus from the editor)
+    const response = await fetch("/status", { headers: HEADERS, cache: "no-store" });
+    if (response.status === 401) lost = "wrong-token";
+    else if (!response.ok) throw new Error(`the app replied ${response.status}`);
+    else {
+      runner.info = await response.json();
+      failures = 0;
+      if (runner.connection === "connected") return;
+      runner.connection = "connected";
+    }
   } catch (error) {
-    if (!error.kind && ++failedBeats < HEARTBEAT_FAILURES) return; // try again at the next beat
-    failedBeats = 0;
-    runner.connection = error.kind ?? "lost";
+    runner.error = error.message;
+    if (++failures < HEARTBEAT_FAILURES) return;
+    lost = "lost";
+  }
+  if (lost) {
+    runner.connection = lost;
     runner.info = null;
     clearInterval(heartbeat);
   }
   notify();
+}
+
+function connect() {
+  if (!TOKEN) {
+    runner.connection = "no-token";
+    return notify();
+  }
+  beat();
+  heartbeat = setInterval(beat, HEARTBEAT_MS);
 }
 
 // Tell the app this tab is done with it. sendBeacon cannot set headers, so the key and tab id are
@@ -204,9 +168,9 @@ function base64ToBytes(text) {
 /**
  * Run `vehicle verify`.
  * job: { specification, networks: {name: {bytes}}, datasets: {name: {bytes, extension}},
- *        parameters: {name: value}, properties: [names; empty = all], timeout, solverOptions }
+ *        parameters: {name: value}, properties: [names; empty = all], timeout }
  * runner.job collects: output (Vehicle's warnings and errors), events (its JSON events), plans
- * ({property: {tree, queries}}: for the progress bar), assignments ({property: {variable: IDX bytes}}).
+ * ({property: {queries, negated}}: progress and wording), assignments ({property: {variable: IDX bytes}}).
  */
 export async function runJob(job, onOutput) {
   if (runner.job?.status === "running") return;
@@ -223,8 +187,6 @@ export async function runJob(job, onOutput) {
   };
   notify();
   const body = {
-    solver: "Marabou",
-    solverOptions: job.solverOptions ?? {},
     specification: job.specification,
     timeout: job.timeout,
     networks: Object.fromEntries(
@@ -269,7 +231,7 @@ export async function runJob(job, onOutput) {
           if (line) append(line + "\n");
           onOutput?.();
         } else if (event.type === "plan") {
-          current.plans[event.property] = { tree: event.tree, queries: event.queries };
+          current.plans[event.property] = { queries: event.queries, negated: event.negated };
           onOutput?.();
         } else if (event.type === "assignments") {
           current.assignments[event.property] = Object.fromEntries(

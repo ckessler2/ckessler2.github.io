@@ -477,8 +477,8 @@ class Handler(BaseHTTPRequestHandler):
     def run_job(self, body, tab):
         """Run `vehicle --json verify` and stream newline-delimited JSON: started; output (Vehicle's
         warnings and errors, as text); vehicle (each JSON event of a verification); plan (each
-        property's query tree once Vehicle writes it: the page counts its queries for the progress
-        bar); assignments (counterexamples and witnesses, as IDX in base64); done."""
+        property's number of queries, for the progress bar); assignments (counterexamples and
+        witnesses, as IDX in base64); done."""
         global current
         folder = tempfile.mkdtemp(prefix="job-")
         try:
@@ -622,48 +622,27 @@ def error_text(error):
     return "\n".join(lines) + "\n"
 
 
-def plan_tree(item, counter):
-    """A property's verification plan, reduced to its structure: and / or / query nodes, with
-    the query files' numbers (1, 2, … in the order Vehicle numbers them)."""
-    tag = item.get("tag")
-    contents = item.get("contents", {})
-    if tag == "Disjunct":
-        return {"kind": "or", "children": [plan_tree(x, counter) for x in contents.get("unDisjunctAll", [])]}
-    if tag == "Conjunct":
-        return {"kind": "and", "children": [plan_tree(x, counter) for x in contents.get("unConjunctAll", [])]}
-    if tag == "Query":
-        # Vehicle 0.30+ gives each query its address; older versions only list them in order.
-        ids = sorted(set(query_ids(contents)))
-        if not ids:
-            count = len(contents.get("queries", {}).get("unDisjunctAll", []))
-            ids = list(range(counter[0] + 1, counter[0] + count + 1))
-        counter[0] = max([counter[0], *ids])
-        counter[1] += len(ids)
-        return {"kind": "query", "negated": bool(contents.get("negated")), "ids": ids}
-    return {"kind": "unknown"}
-
-
-def query_ids(item):
-    """The queryID of every queryAddress inside a plan's Query node."""
-    if isinstance(item, dict):
-        address = item.get("queryAddress")
-        if isinstance(address, dict) and isinstance(address.get("queryID"), int):
-            return [address["queryID"]]
-        return [i for value in item.values() for i in query_ids(value)]
-    if isinstance(item, list):
-        return [i for value in item for i in query_ids(value)]
-    return []
-
-
 def read_plan(path):
+    """A property's plan, as (number of queries, negated): negated unless every query looks for
+    a witness, so the page can say "counterexample" or "witness"."""
     with open(path, encoding="utf-8") as handle:
         plan = json.load(handle)
-    meta = plan.get("propertyPlan") or plan.get("queryMetaData") or {}  # 0.30+ / earlier
-    if meta.get("tag") == "Trivial":
-        return {"kind": "trivial", "value": bool(meta.get("contents"))}, 0
-    counter = [0, 0]  # highest query number so far, number of queries
-    tree = plan_tree(meta.get("contents", {}), counter)
-    return tree, counter[1]
+    ids, negated = set(), []
+
+    def walk(item):
+        if isinstance(item, dict):
+            if item.get("tag") == "Query":
+                negated.append(bool(item.get("contents", {}).get("negated")))
+            address = item.get("queryAddress")
+            if isinstance(address, dict) and isinstance(address.get("queryID"), int):
+                ids.add(address["queryID"])
+            item = list(item.values())
+        if isinstance(item, list):
+            for value in item:
+                walk(value)
+
+    walk(plan.get("propertyPlan", {}))
+    return len(ids), not negated or any(negated)
 
 
 def property_key(prefix):
@@ -698,12 +677,12 @@ class PlanWatcher:
                 continue
             if final or self.sizes.get(name) == size:
                 try:
-                    tree, count = read_plan(path)
+                    count, negated = read_plan(path)
                 except (OSError, ValueError, RecursionError):
                     continue
                 self.sent.add(name)
-                found.append({"type": "plan", "property": property_key(name[: -len(".vcl-plan")]), "tree": tree,
-                              "queries": count})
+                found.append({"type": "plan", "property": property_key(name[: -len(".vcl-plan")]),
+                              "queries": count, "negated": negated})
             self.sizes[name] = size
         return found
 
