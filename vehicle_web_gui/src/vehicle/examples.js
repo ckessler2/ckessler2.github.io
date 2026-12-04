@@ -21,6 +21,10 @@ const WIND = "chapter-5/";
  * {path, first}} (first: keep only the first n entries of an IDX file), parameters {name: value},
  * properties (names ticked; default all), timeout (s), expect {holds, fails}: the verdicts that
  * runner/tutorial_test.mjs checks on each image build. `local` examples come from this site.
+ * Training examples also have: steps (shown beside the editor), patch ({note: [lines], replace:
+ * [[from, to]]}: text changed in the fetched specification, with the note at its top), and train: the Train panel's settings, and
+ * rounds [{ epochs?, learningRate?, from?: "original", holds, fails }]: each round trains (from the
+ * last round's network, or the original) and verifies; tutorial_test.mjs --training checks them.
  */
 export const EXAMPLE_GROUPS = [
   {
@@ -185,6 +189,76 @@ export const EXAMPLE_GROUPS = [
   },
 ];
 
+// The tiny network's property belowOneAndAHalf fails (outputs reach 2); training lowers them.
+const TINY_TRAIN = { epochs: 5, learningRate: 0.01, batch: 32, logic: "Vehicle" };
+// Vehicle 0.30.0 compiles `i != j => …` to a loss that is always 0, so training could not change
+// these. Without the implication they mean the same, except at exact ties.
+const ACAS_PATCH = {
+  note: [
+    "Changed by vehicle_web_gui: minimalScore and maximalScore are written without",
+    '"i != j =>", which Vehicle 0.30.0 turns into a loss that is always 0, so training',
+    "could not change them. The meaning is the same, except at exact ties.",
+  ],
+  replace: [
+    ["minimalScore i x = forall j . i != j => normAcasXu x ! i < normAcasXu x ! j", "minimalScore i x = forall j . normAcasXu x ! i <= normAcasXu x ! j"],
+    ["maximalScore i x = forall j . i != j => normAcasXu x ! i > normAcasXu x ! j", "maximalScore i x = forall j . normAcasXu x ! i >= normAcasXu x ! j"],
+  ],
+};
+
+EXAMPLE_GROUPS.push({
+  title: "Training (needs the training image)",
+  href: chapter(4),
+  examples: [
+    {
+      id: "train-tiny",
+      title: "Tiny network: train a failing property",
+      expect: { holds: 1, fails: 1 },
+      local: true,
+      spec: "./runner/example/spec.vcl",
+      networks: { f: "./runner/example/model.onnx" },
+      train: { ...TINY_TRAIN, properties: ["belowOneAndAHalf"], rounds: [{ holds: 1, fails: 1 }, { from: "original", epochs: 20, holds: 2, fails: 0 }] },
+      steps: [
+        "Verify: belowOneAndAHalf fails.",
+        "Train ▾ → Start training (5 epochs), then Verify: it still fails.",
+        "Under Networks ▾, choose the original. Train with 20 epochs, then Verify: both hold.",
+        "Networks ▾ keeps each version and its last result: switch and Verify to compare.",
+      ],
+    },
+    {
+      id: "train-points",
+      title: "Two points: train a property over a dataset",
+      expect: { holds: 1, fails: 1 },
+      local: true,
+      spec: "./runner/example/points.vcl",
+      networks: { f: "./runner/example/model.onnx" },
+      datasets: { points: "./runner/example/points.idx" },
+      train: { ...TINY_TRAIN, properties: ["nearPoints"], rounds: [{ holds: 1, fails: 1 }, { from: "original", epochs: 20, holds: 2, fails: 0 }] },
+      steps: [
+        "Verify: nearPoints holds near the first point, not the second.",
+        "Train ▾ → Start training (5 epochs), then Verify: the second still fails.",
+        "Under Networks ▾, choose the original. Train with 20 epochs, then Verify: both hold.",
+      ],
+    },
+    {
+      id: "train-acas",
+      title: "ACAS Xu network 1_8: train property 9",
+      expect: { holds: 1, fails: 3 },
+      spec: `${ACAS2}acasXu-upstream.vcl`,
+      patch: ACAS_PATCH,
+      networks: { acasXu: `${ACAS2}acasXu_1_8.onnx` },
+      properties: ["property1", "property3", "property4", "property9"],
+      train: { properties: ["property9"], epochs: 1, learningRate: 0.001, batch: 32, logic: "Vehicle", rounds: [{ holds: 1, fails: 3 }, { holds: 3, fails: 1 }, { holds: 4, fails: 0 }] },
+      steps: [
+        "Verify: only property1 of the four holds.",
+        "Train ▾ → Start training (property9, 1 epoch), then Verify: no change yet.",
+        "Train again (it continues from the trained network), then Verify: 3 of 4 hold.",
+        "Once more: all 4 hold. Under Networks ▾, go back to any version, or try other settings from the original.",
+        "Training uses only the properties, no flight data, so the network may now advise differently elsewhere.",
+      ],
+    },
+  ],
+});
+
 export const EXAMPLES = EXAMPLE_GROUPS.flatMap((group) => group.examples);
 
 const urlOf = (example, path) => (example.local ? path : RAW + path);
@@ -213,11 +287,21 @@ export function firstEntries(bytes, n) {
   return out;
 }
 
+/** The specification with each [from, to] replaced, and the patch's note (comment lines) at the top. */
+function patched(text, patch) {
+  if (!patch) return text;
+  for (const [from, to] of patch.replace) {
+    if (!text.includes(from)) throw new Error(`the specification no longer contains: ${from}`);
+    text = text.replace(from, to);
+  }
+  return `${patch.note.map((line) => `-- ${line}`).join("\n")}\n\n${text}`;
+}
+
 /** Fetch every file of an example. Returns { specification, networks, datasets, parameters, properties, timeout }. */
 export async function fetchExample(example) {
   const entries = (obj) => Object.entries(obj ?? {});
   const [specification, networks, datasets] = await Promise.all([
-    fetchOk(urlOf(example, example.spec), "text"),
+    fetchOk(urlOf(example, example.spec), "text").then((text) => patched(text, example.patch)),
     Promise.all(
       entries(example.networks).map(async ([name, path]) => [
         name,
@@ -241,5 +325,7 @@ export async function fetchExample(example) {
     parameters: { ...(example.parameters ?? {}) },
     properties: example.properties ?? null,
     timeout: example.timeout ?? null,
+    train: example.train ?? null,
+    steps: example.steps ?? null,
   };
 }

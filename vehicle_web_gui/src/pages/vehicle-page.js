@@ -1,6 +1,7 @@
 import { el, info, hint, statusPill, button, popover, copyButton } from "../components/ui.js";
 import { downloadTextFile } from "../components/download.js";
-import { trainPanel, trainHeadline, trainedNetworks } from "../vehicle/train.js";
+import { trainPanel, trainHeadline, trainedNetworks, trainingNote } from "../vehicle/train.js";
+import { networksPanel, networkVersion, trainedName } from "../vehicle/networks.js";
 import {
   runner,
   subscribe,
@@ -30,7 +31,8 @@ import { RENDERERS, renderersFor } from "../vehicle/renderers.js";
 // Vehicle's events are read into one row per property; the raw text is under "Full output". With
 // a folder mounted at /work, Open lists its specifications, Inputs its files, and Save writes there.
 // Compile only writes the queries; "Queries" draws each property's queries as a graph.
-// Train (the train image only) lowers one property's loss and returns the trained networks.
+// Train (the train image only) lowers the chosen properties' loss; each trained network becomes a
+// new version under Networks ▾, which keeps every version and its last Verify result.
 // Marabou's own options are for the command-line mode (About, Scripts and CI).
 //
 // Typing never redraws the editor: runner events, streamed output and edits update the toolbar
@@ -40,13 +42,15 @@ const METHOD = "#/verify-method";
 
 const form = {
   specification: "",
-  networks: {}, // name -> { fileName, bytes }
+  networks: {}, // name -> the chosen version: { fileName, bytes, note, result }
+  versions: {}, // name -> every version of that network in this tab (Networks ▾)
   datasets: {}, // name -> { fileName, bytes, extension }
   parameters: {}, // name -> text
   timeout: 600,
   specPath: null, // where the specification was opened from or saved to, in your folder
   skip: new Set(), // declared properties not to verify (empty: verify all)
-  train: { property: null, epochs: 20, batch: 32, learningRate: 0.01, logic: "Vehicle" },
+  train: { properties: [], epochs: 20, batch: 32, learningRate: 0.01, logic: "Vehicle" },
+  example: null, // the loaded example, while its specification is open (its steps are shown)
   exampleLoaded: false,
   loading: null, // title of the example being fetched
   error: null,
@@ -63,6 +67,7 @@ const view = {
   queryProperty: null, // the property whose queries are drawn
   queryPicked: null, // the query number whose text is shown
   renderers: new Map(), // "property/variable" -> renderer key
+  stepsOpen: true,
 };
 
 let lastRun = null; // { properties, job, info, started } of the latest Verify or Compile
@@ -125,11 +130,12 @@ function verify(mode = "verify") {
     mode,
   };
   if (mode === "train") {
-    const { property, ...settings } = form.train;
-    job.properties = [found.properties.includes(property) ? property : chosen[0]];
+    const { properties, ...settings } = form.train;
+    job.properties = properties.filter((p) => found.properties.includes(p));
     job.train = settings;
   }
-  lastRun = { properties: chosen, job, info: runner.info, started: new Date().toISOString() };
+  lastRun = { properties: chosen, job, info: runner.info, started: new Date().toISOString(), used: { ...job.networks } };
+  folder.message = null;
   runJob(job, scheduleOutput);
 }
 
@@ -151,7 +157,13 @@ async function loadExample(example = EXAMPLES[0]) {
   try {
     const loaded = await fetchExample(example);
     form.specification = loaded.specification;
-    form.networks = loaded.networks;
+    form.versions = Object.fromEntries(Object.entries(loaded.networks).map(([n, f]) => [n, [networkVersion(f.fileName, f.bytes, "original")]]));
+    form.networks = Object.fromEntries(Object.entries(form.versions).map(([n, [v]]) => [n, v]));
+    form.example = loaded.steps ? loaded : null;
+    if (loaded.train) {
+      const { rounds, ...settings } = loaded.train;
+      form.train = { ...form.train, ...settings };
+    }
     form.datasets = loaded.datasets;
     form.parameters = loaded.parameters;
     const declared = declarations(loaded.specification).properties;
@@ -167,7 +179,7 @@ async function loadExample(example = EXAMPLES[0]) {
 
 function newFile() {
   if (form.specification.trim() && !window.confirm("Start a new specification? Unsaved changes are lost.")) return;
-  Object.assign(form, { specification: "", networks: {}, datasets: {}, parameters: {}, specPath: null, skip: new Set(), error: null });
+  Object.assign(form, { specification: "", networks: {}, versions: {}, datasets: {}, parameters: {}, specPath: null, skip: new Set(), error: null, example: null });
   current?.setSpec("");
 }
 
@@ -189,6 +201,7 @@ async function openFromFolder(path) {
   try {
     form.specification = new TextDecoder().decode(await readFolderFile(path));
     form.specPath = path;
+    form.example = null;
     form.error = null;
     folder.message = null;
   } catch (error) {
@@ -213,15 +226,43 @@ async function saveToFolder() {
   current?.refresh();
 }
 
-/** After Train: verify with the trained network from now on, or save it in your folder. */
-function useNetwork(name, bytes, fileName) {
-  form.networks[name] = { fileName, bytes };
-  folder.message = `${name} is now ${fileName}. Press Verify to check it.`;
-  form.error = null;
+/** A new version of a network (loaded or trained), chosen for Verify and Train from now on. */
+function addVersion(name, version) {
+  (form.versions[name] ??= []).push(version);
+  form.networks[name] = version;
+}
+
+function chooseVersion(name, version) {
+  form.networks[name] = version;
+  folder.message = `${name}: ${version.fileName}`;
   current?.refresh();
 }
 
-async function saveNetwork(name, bytes, fileName) {
+/**
+ * Once a job is over: after Verify, note its result on each network version it used; after
+ * Train, add each trained network as a new version and choose it.
+ */
+function settle(job, rows, parsed) {
+  if (!lastRun || lastRun.settled || job !== runner.job || job.status !== "done") return;
+  lastRun.settled = true;
+  if (job.mode === "verify" && job.exitCode === 0) {
+    const text = headline(job, rows, parsed).text.replace(/ · [\d.]+ s$/, "");
+    for (const version of Object.values(lastRun.used)) version.result = text;
+  }
+  if (job.mode === "train") {
+    lastRun.added = {};
+    for (const [name, bytes] of Object.entries(job.trained)) {
+      const from = lastRun.used[name];
+      const version = networkVersion(trainedName(form.versions[name] ?? [], from?.fileName ?? `${name}.onnx`), bytes, trainingNote(lastRun.job.properties, lastRun.job.train));
+      version.note += from ? ` · from ${from.fileName}` : "";
+      addVersion(name, version);
+      lastRun.added[name] = version;
+    }
+  }
+  queueMicrotask(() => current?.refresh()); // the toolbar's Networks list
+}
+
+async function saveNetwork(bytes, fileName) {
   const path = window.prompt("Save as (in your folder):", fileName)?.trim();
   if (!path) return;
   const file = path.endsWith(".onnx") ? path : `${path}.onnx`;
@@ -297,11 +338,15 @@ function buildToolbar() {
   const trainButton = el("button", "secondary-button vw-tool", "Train ▾");
   const trainBox = el("div", "vw-train-panel");
   const train = popover(trainButton, trainBox);
+  const networksButton = el("button", "secondary-button vw-tool", "Networks ▾");
+  const networksBox = el("div", "vw-networks-panel");
+  const networks = popover(networksButton, networksBox);
 
   // Open: a .vcl file, your folder (if mounted) and the examples.
   const vclInput = hiddenFileInput(".vcl,text/plain", async (file) => {
     form.specification = await file.text();
     form.specPath = null;
+    form.example = null;
     form.error = null;
     current?.setSpec(form.specification);
   });
@@ -336,6 +381,7 @@ function buildToolbar() {
   const propsButton = el("button", "secondary-button vw-tool");
   const propsPanel = el("div", "vw-props-panel");
   let shown = null;
+  let trainShown = null;
 
   // Time limit for the whole run.
   const time = el("label", "vw-time", "Time limit (s) ");
@@ -352,7 +398,7 @@ function buildToolbar() {
 
   const status = el("span", "vw-status");
   const tools = el("div", "vw-tools");
-  tools.append(openMenu, popover(inputsButton, inputsPanel), popover(propsButton, propsPanel), time, vclInput);
+  tools.append(openMenu, popover(inputsButton, inputsPanel), networks, popover(propsButton, propsPanel), time, vclInput);
   const actions = el("div", "vw-actions");
   actions.append(primary, compile, train, needs, el("span", "vw-spacer"), status);
   bar.append(tools, actions);
@@ -410,7 +456,7 @@ function buildToolbar() {
     const parts = [];
     for (const name of found.networks) {
       parts.push(fileRow("network", name, ".onnx", async (file) => {
-        form.networks[name] = { fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+        addVersion(name, networkVersion(file.name, new Uint8Array(await file.arrayBuffer()), "loaded"));
       }));
     }
     for (const name of found.datasets) {
@@ -475,11 +521,20 @@ function buildToolbar() {
       for (const name of [...form.skip]) if (!found.properties.includes(name)) form.skip.delete(name);
       renderInputsPanel(found);
       renderPropsPanel(found);
-      trainBox.replaceChildren(...trainPanel(form.train, selectedProperties(found), () => {
+    }
+    const from = found.networks.map((n) => form.networks[n]?.fileName).filter(Boolean).join(", ");
+    const trainKey = JSON.stringify([found.properties, from, form.train]);
+    if (trainKey !== trainShown) {
+      trainShown = trainKey;
+      trainBox.replaceChildren(...trainPanel(form.train, found.properties, from, () => {
         closePopovers();
         verify("train");
       }));
     }
+    // Networks ▾: once there is a choice to make (or training could make one).
+    const versions = Object.fromEntries(found.networks.map((n) => [n, form.versions[n] ?? []]));
+    networks.hidden = !runner.info?.train && !Object.values(versions).some((list) => list.length > 1);
+    networksBox.replaceChildren(...networksPanel(versions, form.networks, chooseVersion));
     train.hidden = !runner.info?.train;
     trainButton.disabled = compile.disabled;
     const inputs = found.networks.length + found.datasets.length + found.parameters.length;
@@ -524,7 +579,7 @@ const baseName = (name) => name.replace(/[![].*$/, "");
 const isCounterexample = (row) => row.verdict === "false" && /counterexample/i.test(row.message ?? "");
 
 /** Final state of a row once the job is over, for properties Vehicle never finished. */
-function settle(row, job) {
+function settleRow(row, job) {
   if ((row.verdict !== "pending" && row.verdict !== "running") || job.status === "running") return row;
   if (job.status === "done" && job.outcome === "timeout") return { ...row, verdict: "timeout", label: "timeout" };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { ...row, verdict: "skipped", label: "cancelled" };
@@ -540,7 +595,7 @@ function groupRow(name, members, job, last) {
   // Vehicle checks properties in turn: the group last reported may have elements still to come.
   const cutShort = members.includes(last) && !(job.status === "done" && job.outcome === "finished");
   const open = count("running") + count("pending") + (cutShort && !count("running") ? 1 : 0);
-  const unfinished = settle({ verdict: "running" }, job); // what an unfinished element became
+  const unfinished = settleRow({ verdict: "running" }, job); // what an unfinished element became
   let verdict = "proved";
   if (falses) verdict = "false";
   else if (open) verdict = unfinished.verdict;
@@ -559,14 +614,14 @@ function groupRow(name, members, job, last) {
 function mergeRows(declared, reported, job) {
   const rows = [];
   const used = new Set();
-  const settled = reported.map((row) => settle(row, job));
+  const settled = reported.map((row) => settleRow(row, job));
   const last = settled[settled.length - 1];
   for (const name of declared) {
     const matches = settled.filter((p) => p.name === name || baseName(p.name) === name);
     matches.forEach((m) => used.add(m));
     if (matches.length === 1 && matches[0].name === name) rows.push(matches[0]);
     else if (matches.length) rows.push(groupRow(name, matches, job, last));
-    else rows.push(settle({ name, verdict: "pending", message: "", values: [] }, job));
+    else rows.push(settleRow({ name, verdict: "pending", message: "", values: [] }, job));
   }
   for (const p of settled) if (!used.has(p)) rows.push(p);
   return rows.map((row) => ({ falseCount: row.verdict === "false" ? 1 : 0, cexCount: isCounterexample(row) ? 1 : 0, ...row }));
@@ -784,12 +839,16 @@ function renderResults(found) {
   const job = runner.job;
   const parsed = jobResults(job);
   const rows = mergeRows(lastRun?.properties ?? selectedProperties(found), parsed.properties, job);
+  settle(job, rows, parsed);
   const box = el("div", "vw-results");
   const { state, text } = headline(job, rows, parsed);
   const line = el("p", `vw-headline is-${state}`);
   line.append(el("span", "status-dot"), el("span", "", text));
   line.setAttribute("role", "status");
   box.append(line);
+  // Which version each network was, once Networks ▾ offers a choice.
+  const versioned = Object.entries(lastRun?.used ?? {}).filter(([name]) => form.versions[name]?.length > 1);
+  if (versioned.length) box.append(el("p", "vw-version-note", versioned.map(([name, v]) => `${name}: ${v.fileName}`).join(" · ")));
   const epochs = job.mode === "train" && job.epochCount;
   if (job.status === "running" && (parsed.progress.total || epochs)) {
     const bar = document.createElement("progress");
@@ -806,7 +865,7 @@ function renderResults(found) {
     box.append(note);
   }
   for (const warning of parsed.warnings) box.append(el("p", "vw-note", `Warning: ${warning}`));
-  if (job.mode === "train" && job.status === "done") box.append(...trainedNetworks(job, lastRun, { useNetwork, saveNetwork: runner.info?.folder ? saveNetwork : null }));
+  if (job.mode === "train" && lastRun?.added) box.append(...trainedNetworks(lastRun.added, runner.info?.folder ? saveNetwork : null));
   if (job.mode === "verify" && rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
     const list = el("div", "vw-rows");
     list.append(...rows.map((row) => renderRow(row)));
@@ -818,9 +877,22 @@ function renderResults(found) {
   return box;
 }
 
+/** A training example's steps, above the results (closed with a click, and stays closed). */
+function renderSteps(steps) {
+  const details = el("details", "vw-steps");
+  details.open = view.stepsOpen;
+  details.addEventListener("toggle", () => (view.stepsOpen = details.open));
+  const list = el("ol");
+  list.append(...steps.map((step) => el("li", "", step)));
+  details.append(el("summary", "", "Steps"), list);
+  if (!runner.info?.train) details.append(hint("Train needs the training image: tick Training in Get started."));
+  return details;
+}
+
 function renderOutputPane(pane) {
   const found = declarations(form.specification);
   const parts = [];
+  if (form.example?.steps) parts.push(renderSteps(form.example.steps));
   if (form.error) parts.push(el("p", "error-text", form.error));
   else if (folder.message) parts.push(hint(folder.message));
   if (!isConnected()) parts.push(renderAppState());

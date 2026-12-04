@@ -127,6 +127,9 @@ jobs:
       - name: Smoke test (training image)
         run: python3 vehicle_web_gui/runner/smoke_test.py candidate-train
 
+      - name: Training examples (train, then verify, round by round)
+        run: node vehicle_web_gui/runner/tutorial_test.mjs candidate-train --training
+
       - name: Publish the training image if anything changed
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

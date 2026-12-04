@@ -28,7 +28,7 @@
 
 ## Training
 
-Optional: the image ghcr.io/ckessler2/vehicle-web-gui:train (about 2 GB on disk) adds PyTorch (CPU only) and a Train button. Train changes a network's weights so that one property holds more often: Vehicle turns the property into a loss, which is lowered with the chosen epochs, batch size, learning rate and logic (Vehicle or DL2). Only the property's loss is used. The trained network keeps its ONNX graph; Use for Verify puts it in place for Verify. The daily build publishes a training image only if it trains two examples whose results Marabou then proves.
+Optional: the image ghcr.io/ckessler2/vehicle-web-gui:train (about 2 GB on disk) adds PyTorch (CPU only) and a Train button. Train changes a network's weights so that the chosen properties hold more often: Vehicle turns each into a loss, and their sum is lowered with the chosen epochs, batch size, learning rate and logic (Vehicle or DL2). Only the properties' losses are used. The trained network keeps its ONNX graph and becomes a new version under Networks, chosen for Verify; Networks lists every version with its last result, so you can switch back and compare. Three Training examples (under Open) walk through verify, train, verify again. The daily build publishes a training image only if it trains two examples whose results Marabou then proves.
 
 ## Scripts and CI
 

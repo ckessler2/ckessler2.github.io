@@ -59,7 +59,7 @@ ORIGINS = {f"http://127.0.0.1:{HOST_PORT}", f"http://localhost:{HOST_PORT}"}  # 
 SITE = os.path.realpath(os.environ.get("VEHICLE_WEB_GUI_SITE", "/app/site"))  # the page's files
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
               ".css": "text/css; charset=utf-8",
-              ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream",
+              ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream", ".idx": "application/octet-stream",
               ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
 START_TIMEOUT = float(os.environ.get("VEHICLE_WEB_GUI_START_TIMEOUT", "600"))  # to open the link at first
 IDLE_TIMEOUT = float(os.environ.get("VEHICLE_WEB_GUI_IDLE_TIMEOUT", "120"))  # seconds without a tab
@@ -74,7 +74,7 @@ KEEPALIVE = 2.0  # seconds between keep-alive events while a job runs
 IN_CONTAINER = os.environ.get("VEHICLE_WEB_GUI_CONTAINER") == "1"  # set by the image; enables full clean-up
 # Your folder: mounted with -v "${PWD}:/work" (optional). The page lists, opens and saves files there.
 WORK = os.path.realpath(os.environ.get("VEHICLE_WEB_GUI_WORK", "/work"))
-FOLDER_TYPES = {".vcl", ".onnx", ".idx"}  # files the page can use (it saves only .vcl)
+FOLDER_TYPES = {".vcl", ".onnx", ".idx"}  # files the page can use (it saves .vcl and .onnx)
 MAX_FOLDER_FILES = 2000
 MAX_FOLDER_DEPTH = 4
 MAX_SAVE = 5 * 1024 * 1024  # bytes of a saved specification
@@ -258,9 +258,9 @@ def build_command(job, folder):
     if not isinstance(properties, list) or not all(isinstance(p, str) and NAME.fullmatch(p) for p in properties):
         raise JobError("properties must be a list of property names")
     if mode == "train":
-        if len(properties) != 1:
-            raise JobError("training needs exactly one property")
-        training.update(property=properties[0], **train_settings(job.get("train")))
+        if not properties:
+            raise JobError("training needs at least one property")
+        training.update(properties=properties, **train_settings(job.get("train")))
         with open(os.path.join(folder, "train.json"), "w", encoding="utf-8") as f:
             json.dump(training, f)
     for name in properties if mode != "train" else []:

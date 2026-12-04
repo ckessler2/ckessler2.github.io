@@ -50,16 +50,23 @@ offers its `.onnx` or `.idx` files, and Save writes the specification back
 
 **Training (image tag `train`).** The Dockerfile's `train` stage adds CPU PyTorch
 (from download.pytorch.org; PyPI's build carries CUDA) and `runner/train.py`;
-the page then shows **Train**. Vehicle compiles one property to a PyTorch loss
+the page then shows **Train**. Vehicle compiles the chosen properties to PyTorch losses
 (`vehicle_lang.loss.pytorch`); `train.py` runs each network's ONNX graph in
-PyTorch with its weights as trainable tensors, lowers that loss with Adam, and
+PyTorch with its weights as trainable tensors, lowers their sum with Adam, and
 writes the new weights into the same graph, so Marabou can still read it.
 Only the property's loss is used (no cross-entropy). Datasets as long as the
 first are batched; `@parameter(infer=True)` gets the batch size. The page's
-settings: property, epochs, batch size, learning rate, logic (Vehicle or DL2);
-afterwards **Use for Verify**, Download, or save in your folder
-(`src/vehicle/train.js`). In Vehicle 0.30.0, `j != label => …` compiles to a
-loss that is always 0; the tutorial's training specification avoids it. The
+settings: properties, epochs, batch size, learning rate, logic (Vehicle or DL2).
+Each trained network becomes a new version under **Networks ▾**
+(`src/vehicle/networks.js`), chosen for Verify; the list keeps every version
+with its last result, so switching and verifying compares them. Download or save
+in your folder (`src/vehicle/train.js`). Three **Training examples** under Open
+(tiny, two points, ACAS Xu 1_8 property 9) have steps: verify (fails), train
+(not enough), train more (holds); `tutorial_test.mjs IMAGE --training` checks
+each round in CI. In Vehicle 0.30.0, `j != label => …` compiles to a
+loss that is always 0; the tutorial's training specification avoids it, and the
+ACAS training example rewrites its two such lines (`patch` in `examples.js`). DL2
+gives a NaN loss on ACAS Xu and Fashion-MNIST; the trainer stops and says so. The
 workflow builds it after the main image and publishes it (`train`,
 `<revision>-train`, `vehicle-X.Y.Z-train`) only if its smoke test passes,
 which trains the tiny and the convolutional example and has Marabou prove the

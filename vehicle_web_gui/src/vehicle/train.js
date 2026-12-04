@@ -1,6 +1,7 @@
 // Train (the image's `train` tag only): the settings panel, the headline while training, and the
-// trained networks afterwards. The runner's train.py lowers the loss Vehicle compiles from one
-// property and returns each network with new weights in the same ONNX graph.
+// trained networks afterwards. The runner's train.py lowers the loss Vehicle compiles from the
+// chosen properties and returns each network with new weights in the same ONNX graph; the page
+// adds it to Networks ▾ as a new version.
 
 import { el, button, hint, info } from "../components/ui.js";
 import { downloadTextFile } from "../components/download.js";
@@ -8,6 +9,10 @@ import { downloadTextFile } from "../components/download.js";
 const METHOD = "#/verify-method";
 const LOGICS = ["Vehicle", "DL2"];
 const short = (x) => (Math.abs(x) >= 1000 || (x !== 0 && Math.abs(x) < 0.001) ? x.toExponential(2) : String(Number(x.toPrecision(3))));
+
+/** "property9 · 1 epoch · rate 0.001 · Vehicle": how a version was trained. */
+export const trainingNote = (properties, s) =>
+  `trained: ${properties.join(", ")} · ${s.epochs} epoch${s.epochs === 1 ? "" : "s"} · rate ${s.learningRate} · ${s.logic}`;
 
 function numberField(label, settings, key, { min, step, whole }) {
   const row = el("label", "vw-train-row");
@@ -26,27 +31,37 @@ function numberField(label, settings, key, { min, step, whole }) {
   return row;
 }
 
-/** The panel under Train: which property, and how to train. */
-export function trainPanel(settings, properties, onStart) {
-  if (!properties.includes(settings.property)) settings.property = properties[0] ?? null;
-  const pick = (label, options, key) => {
-    const row = el("label", "vw-train-row");
-    const select = document.createElement("select");
-    select.append(...options.map((o) => Object.assign(el("option", "", o), { value: o, selected: o === settings[key] })));
-    select.addEventListener("change", () => (settings[key] = select.value));
-    row.append(el("span", "", label), select);
-    return row;
-  };
-  const logic = pick("Logic", LOGICS, "logic");
-  logic.append(info("How Vehicle turns the property into a loss: its own logic, or DL2's.", METHOD));
-  const start = button("Start training", { primary: true, onClick: onStart, disabled: !settings.property });
+/** The panel under Train: which properties, how to train, and which network versions it starts from. */
+export function trainPanel(settings, properties, from, onStart) {
+  settings.properties = settings.properties.filter((p) => properties.includes(p));
+  if (!settings.properties.length && properties.length) settings.properties = [properties[0]];
+  const start = button("Start training", { primary: true, onClick: onStart, disabled: !settings.properties.length });
+  const boxes = el("div", "vw-train-props");
+  for (const name of properties) {
+    const row = el("label", "vw-prop-row");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = settings.properties.includes(name);
+    box.addEventListener("change", () => {
+      settings.properties = properties.filter((p) => (p === name ? box.checked : settings.properties.includes(p)));
+      start.disabled = !settings.properties.length;
+    });
+    row.append(box, name);
+    boxes.append(row);
+  }
+  const logicRow = el("label", "vw-train-row");
+  const logic = document.createElement("select");
+  logic.append(...LOGICS.map((o) => Object.assign(el("option", "", o), { value: o, selected: o === settings.logic })));
+  logic.addEventListener("change", () => (settings.logic = logic.value));
+  logicRow.append(el("span", "", "Logic"), logic, info("How Vehicle turns a property into a loss: its own logic, or DL2's.", METHOD));
   return [
-    properties.length ? pick("Property", properties, "property") : el("p", "", "No property chosen."),
+    el("p", "vw-example-group", "Properties to train"),
+    properties.length ? boxes : el("p", "", "No property declared."),
     numberField("Epochs", settings, "epochs", { min: 1, step: 1, whole: true }),
     numberField("Batch size", settings, "batch", { min: 1, step: 1, whole: true }),
     numberField("Learning rate", settings, "learningRate", { min: 0.000001, step: "any" }),
-    logic,
-    hint("Changes the network's weights to make the property hold more often. Verify the result."),
+    logicRow,
+    hint(`Starts from ${from || "the chosen networks"} (Networks ▾) and adds the result there. Verify it after.`),
     start,
   ];
 }
@@ -60,23 +75,23 @@ export function trainHeadline(job) {
   if (job.status === "failed") return { state: "error", text: `Failed: ${job.error}` };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { state: "idle", text: "Cancelled" };
   if (job.outcome === "timeout") return { state: "warn", text: "Time limit reached; nothing saved" };
-  if (job.exitCode !== 0 || !last) return { state: "error", text: "Training failed: see Full output" };
+  if (job.exitCode !== 0 || !last) {
+    const reason = job.output.trim().split("\n").pop();
+    return { state: "error", text: `Training failed${reason ? `: ${reason}` : ""}` };
+  }
   const first = job.epochs[0];
-  return { state: "ok", text: `Trained ${last.epoch} epochs · loss ${short(first.loss)} → ${short(last.loss)} · ${job.seconds} s` };
+  return { state: "ok", text: `Trained ${last.epoch} epoch${last.epoch === 1 ? "" : "s"} · loss ${short(first.loss)} → ${short(last.loss)} · ${job.seconds} s` };
 }
 
-/** Each trained network: use it for Verify, download it, or save it in your folder. */
-export function trainedNetworks(job, run, { useNetwork, saveNetwork }) {
-  return Object.entries(job.trained).map(([name, bytes]) => {
-    const original = (run?.job.networks[name]?.fileName ?? `${name}.onnx`).replace(/ \(example\)$/, "").split("/").pop();
-    const fileName = `trained-${original.endsWith(".onnx") ? original : `${original}.onnx`}`;
+/** The versions a training run added: download one, or save it in your folder. */
+export function trainedNetworks(added, saveNetwork) {
+  return Object.entries(added).map(([name, version]) => {
     const row = el("div", "vw-trained");
     row.append(
-      el("span", "vw-row-name", name),
-      button("Use for Verify", { primary: true, onClick: () => useNetwork(name, bytes, fileName) }),
-      button("Download", { onClick: () => downloadTextFile(bytes, fileName, "application/octet-stream") }),
+      el("span", "vw-version-text", `${name} is now ${version.fileName}. Press Verify; switch back under Networks ▾.`),
+      button("Download", { onClick: () => downloadTextFile(version.bytes, version.fileName, "application/octet-stream") }),
     );
-    if (saveNetwork) row.append(button("Save in your folder…", { onClick: () => saveNetwork(name, bytes, fileName) }));
+    if (saveNetwork) row.append(button("Save in your folder…", { onClick: () => saveNetwork(version.bytes, version.fileName) }));
     return row;
   });
 }

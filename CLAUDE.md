@@ -137,17 +137,23 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 - **Query graph drawn sideways** (property left, queries stacked right; and/or as small pills), so
   it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1154.
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0, PyTorch 2.15.0):** 18 unit tests, smoke test 63 checks
-  (68 on the training image), tutorial test (15 examples), browser checks at 1280 and 375 px
+  (68 on the training image), tutorial test (18 examples; 7 training rounds), browser checks at 1280 and 375 px
   (light and dark) with a folder, Train included.
 
 - **Training (2026-12-04, owner: CPU now, GPU later):** image tag `train` (Dockerfile stage
   `train`: CPU PyTorch, `runner/train.py`, 2 GB on disk, about 380 MB to download). Train ▾ in the
   toolbar (only when `/status` says `train`): property, epochs, batch size, learning rate, logic
   (Vehicle or DL2). `train.py` runs the ONNX graph in PyTorch, lowers Vehicle's loss for the
-  property (no label loss) and writes the weights back into the same graph. Then Use for Verify,
+  property (no label loss) and writes the weights back into the same graph. Then Networks ▾,
   Download, or save in the folder (`PUT /file` takes `.onnx` too). Get started has a Training
   box; the remove command is now one `docker image prune -a` by label. About has a Training
   section. Folder: 6,702 → 7,239 lines.
+- **Networks ▾ and Training examples (2026-12-04, owner):** each trained network becomes a new
+  version under Networks ▾ (`src/vehicle/networks.js`), chosen for Verify; the list keeps every
+  version with its last result, to switch and compare. Train takes several properties (losses
+  summed). Open has three Training examples with steps beside the results (tiny, two points,
+  ACAS Xu 1_8 property 9): verify fails, weak training still fails, more training holds. CI runs
+  their rounds (`tutorial_test.mjs … --training`). Folder 7,239 → 7,554 lines.
 
 **Open, waiting on the owner:**
 

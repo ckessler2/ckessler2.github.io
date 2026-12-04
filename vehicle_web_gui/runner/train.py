@@ -1,12 +1,12 @@
 """Property-driven training for vehicle_web_gui (the image's `train` variant; server.py runs it).
 
 Usage: python -I train.py job.json, in a job folder holding spec.vcl and the job's .onnx and
-.idx files. Vehicle compiles the chosen property to a PyTorch loss (vehicle_lang.loss.pytorch);
+.idx files. Vehicle compiles the chosen properties to PyTorch losses (vehicle_lang.loss.pytorch);
 this script runs each network's ONNX graph in PyTorch, with its weights as trainable tensors,
 lowers that loss with Adam, and writes the new weights back into a copy of the same graph
 (trained-<name>.onnx). The graph is unchanged, so a network Marabou could read still can.
 
-Only the property's loss is used: no ordinary (cross-entropy) loss. Prints JSON lines:
+The loss is the sum of the chosen properties' losses: no ordinary (cross-entropy) loss. Prints JSON lines:
 {"event": "start" | "epoch" | "saved", ...}. Errors go to stderr as text.
 """
 
@@ -182,9 +182,9 @@ def main():
     networks = {name: OnnxNetwork(path) for name, path in job["networks"].items()}
     datasets = {name: read_idx(path) for name, path in job["datasets"].items()}
     parameters = {name: parameter(value) for name, value in job["parameters"].items()}
-    losses = vehicle_loss.load_specification("spec.vcl", logic=LOGICS[job["logic"]](), declarations=[job["property"]])
-    loss_of = losses[job["property"]]
-    wanted = inspect.signature(loss_of).parameters  # the loss takes only the declarations it uses
+    compiled = vehicle_loss.load_specification("spec.vcl", logic=LOGICS[job["logic"]](), declarations=job["properties"])
+    # Each loss takes only the declarations it uses (more raise an error).
+    losses = [(compiled[name], inspect.signature(compiled[name]).parameters) for name in job["properties"]]
 
     # Datasets as long as the first one are cut into batches together; the others go in whole.
     size = next(iter(datasets.values())).shape[0] if datasets else 1
@@ -205,7 +205,10 @@ def main():
             n = len(chosen) if batched else size
             optimizer.zero_grad()
             given = {**networks, **data, **parameters, **{name: n for name in inferred if name not in parameters}}
-            loss = mean_loss(loss_of(**{name: value for name, value in given.items() if name in wanted}))
+            loss = sum(mean_loss(fn(**{k: v for k, v in given.items() if k in wanted})) for fn, wanted in losses)
+            if not torch.isfinite(loss):
+                sys.exit(f"epoch {epoch}: the loss is {loss.item()}, not a number training can lower. Nothing was saved. "
+                         "Try the Vehicle logic, or a smaller learning rate.")
             loss.backward()
             optimizer.step()
             total += loss.item() * len(chosen)

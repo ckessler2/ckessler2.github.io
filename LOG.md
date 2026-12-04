@@ -472,3 +472,27 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tests: 18 unit; smoke test 63 (main) and 68 (training: tiny and conv examples trained, then
   proved by Marabou); tutorial test; browser at 1280 and 375 px, light and dark: train, use,
   verify (2 of 2 hold), save to folder; main image shows no Train. Folder 6,702 → 7,239 lines.
+
+## 2026-12-04 — Networks ▾ and Training examples
+
+- Asked (owner): a window to pick between a network and its trained versions and compare their
+  results; Training examples where a naive network fails, a trained one holds, and settings matter.
+- Built:
+  - `src/vehicle/networks.js` (new): Networks ▾ in the toolbar lists each network's versions
+    (loaded, then each trained one with how it was trained and from what) and the last Verify
+    result of each; the chosen version is what Verify and Train use. The results show which
+    version ran once there is a choice. Replaces "Use for Verify": a trained network is added and
+    chosen at once.
+  - Train takes several properties (checkboxes; `train.py` sums their losses) and stops with a
+    clear message on a NaN/Inf loss (DL2 does this on ACAS and Fashion-MNIST).
+  - `examples.js`: group "Training (needs the training image)" with tiny, two points and ACAS Xu
+    1_8 (property 9). Each has `steps` (shown above the results), its Train settings, and
+    `rounds` checked by the new `tutorial_test.mjs IMAGE --training` (added to the workflow).
+    ACAS uses the upstream spec with a `patch` that rewrites the two `i != j =>` lines Vehicle
+    0.30.0 turns into a zero loss (a comment at the top says so).
+  - `server.py`: serves `.idx` (the two-points example's dataset was a 404 in the app; the smoke
+    test now fetches every example file). Train requests need at least one property.
+  - About › Training, README, llms.txt, STATE.md (findings).
+- Tests: 18 unit; smoke 63 / 68; tutorial test 18 of 18; `--training` 7 of 7 rounds; browser,
+  tiny at 1280 px, ACAS and two points at 375 px (dark): verify, train, verify, switch back,
+  results per version, no horizontal scroll, no page errors. Folder 7,239 → 7,554 lines.

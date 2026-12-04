@@ -67,8 +67,9 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   `YYYY-MM-DD-<sha7>`, the date, `latest`, `vehicle-X.Y.Z` only if that tag doesn't exist yet
   (never overwritten), and the content tag `c-<hash>` last.
 - Then the training image (`--target train`, same layers from the build cache): its smoke test
-  trains the tiny and the convolutional example and has Marabou prove the results. Published
-  after the main image, so a training failure never holds that back. Tags: `train`,
+  trains the tiny and the convolutional example and has Marabou prove the results, then
+  `tutorial_test.mjs candidate-train --training` runs each Training example's rounds (train,
+  then verify; about 3 min, mostly ACAS round 3). Published after the main image, so a training failure never holds that back. Tags: `train`,
   `<revision>-train`, `<date>-train`, `vehicle-X.Y.Z-train` (never overwritten), and `t-<hash>` last.
 - A failed scheduled build opens an issue.
 
@@ -123,6 +124,13 @@ Vehicle and Marabou for it, like JupyterLab. Estimate is a separate tool in `Est
   always 0 (the tutorial's training spec uses `>=` to avoid it). Only the logics VehicleLoss and
   DL2Loss exist in 0.30.0 (the tutorial's `qllAdditive` is newer). PyPI's torch carries CUDA;
   the CPU build comes from download.pytorch.org (files on download-r2.pytorch.org).
+- **Training examples (2026-12-04):** ACAS Xu 1_8, upstream spec with its two `i != j =>` lines
+  rewritten as `forall j . s_i <= s_j`: untrained, property 1 of 1, 3, 4, 9 holds. Training
+  property 9 (lr 0.001, batch 32), one epoch per round from the last result: 1, then 3, then 4
+  of 4 hold; 5+ epochs from the original: 4 of 4. Properties 3 and 4 alone give loss 0 (they use
+  `not minimalScore`). Tiny and two-points: 5 epochs at lr 0.01 still fail; 20 hold. DL2 gives a
+  NaN loss on ACAS and Fashion-MNIST (train.py stops and says so). Fashion-MNIST (10 images,
+  ε 0.02) moves only 6 → 7 of 10 and each verify takes 1.5 min, so it is not an example.
 - **Tutorial specs Marabou can't run:** standard robustness (two network applications),
   Euclidean robustness (non-linear; Vehicle 0.29 crashes), `hyperrec/spec2.vcl` (doesn't
   compile) and Iris `property0` (it starts unticked).

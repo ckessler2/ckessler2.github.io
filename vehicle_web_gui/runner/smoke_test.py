@@ -184,9 +184,8 @@ try:
         status, body = request("/verify", {**job, "mode": "train", "properties": ["belowOneAndAHalf"],
                                            "train": {**settings, "logic": "Fuzzy"}})
         check("train: an unknown logic is refused", status == 400 and "logic" in body, body[:300])
-        status, body = request("/verify", {**job, "mode": "train", "properties": ["belowOneAndAHalf", "belowTwoAndAHalf"],
-                                           "train": settings})
-        check("train: exactly one property", status == 400 and "one property" in body, body[:300])
+        status, body = request("/verify", {**job, "mode": "train", "properties": [], "train": settings})
+        check("train: needs a property", status == 400 and "one property" in body, body[:300])
 
     info = json.loads(request("/status")[1])
     check("no folder unless one is mounted", info.get("folder") is False and request("/files")[0] == 404, str(info.get("folder")))
@@ -235,7 +234,9 @@ try:
         reply = conn.getresponse()
         return reply.status, reply.read()
     status, page = get("/")
-    check("runner serves the page", status == 200 and b"vehicle_web_gui" in page)
+    check("runner serves the page and the examples' files", status == 200 and b"vehicle_web_gui" in page
+          and all(get(f"/runner/example/{f}")[0] == 200 for f in os.listdir(os.path.join(HERE, "example"))
+                  if not f.endswith(".js")))
     check("page files only", get("/../server.py")[0] == 404 and get("/%2e%2e/server.py")[0] == 404
           and get("/runner/example/../../../server.py")[0] == 404)
     check("page needs the right Host", get("/", host="evil.example:8765")[0] == 403)
