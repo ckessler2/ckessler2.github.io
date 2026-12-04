@@ -77,12 +77,6 @@ function footer() {
     link("Homepage", "https://ckessler2.github.io/"),
     ") · ",
     link("Source", `${REPO}/tree/main/easyNNV`),
-    " · ",
-    link("Issues", `${REPO}/issues`),
-    " · ",
-    link("Cite", `${REPO}/blob/main/easyNNV/CITATION.cff`),
-    " · ",
-    link("MIT licence", `${REPO}/blob/main/easyNNV/LICENSE`),
   );
   return node;
 }

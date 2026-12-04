@@ -376,3 +376,13 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tests: 18 unit, smoke 61, parser check, tutorial 15/15, browser checks at 1280 and 375 px, light
   and dark (compile, graph, query text, colours after Verify, Fashion-MNIST picture, New file,
   public pages).
+
+## 2026-12-04 (footers)
+
+- Owner: removed Issues, Cite and MIT licence from the footers of easyNNV (app and site), Estimate
+  and FFPsim; each now reads "By Colin Kessler (Homepage) · Source". The owner will suggest
+  easyNNV for Vehicle's documentation. `LICENSE` and `CITATION.cff` stay in the repo.
+- Files: `easyNNV/src/app/router.js`, `Estimate/src/app/router.js`, `FFPsim/src/app/router.js`.
+- Tests: 18 unit; browser check of all four pages at 1280 and 375 px (no errors, no horizontal
+  scroll). Server unchanged, so no image rebuild.
+- Open: a new name, closer to `vehicle_gui` (options sent to the owner).

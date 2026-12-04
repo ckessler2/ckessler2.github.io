@@ -10,7 +10,8 @@ now `FFPsim/`. The old folders hold only a redirect `index.html` each (keep them
 tabs Run | Method | Results, own copies of the shared helpers, its tests and `node_modules`; kept as
 it was). easyNNV's About page links to it (old `#/estimate…` links no longer forward).
 **FFPsim** (`FFPsim/`, a falling-plate simulator) shares easyNNV's look: the same header, tabs
-(Simulator | Source code) and footer (Homepage · Source · Issues; no licence or citation yet).
+(Simulator | Source code) and footer (Homepage · Source; all three footers dropped Issues, Cite
+and licence links on 2026-12-04, owner).
 Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 
 - **easyNNV** (formerly "Verify"): a web frontend for Vehicle, as an app in one Docker image

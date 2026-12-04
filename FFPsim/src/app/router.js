@@ -61,8 +61,6 @@ function footer() {
     link("Homepage", "https://ckessler2.github.io/"),
     ") · ",
     link("Source", `${REPO}/tree/main/FFPsim`),
-    " · ",
-    link("Issues", `${REPO}/issues`),
   );
   return node;
 }

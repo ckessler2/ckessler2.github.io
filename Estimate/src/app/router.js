@@ -78,10 +78,6 @@ function footer() {
     link("Homepage", "https://ckessler2.github.io/"),
     ") · ",
     link("Source", `${REPO}/tree/main/Estimate`),
-    " · ",
-    link("Issues", `${REPO}/issues`),
-    " · ",
-    link("MIT licence", `${REPO}/blob/main/Estimate/LICENSE`),
   );
   return node;
 }
