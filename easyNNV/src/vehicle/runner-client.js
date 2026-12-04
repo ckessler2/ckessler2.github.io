@@ -168,25 +168,29 @@ function base64ToBytes(text) {
 /**
  * Run `vehicle verify`.
  * job: { specification, networks: {name: {bytes}}, datasets: {name: {bytes, extension}},
- *        parameters: {name: value}, properties: [names; empty = all], timeout }
+ *        parameters: {name: value}, properties: [names; empty = all], timeout,
+ *        mode: verify | compile }
  * runner.job collects: output (Vehicle's warnings and errors), events (its JSON events), plans
- * ({property: {queries, negated}}: progress and wording), assignments ({property: {variable: IDX bytes}}).
+ * ({property: {tree, queries, negated}}: progress, wording and the query graph),
+ * queries ({property: {query number: text}}, after Compile), assignments ({property: {variable: IDX bytes}}).
  */
 export async function runJob(job, onOutput) {
   if (runner.job?.status === "running") return;
   runner.job = {
-    solver: "Marabou",
+    mode: job.mode ?? "verify",
     status: "running",
     output: "",
     events: [],
     plans: {},
     assignments: {},
+    queries: {},
     outcome: null,
     seconds: null,
     error: null,
   };
   notify();
   const body = {
+    mode: job.mode ?? "verify",
     specification: job.specification,
     timeout: job.timeout,
     networks: Object.fromEntries(
@@ -231,8 +235,10 @@ export async function runJob(job, onOutput) {
           if (line) append(line + "\n");
           onOutput?.();
         } else if (event.type === "plan") {
-          current.plans[event.property] = { queries: event.queries, negated: event.negated };
+          current.plans[event.property] = { tree: event.tree, queries: event.queries, negated: event.negated };
           onOutput?.();
+        } else if (event.type === "query") {
+          (current.queries[event.property] ??= {})[event.id] = event.text;
         } else if (event.type === "assignments") {
           current.assignments[event.property] = Object.fromEntries(
             Object.entries(event.variables).map(([name, data]) => [name, base64ToBytes(data)]),

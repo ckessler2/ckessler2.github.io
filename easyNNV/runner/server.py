@@ -81,6 +81,7 @@ NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_']{0,63}")
 EXTENSION = re.compile(r"[a-z0-9]{1,8}")
 TAB = re.compile(r"[0-9a-f]{8,32}")
 LENGTH = re.compile(r"[0-9]{1,10}")
+QUERY_FILE = re.compile(r"(.+)-query([0-9]+)\.txt")
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")  # terminal colour codes in Vehicle's output
 PARAMETER_VALUE = re.compile(r"-?[0-9]+(\.[0-9]+)?([eE]-?[0-9]+)?|True|False")
 
@@ -181,16 +182,24 @@ class JobError(ValueError):
 
 
 def build_command(job, folder):
-    """Validate a job and write its files. Returns the arguments for `vehicle --json verify`, which
-    writes the plans and counterexamples to `cache` in the job's folder."""
+    """Validate a job and write its files. Returns the arguments for `vehicle --json verify` (mode
+    "verify"), which writes the plans and counterexamples to `cache` in the job's folder, or for
+    `vehicle compile queries` (mode "compile"), which writes the plans and the query files there."""
     if not isinstance(job, dict):
         raise JobError("the job must be a JSON object")
+    mode = job.get("mode", "verify")
+    if mode not in ("verify", "compile"):
+        raise JobError("mode must be verify or compile")
     spec = job.get("specification")
     if not isinstance(spec, str) or not spec.strip():
         raise JobError("the specification is missing")
     with open(os.path.join(folder, "spec.vcl"), "w", encoding="utf-8") as f:
         f.write(spec)
-    args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", "Marabou", "--cache", "cache"]
+    if mode == "verify":
+        args = ["vehicle", "--json", "verify", "--specification", "spec.vcl", "--solver", "Marabou", "--cache", "cache"]
+    else:
+        args = ["vehicle", "--json", "compile", "queries", "--format", "MarabouQueries", "--specification", "spec.vcl",
+                "--output", "cache"]
 
     def files(kind, flag):
         entries = job.get(kind, {})
@@ -231,7 +240,7 @@ def build_command(job, folder):
     if not isinstance(properties, list) or not all(isinstance(p, str) and NAME.fullmatch(p) for p in properties):
         raise JobError("properties must be a list of property names")
     for name in properties:
-        args.extend(["--property", name])
+        args.extend(["--property" if mode == "verify" else "--declaration", name])
     timeout = job.get("timeout", 600)
     if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1 <= timeout <= MAX_TIMEOUT:
         raise JobError(f"timeout must be a whole number of seconds from 1 to {MAX_TIMEOUT}")
@@ -477,8 +486,9 @@ class Handler(BaseHTTPRequestHandler):
     def run_job(self, body, tab):
         """Run `vehicle --json verify` and stream newline-delimited JSON: started; output (Vehicle's
         warnings and errors, as text); vehicle (each JSON event of a verification); plan (each
-        property's number of queries, for the progress bar); assignments (counterexamples and
-        witnesses, as IDX in base64); done."""
+        property's query tree, for the progress bar and the query graph); assignments
+        (counterexamples and witnesses, as IDX in base64); query (each query's text, as Vehicle
+        wrote it); done."""
         global current
         folder = tempfile.mkdtemp(prefix="job-")
         try:
@@ -562,7 +572,7 @@ class Handler(BaseHTTPRequestHandler):
             if outcome == "finished":
                 for plan in plans.new(final=True):
                     send(plan)
-                for event in assignments(cache):
+                for event in assignments(cache) + query_texts(cache):
                     send(event)
             clean_up(process, folder)
             send({"type": "done", "outcome": outcome,
@@ -622,27 +632,49 @@ def error_text(error):
     return "\n".join(lines) + "\n"
 
 
+def plan_tree(item):
+    """A property's plan reduced to and / or / query nodes; a query lists its query numbers."""
+    tag, contents = item.get("tag"), item.get("contents")
+    if tag == "NonTrivial":
+        return plan_tree(contents)
+    if tag == "Trivial":
+        return {"kind": "trivial", "value": bool(contents)}
+    if tag in ("Conjunct", "Disjunct"):
+        children = contents.get("unConjunctAll" if tag == "Conjunct" else "unDisjunctAll", [])
+        return {"kind": "and" if tag == "Conjunct" else "or", "children": [plan_tree(c) for c in children]}
+    if tag == "Query":
+        ids = set()
+
+        def walk(value):
+            if isinstance(value, dict):
+                address = value.get("queryAddress")
+                if isinstance(address, dict) and isinstance(address.get("queryID"), int):
+                    ids.add(address["queryID"])
+                value = list(value.values())
+            if isinstance(value, list):
+                for v in value:
+                    walk(v)
+
+        walk(contents)
+        return {"kind": "query", "negated": bool(contents.get("negated")), "ids": sorted(ids)}
+    return {"kind": "unknown"}
+
+
 def read_plan(path):
-    """A property's plan, as (number of queries, negated): negated unless every query looks for
-    a witness, so the page can say "counterexample" or "witness"."""
+    """A property's plan as (tree, number of queries, negated): negated unless every query looks
+    for a witness, so the page can say "counterexample" or "witness"."""
     with open(path, encoding="utf-8") as handle:
-        plan = json.load(handle)
-    ids, negated = set(), []
+        tree = plan_tree(json.load(handle).get("propertyPlan", {}))
+    queries = []
 
-    def walk(item):
-        if isinstance(item, dict):
-            if item.get("tag") == "Query":
-                negated.append(bool(item.get("contents", {}).get("negated")))
-            address = item.get("queryAddress")
-            if isinstance(address, dict) and isinstance(address.get("queryID"), int):
-                ids.add(address["queryID"])
-            item = list(item.values())
-        if isinstance(item, list):
-            for value in item:
-                walk(value)
+    def collect(node):
+        if node["kind"] == "query":
+            queries.append(node)
+        for child in node.get("children", []):
+            collect(child)
 
-    walk(plan.get("propertyPlan", {}))
-    return len(ids), not negated or any(negated)
+    collect(tree)
+    return tree, sum(len(q["ids"]) for q in queries), not queries or any(q["negated"] for q in queries)
 
 
 def property_key(prefix):
@@ -677,14 +709,41 @@ class PlanWatcher:
                 continue
             if final or self.sizes.get(name) == size:
                 try:
-                    count, negated = read_plan(path)
+                    tree, count, negated = read_plan(path)
                 except (OSError, ValueError, RecursionError):
                     continue
                 self.sent.add(name)
                 found.append({"type": "plan", "property": property_key(name[: -len(".vcl-plan")]),
-                              "queries": count, "negated": negated})
+                              "tree": tree, "queries": count, "negated": negated})
             self.sizes[name] = size
         return found
+
+
+MAX_QUERY_TEXT = 200_000  # characters of each query file sent to the page
+MAX_QUERY_TOTAL = 20_000_000  # characters of query files in all
+
+
+def query_texts(cache):
+    """The query files `vehicle compile queries` wrote (robust-3-query2.txt), as events."""
+    try:
+        names = sorted(n for n in os.listdir(cache) if QUERY_FILE.fullmatch(n))
+    except OSError:
+        return []
+    events, total = [], 0
+    for name in names:
+        prefix, number = QUERY_FILE.fullmatch(name).groups()
+        try:
+            with open(os.path.join(cache, name), encoding="utf-8", errors="replace") as handle:
+                text = handle.read(MAX_QUERY_TEXT + 1)
+        except OSError:
+            continue
+        if len(text) > MAX_QUERY_TEXT:
+            text = text[:MAX_QUERY_TEXT] + "\n… (cut here; the file is longer)\n"
+        total += len(text)
+        if total > MAX_QUERY_TOTAL:
+            break
+        events.append({"type": "query", "property": property_key(prefix), "id": int(number), "text": text})
+    return events
 
 
 def assignments(cache):

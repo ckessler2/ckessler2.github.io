@@ -379,9 +379,13 @@ details.vw-row[open] > summary .vw-row-head::after {
   color: var(--muted);
 }
 
+.vw-value-box {
+  margin: 0 0 6px 2.1em;
+}
+
 .vw-value {
   max-height: 12em;
-  margin: 0 0 6px 2.1em;
+  margin: 0;
   overflow: auto;
   font-size: var(--font-size-small);
   white-space: pre-wrap;
@@ -416,13 +420,15 @@ details.vw-row[open] > summary .vw-row-head::after {
   overflow-wrap: anywhere;
 }
 
-.vw-full > summary {
+.vw-full > summary,
+.vw-queries > summary {
   cursor: pointer;
   color: var(--muted);
   font-size: var(--font-size-small);
 }
 
-.vw-full[open] > summary {
+.vw-full[open] > summary,
+.vw-queries[open] > summary {
   margin-bottom: 6px;
 }
 
@@ -736,4 +742,110 @@ p.cmd-wait {
 
 .vw-input-row select {
   grid-column: 1 / -1;
+}
+
+/* Counterexample renderers (renderers.js): a choice of Picture or Values, and the picture. */
+.vw-renderer {
+  margin-bottom: 4px;
+  font-size: var(--font-size-small);
+}
+
+.vw-figure {
+  margin: 0;
+}
+
+.vw-picture {
+  display: block;
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+.vw-figure figcaption {
+  color: var(--muted);
+  font-size: var(--font-size-small);
+}
+
+/* Queries (query-graph.js): each property's queries as a graph, and the text of the one picked. */
+.vw-queries {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vw-queries select {
+  justify-self: start;
+  max-width: 100%;
+}
+
+.vw-graph-box {
+  overflow: auto;
+  max-height: 420px;
+  padding: 4px;
+}
+
+.vw-graph {
+  display: block;
+  font-size: 12px;
+}
+
+.vw-edge {
+  fill: none;
+  stroke: var(--border-strong);
+}
+
+.vw-node rect {
+  fill: var(--panel-alt);
+  stroke: var(--border-strong);
+}
+
+.vw-node text {
+  fill: var(--text);
+}
+
+.vw-node .vw-node-state {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.vw-node.is-query {
+  cursor: pointer;
+}
+
+.vw-node.is-property text {
+  font-weight: 600;
+}
+
+.vw-node.is-good rect {
+  fill: color-mix(in srgb, var(--ok) 15%, var(--panel));
+  stroke: var(--ok);
+}
+
+.vw-node.is-bad rect {
+  fill: color-mix(in srgb, var(--bad) 15%, var(--panel));
+  stroke: var(--bad);
+}
+
+.vw-node.is-running rect {
+  stroke: var(--warn);
+  stroke-dasharray: 4 3;
+}
+
+.vw-node.is-picked rect,
+.vw-node:focus-visible rect {
+  stroke-width: 3;
+}
+
+.vw-node:focus {
+  outline: none;
+}
+
+.vw-query-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.vw-query-text {
+  margin: 0;
+  max-height: 320px;
+  font-size: var(--font-size-small);
 }

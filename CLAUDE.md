@@ -58,10 +58,10 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
 - **Before reporting:** run `npm test`, the smoke test, and a browser check at 1280 px and 375 px
   (no horizontal scroll, no page errors).
 - **Commands:**
-  - `cd easyNNV && npm test` (15 tests, no dependencies).
+  - `cd easyNNV && npm test` (18 tests, no dependencies).
   - Serve: `python3 -m http.server 8000 --bind 127.0.0.1` from the repo root.
   - Runner: `docker build --platform linux/amd64 --target marabou -f runner/Dockerfile -t
-    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test` (58 checks),
+    easynnv-runner:test .`, then `python3 runner/smoke_test.py easynnv-runner:test` (61 checks),
     then `node runner/check_parser.mjs <events file>` (`EASYNNV_SMOKE_OUTPUT`), then
     `node runner/tutorial_test.mjs easynnv-runner:test` (every example, about 7 min, port 8765).
   - **Releasing a version:** the version and date live in `index.html` (JSON-LD
@@ -84,8 +84,8 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   (one-time key). It stops when the tab closes. **Works on Windows**, Open in browser included
   (owner, 2026-12-03).
 - **Simplified (2026-12-03, owner, after an adversarial review):** Marabou only. Removed:
-  the α,β-CROWN and GPU images and adapter, the Compile button and Queries tree, the file-size
-  charts ("Inside easyNNV") and the command builder (now two checkboxes). See STATE.md and
+  the α,β-CROWN and GPU images and adapter, the file-size charts ("Inside easyNNV") and the
+  command builder (now two checkboxes). See STATE.md and
   git history if any is wanted back.
 - **Added (2026-12-03):**
   - **your folder:** `-v "${PWD}:/work"` (and `--user` on Linux); Open lists its `.vcl` files,
@@ -113,7 +113,12 @@ Most work so far is on **easyNNV** (`easyNNV/`, see its README):
   output, run records. `screenshot.png` retaken from the new app. Later the same day: dropped
   the examples' unused `detail` text and the `#/estimate…` forwarding, simplified plan reading
   and the start-up handshake (one heartbeat loop).
-- **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 15 unit tests, smoke test 58 checks, parser check,
+- **vehicle_gui's features (2026-12-04, owner; not its native window):** Compile
+  (`vehicle compile queries`) and a Queries graph per property (`src/vehicle/query-graph.js`:
+  and/or/query boxes, coloured by Marabou's answers, click for the query text), counterexamples as
+  pictures with a Picture/Values choice (`src/vehicle/renderers.js`), New file. App code 4,020 →
+  4,463 lines; whole folder 6,698 (vehicle_gui: 4,642).
+- **Tested (Vehicle 0.30.0, Marabou 2.0.0):** 18 unit tests, smoke test 61 checks, parser check,
   tutorial test (15 examples), browser checks at 1280 and 375 px (light and dark) with a folder.
 
 **Open, waiting on the owner:**

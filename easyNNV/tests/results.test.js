@@ -42,6 +42,7 @@ test("results from Vehicle's JSON events: verdicts and progress", () => {
   assert.deepEqual(r.properties.map((p) => [p.name, p.verdict]), [["p!0", "false"], ["p!1", "running"]]);
   assert.match(r.properties[0].message, /counterexample/);
   assert.deepEqual(r.progress, { done: 2, total: 4 }); // a decided property counts in full
+  assert.deepEqual(r.queries, { "p!0": { 1: "sat" }, "p!1": { 1: "running" } }); // for the query graph
 });
 
 test("verdicts name Marabou", () => {
@@ -83,5 +84,7 @@ test("a scalar counterexample (rank-0 IDX) is shown as its value", () => {
   const bytes = new Uint8Array(12);
   bytes[2] = 0x0e; // float64, rank 0
   new DataView(bytes.buffer).setFloat64(4, 0.75);
-  assert.deepEqual(assignmentValue("x", bytes), { name: "x", raw: "0.75", text: "0.75" });
+  const { dims, values, ...shown } = assignmentValue("x", bytes);
+  assert.deepEqual(shown, { name: "x", raw: "0.75", text: "0.75" });
+  assert.deepEqual([dims, [...values]], [[], [0.75]]);
 });

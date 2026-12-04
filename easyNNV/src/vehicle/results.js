@@ -45,17 +45,17 @@ function nested(dims, values, offset = 0) {
 
 const round = (x) => (Number.isInteger(x) ? String(x) : String(Number(x.toPrecision(6))));
 
-/** A saved variable (IDX bytes) as { name, raw, text }: raw is JSON; text is short. */
+/** A saved variable (IDX bytes) as { name, raw, text, dims, values }: raw is JSON; text is short. */
 export function assignmentValue(name, bytes) {
   const idx = parseIdx(bytes);
-  if (!idx) return { name, raw: "(unreadable)", text: "(unreadable)" };
+  if (!idx) return { name, raw: "(unreadable)", text: "(unreadable)", dims: [], values: new Float64Array() };
   const array = idx.dims.length === 0 ? idx.values[0] : nested(idx.dims, idx.values);
   const raw = JSON.stringify(array);
   const short = idx.values.length <= 12 || (idx.dims.length === 1 && idx.values.length <= 64);
   const text = short
     ? JSON.stringify(array, (_, v) => (typeof v === "number" ? Number(round(v)) : v)).replace(/,/g, ", ")
     : `shape [${idx.dims.join(", ")}]`;
-  return { name, raw, text };
+  return { name, raw, text, dims: idx.dims, values: idx.values };
 }
 
 /**
@@ -63,6 +63,7 @@ export function assignmentValue(name, bytes) {
  *   properties: [{ name, verdict: running|proved|false|unknown, message, done, total, values, errors }],
  *   strict, warnings, error, verifying,
  *   progress: { done, total },         // queries (a decided property counts as complete)
+ *   queries: { property: { query number: running|sat|unsat|error } },
  * }
  */
 export function jobResults(job) {
@@ -72,6 +73,8 @@ export function jobResults(job) {
   const plans = job?.plans ?? {};
   const verifying = events.some((e) => e.tag === "VerificationStart");
   const props = new Map();
+  const queries = {};
+  const mark = (address, state) => ((queries[addressKey(address.property)] ??= {})[address.queryID] = state);
   const prop = (key) => {
     if (!props.has(key)) {
       props.set(key, { name: key, verdict: "running", message: "", done: 0, total: plans[key]?.queries ?? 0, values: [], errors: [] });
@@ -81,8 +84,12 @@ export function jobResults(job) {
   for (const event of events) {
     const c = event.contents;
     if (event.tag === "PropertyStart") prop(addressKey(c));
-    else if (event.tag === "QueryFinish") prop(addressKey(c[0].property)).done++;
-    else if (event.tag === "QueryError") {
+    else if (event.tag === "QueryStart") mark(c, "running");
+    else if (event.tag === "QueryFinish") {
+      prop(addressKey(c[0].property)).done++;
+      mark(c[0], c[1] ? "sat" : "unsat");
+    } else if (event.tag === "QueryError") {
+      mark(c[0], "error");
       const p = prop(addressKey(c[0].property));
       p.done++;
       p.errors.push(String(c[1]));
@@ -127,5 +134,6 @@ export function jobResults(job) {
     error: verifying ? null : text.error,
     verifying,
     progress: { done, total },
+    queries,
   };
 }

@@ -28,14 +28,18 @@ command (use this folder; open the browser):
    networks, datasets and parameters it declares each get an input, and
    **Properties** chooses which to verify. Press **Verify**; **Cancel** stops
    a run.
-5. Close the tab (or press **Stop easyNNV** in the status menu): the app stops
+5. Close the tab (or press **Stop** beside the status): the app stops
    within 10 seconds and Docker deletes the container.
 
 The editor is a text box with Vehicle syntax colours (`src/vehicle/highlight.js`). The app runs `vehicle --json verify` with
 Marabou's defaults and the time limit set in the toolbar, reads Vehicle's
 events, plans and saved counterexamples (`src/vehicle/results.js`), and shows a
-progress bar and one row per property, with its counterexample values (Marabou's
-own options: use the command-line mode). **Run record** (under Full output)
+progress bar and one row per property, with its counterexample values, drawn as
+pictures when they are image-shaped (`src/vehicle/renderers.js`; Marabou's own
+options: use the command-line mode). **Compile** runs `vehicle compile queries`
+instead; **Queries** draws each property's queries as a graph with their text
+(`src/vehicle/query-graph.js`), coloured by Marabou's answers after Verify. These
+match vehicle_gui's features, except its native window. **Run record** (under Full output)
 downloads a JSON file with the inputs' SHA-256 hashes, the image revision and
 every package version, the limits, the verdicts, and a `docker run` command
 that repeats the run with exactly the same image.
@@ -157,12 +161,12 @@ from the container removed both.
    connect, no cross-site requests). Still to test: Docker Desktop on Windows
    and macOS, and Firefox and Safari as the app's browser.
 4. **Tried and removed (2026-12-03):** α,β-CROWN as a second solver, in larger
-   versions of the image (CPU, NVIDIA GPU); also a Queries tree, a Compile
-   button, file-size charts and a command builder. Removed to keep easyNNV
-   small (see `LOG.md`). Other VNN-LIB 2.0 verifiers could be added later.
+   versions of the image (CPU, NVIDIA GPU); also file-size charts and a command
+   builder. Removed to keep easyNNV small (see `LOG.md`). Compile and a query
+   view came back on 2026-12-04, as a graph like vehicle_gui's. Other VNN-LIB 2.0 verifiers could be added later.
 5. **Done:** verdict rows, counterexample values, run records, reading
-   `vehicle --json` events. **Removed for a smaller app (2026-12-03):**
-   counterexample pictures and the in-browser network check
+   `vehicle --json` events, counterexample pictures (back on 2026-12-04, without
+   the network check). **Removed for a smaller app (2026-12-03):** the in-browser network check
    (onnxruntime), the Marabou options menu, the status menu, Copy and Download. Still to do: a better editor
    (Vehicle includes a language server).
 6. **Done (2026-12-03):** your folder (open and save), command-line mode for

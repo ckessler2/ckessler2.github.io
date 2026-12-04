@@ -19,12 +19,16 @@ import { jobResults } from "../vehicle/results.js";
 import { EXAMPLES, EXAMPLE_GROUPS, TUTORIAL_COMMIT, TUTORIAL_REPO, fetchExample } from "../vehicle/examples.js";
 import { renderVerifyLanding } from "./verify-landing-page.js";
 import { highlightVehicle } from "../vehicle/highlight.js";
+import { queryGraph, MAX_DRAWN } from "../vehicle/query-graph.js";
+import { RENDERERS, renderersFor } from "../vehicle/renderers.js";
 
 // Editor tab in the app (served by the Docker container; on the public site this tab is the
 // landing page, verify-landing-page.js): a .vcl editor beside the result. The toolbar holds Open,
-// the specification's inputs, the properties, the time limit, Verify / Cancel and the app's status.
+// the specification's inputs, the properties, the time limit, Verify / Compile / Cancel and the
+// app's status.
 // Vehicle's events are read into one row per property; the raw text is under "Full output". With
 // a folder mounted at /work, Open lists its specifications, Inputs its files, and Save writes there.
+// Compile only writes the queries; "Queries" draws each property's queries as a graph.
 // Marabou's own options are for the command-line mode (About, Scripts and CI).
 //
 // Typing never redraws the editor: runner events, streamed output and edits update the toolbar
@@ -48,9 +52,17 @@ const form = {
 /** Declared properties that will be verified. */
 const selectedProperties = (found) => found.properties.filter((name) => !form.skip.has(name));
 
-const view = { fullOutputOpen: false, expanded: new Map(), outputScroll: null };
+const view = {
+  fullOutputOpen: false,
+  expanded: new Map(),
+  outputScroll: null,
+  queriesOpen: false,
+  queryProperty: null, // the property whose queries are drawn
+  queryPicked: null, // the query number whose text is shown
+  renderers: new Map(), // "property/variable" -> renderer key
+};
 
-let lastRun = null; // { properties, job, info, started } of the latest Verify
+let lastRun = null; // { properties, job, info, started } of the latest Verify or Compile
 // Your folder's files (null until listed), and a message about the last open or save.
 const folder = { files: null, loading: false, message: null };
 let current = null; // { page, refresh, refreshOutput, setSpec } of the latest render
@@ -90,13 +102,15 @@ function missingInputs(found) {
 const isRunning = () => runner.job?.status === "running";
 const isConnected = () => runner.connection === "connected";
 
-function verify() {
+function verify(mode = "verify") {
   const found = declarations(form.specification);
   if (!isConnected() || isRunning() || missingInputs(found).length) return;
   const chosen = selectedProperties(found);
   view.expanded.clear();
   view.fullOutputOpen = false;
   view.outputScroll = null;
+  view.queriesOpen = mode === "compile";
+  view.queryPicked = null;
   const pick = (all, names) => Object.fromEntries(names.map((n) => [n, all[n]]));
   const job = {
     specification: form.specification,
@@ -105,6 +119,7 @@ function verify() {
     parameters: pick(form.parameters, found.parameters),
     properties: chosen.length < found.properties.length ? chosen : [],
     timeout: form.timeout,
+    mode,
   };
   lastRun = { properties: chosen, job, info: runner.info, started: new Date().toISOString() };
   runJob(job, scheduleOutput);
@@ -140,6 +155,12 @@ async function loadExample(example = EXAMPLES[0]) {
   form.loading = null;
   form.exampleLoaded = true;
   current?.setSpec(form.specification);
+}
+
+function newFile() {
+  if (form.specification.trim() && !window.confirm("Start a new specification? Unsaved changes are lost.")) return;
+  Object.assign(form, { specification: "", networks: {}, datasets: {}, parameters: {}, specPath: null, skip: new Set(), error: null });
+  current?.setSpec("");
 }
 
 // ---- your folder --------------------------------------------------------------------------------
@@ -237,6 +258,10 @@ function buildToolbar() {
   const primary = el("button", "run-button vw-primary");
   primary.type = "button";
   primary.addEventListener("click", () => (isRunning() ? cancelJob() : verify()));
+  const compile = el("button", "secondary-button vw-tool", "Compile");
+  compile.type = "button";
+  compile.title = "Compile to Marabou queries without solving them, and show them under Queries";
+  compile.addEventListener("click", () => verify("compile"));
   const needs = el("span", "vw-needs");
 
   // Open: a .vcl file, your folder (if mounted) and the examples.
@@ -269,7 +294,7 @@ function buildToolbar() {
   openButton.addEventListener("click", () => refreshFolder());
   const exampleList = el("div", "vw-example-list");
   exampleList.append(...examples, source);
-  const openMenu = popover(openButton, [menuItem("Open .vcl file…", () => vclInput.click()), folderBox, exampleList]);
+  const openMenu = popover(openButton, [menuItem("New file", newFile), menuItem("Open .vcl file…", () => vclInput.click()), folderBox, exampleList]);
 
   // Inputs the specification declares, and which properties to verify.
   const inputsButton = el("button", "secondary-button vw-tool");
@@ -295,7 +320,7 @@ function buildToolbar() {
   const tools = el("div", "vw-tools");
   tools.append(openMenu, popover(inputsButton, inputsPanel), popover(propsButton, propsPanel), time, vclInput);
   const actions = el("div", "vw-actions");
-  actions.append(primary, needs, el("span", "vw-spacer"), status);
+  actions.append(primary, compile, needs, el("span", "vw-spacer"), status);
   bar.append(tools, actions);
   bar.addEventListener("click", () => fitPopovers(bar), true); // capture: popover buttons stop propagation
 
@@ -403,6 +428,7 @@ function buildToolbar() {
     primary.textContent = isRunning() ? "Cancel" : "Verify";
     primary.className = `${isRunning() ? "secondary-button" : "run-button"} vw-primary`;
     primary.disabled = !isRunning() && (!isConnected() || missing.length > 0);
+    compile.disabled = isRunning() || !isConnected() || missing.length > 0;
     needs.textContent = form.loading
       ? `Loading ${form.loading}…`
       : isConnected() && !isRunning() && missing.length
@@ -522,9 +548,7 @@ function renderRow(row) {
   const summary = el("summary");
   summary.append(head);
   details.append(summary);
-  for (const value of row.values ?? []) {
-    details.append(el("pre", "mono vw-value", `${value.name} = ${value.text === value.raw ? value.text : value.raw}`));
-  }
+  for (const value of row.values ?? []) details.append(renderValue(row.name, value));
   if (children.length) {
     const list = el("div", "vw-rows vw-subrows");
     list.append(...children.slice(0, 50).map((child) => renderRow(child)));
@@ -534,16 +558,86 @@ function renderRow(row) {
   return details;
 }
 
+/** A variable's value, drawn by the chosen renderer, with a choice when more than one suits it. */
+function renderValue(property, value) {
+  const key = `${property}/${value.name}`;
+  const kinds = renderersFor(value);
+  const chosen = kinds.includes(view.renderers.get(key)) ? view.renderers.get(key) : kinds[0];
+  const box = el("div", "vw-value-box");
+  if (kinds.length > 1) {
+    const pick = document.createElement("select");
+    pick.className = "vw-renderer";
+    pick.setAttribute("aria-label", `Show ${value.name} as`);
+    pick.append(...kinds.map((k) => Object.assign(el("option", "", RENDERERS[k].label), { value: k, selected: k === chosen })));
+    pick.addEventListener("change", () => {
+      view.renderers.set(key, pick.value);
+      box.replaceWith(renderValue(property, value));
+    });
+    box.append(pick);
+  }
+  box.append(RENDERERS[chosen].draw(value));
+  return box;
+}
+
+/** Each property's queries as a graph (from its plan), and the text of the query picked. */
+function renderQueries(job, parsed) {
+  const names = Object.keys(job.plans ?? {});
+  const details = el("details", "vw-queries");
+  details.open = view.queriesOpen;
+  details.addEventListener("toggle", () => (view.queriesOpen = details.open));
+  details.append(el("summary", "", `Queries (${names.length === 1 ? "1 property" : `${names.length} properties`})`));
+  if (!names.includes(view.queryProperty)) view.queryProperty = names[0];
+  const name = view.queryProperty;
+  if (names.length > 1) {
+    const pick = document.createElement("select");
+    pick.setAttribute("aria-label", "Property");
+    pick.append(...names.map((n) => Object.assign(el("option", "", n), { value: n, selected: n === name })));
+    pick.addEventListener("change", () => {
+      view.queryProperty = pick.value;
+      view.queryPicked = null;
+      current?.refreshOutput();
+    });
+    details.append(pick);
+  }
+  const plan = job.plans[name];
+  if (plan.queries > MAX_DRAWN) {
+    details.append(hint(`${plan.queries} queries: too many to draw.`));
+    return details;
+  }
+  const choose = (id) => {
+    view.queryPicked = id;
+    current?.refreshOutput();
+  };
+  const { graph } = queryGraph(name, plan.tree, parsed.queries[name], choose, view.queryPicked);
+  const scroller = el("div", "vw-graph-box");
+  scroller.append(graph);
+  details.append(scroller);
+  if (view.queryPicked != null) {
+    const text = job.queries?.[name]?.[view.queryPicked];
+    details.append(
+      el("p", "vw-query-title", `Query ${view.queryPicked}`),
+      text ? el("pre", "mono output-box vw-query-text", text) : hint("Vehicle kept no text for this query."),
+    );
+  } else details.append(hint("Choose a query to see its text. Colours show its answer after Verify."));
+  return details;
+}
+
 function headline(job, rows, parsed) {
   const count = (v) => rows.filter((r) => r.verdict === v).length;
   const seconds = job.seconds != null ? `${job.seconds} s` : null;
   if (job.status === "running") {
     const { done, total } = parsed.progress;
+    if (job.mode === "compile") return { state: "busy", text: "Compiling to queries…" };
     return { state: "busy", text: parsed.verifying ? `Verifying… ${done} of ${total} queries` : "Compiling the specification…" };
   }
   if (job.status === "failed") return { state: "error", text: `Failed: ${job.error}` };
   if (job.status === "cancelled" || job.outcome === "cancelled") return { state: "idle", text: "Cancelled" };
   if (job.outcome === "finished" && job.exitCode !== 0) return { state: "error", text: ["Vehicle error", seconds].filter(Boolean).join(" · ") };
+  if (job.mode === "compile") {
+    const plans = Object.values(job.plans ?? {});
+    const queries = plans.reduce((n, p) => n + p.queries, 0);
+    return { state: "ok", text: [`Compiled ${plural(queries, "query", "queries")} for ${plural(plans.length, "property", "properties")}`, seconds].filter(Boolean).join(" · ") };
+  }
   if (rows.length === 0) return { state: job.outcome === "timeout" ? "warn" : "idle", text: ["Finished", seconds].filter(Boolean).join(" · ") };
   const counterexamples = rows.reduce((n, r) => n + r.cexCount, 0);
   const otherFalse = rows.reduce((n, r) => n + r.falseCount, 0) - counterexamples;
@@ -665,11 +759,12 @@ function renderResults(found) {
     box.append(note);
   }
   for (const warning of parsed.warnings) box.append(el("p", "vw-note", `Warning: ${warning}`));
-  if (rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
+  if (job.mode !== "compile" && rows.length && !(errored && rows.every((r) => r.verdict === "skipped"))) {
     const list = el("div", "vw-rows");
     list.append(...rows.map((row) => renderRow(row)));
     box.append(list);
   }
+  if (Object.keys(job.plans ?? {}).length) box.append(renderQueries(job, parsed));
   const fallback = job.status !== "running" && !errored && !Object.keys(job.plans ?? {}).length && !parsed.properties.length;
   box.append(renderFullOutput(job, fallback));
   return box;

@@ -142,6 +142,20 @@ try:
         with open(os.environ["EASYNNV_SMOKE_OUTPUT"], "w") as handle:
             handle.write(body)
 
+    check("plans carry the query tree", all(e["tree"] == {"kind": "query", "negated": True, "ids": [1]}
+                                            for e in events if e["type"] == "plan"), body[-2000:])
+
+    status, body = request("/verify", {**job, "mode": "compile", "properties": ["belowOneAndAHalf"]})
+    events = [json.loads(line) for line in body.splitlines() if line]
+    queries = [e for e in events if e["type"] == "query"]
+    check("compile: no verification, one plan and its query text",
+          status == 200 and events[-1].get("outcome") == "finished" and events[-1].get("exitCode") == 0
+          and not any(e["type"] == "vehicle" and e["event"].get("tag") == "PropertyFinish" for e in events)
+          and [e["property"] for e in events if e["type"] == "plan"] == ["belowOneAndAHalf"]
+          and [(q["property"], q["id"]) for q in queries] == [("belowOneAndAHalf", 1)] and "x0" in queries[0]["text"],
+          body[-3000:])
+    check("an unknown mode is refused", request("/verify", {**job, "mode": "train"})[0] == 400)
+
     info = json.loads(request("/status")[1])
     check("no folder unless one is mounted", info.get("folder") is False and request("/files")[0] == 404, str(info.get("folder")))
 

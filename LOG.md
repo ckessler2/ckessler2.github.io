@@ -356,3 +356,23 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tests: 15 unit, smoke 58, parser check, tutorial test, browser checks at 1280 and 375 px
   (folder, witness wording, reload keeps the key, wrong key, no key, app killed → Stopped in 13 s;
   public site pages).
+
+## 2026-12-04 (vehicle_gui's features)
+
+- Compared with vehicle_gui (4,642 lines of Python, no tests): owner asked for all its missing
+  features except the native window.
+- Added: **Compile** (server mode `compile`: `vehicle --json compile queries --format
+  MarabouQueries`, `--declaration` per chosen property); plan events carry the query tree again
+  and the server sends each query file's text (200 KB each, 20 MB in all; Vehicle also writes them
+  during Verify). **Queries** (`src/vehicle/query-graph.js`): per property, an SVG graph of
+  property → and/or → query boxes, coloured from QueryStart/QueryFinish (green supports the
+  property, red breaks it), click or Enter for the text. **Pictures** (`src/vehicle/renderers.js`):
+  2-D values, or 3-D with 1 or 3 channels, drawn grey (0–1) or red/blue (signed); a Picture/Values
+  choice per variable. **New file** under Open.
+- Files: `runner/server.py`, `smoke_test.py`, `check_parser.mjs`, `src/vehicle/runner-client.js`,
+  `results.js`, `query-graph.js`, `renderers.js`, `src/pages/vehicle-page.js`,
+  `vehicle-method-page.js`, `css/vehicle.css`, `tests/`, `index.html`, README, CLAUDE.md.
+- Size: 6,203 → 6,698 lines (46 files); app code 4,020 → 4,463.
+- Tests: 18 unit, smoke 61, parser check, tutorial 15/15, browser checks at 1280 and 375 px, light
+  and dark (compile, graph, query text, colours after Verify, Fashion-MNIST picture, New file,
+  public pages).
