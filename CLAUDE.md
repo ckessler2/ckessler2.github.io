@@ -159,8 +159,8 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   tokens (dark mode from the system, or a page's toggle via `body[data-theme]`), Inter, type
   scale, 4/8 px spacing, and the shared header, tabs, footer, panels, `.run-button` /
   `.secondary-button` and `.field` (36 px, 44 px on touch screens). Page CSS holds only its own
-  rules (tools set denser text sizes). Main page: flat background, round photo, Web tools as
-  cards. `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
+  rules (tools set denser text sizes). Main page: flat background, round photo, Web tools in a
+  sticky sidebar (below the intro on phones). `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
   keeps it identical: after editing `site.css`, run `cp site.css vehicle_web_gui/`.
 
 **Open, waiting on the owner:**

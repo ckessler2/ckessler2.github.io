@@ -127,3 +127,42 @@
     width: 72px;
   }
 }
+
+/* Wide screens: the web tools sit in a sidebar beside the text and stay in view. */
+
+.home {
+  max-width: 1120px;
+}
+
+.home-tools h2 {
+  font-size: var(--size-h3);
+}
+
+@media (min-width: 900px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-areas:
+      "header header"
+      "bio tools"
+      "pubs tools"
+      "footer footer";
+    align-items: start;
+  }
+  .home-header { grid-area: header; }
+  .home-bio { grid-area: bio; }
+  .home-pubs { grid-area: pubs; }
+  .home-footer { grid-area: footer; }
+  .home-tools {
+    grid-area: tools;
+    position: sticky;
+    top: var(--space-5);
+    padding: var(--space-4);
+  }
+  .home-tools .tools {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .home-tools .tool {
+    padding: var(--space-3);
+  }
+}

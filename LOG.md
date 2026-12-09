@@ -525,3 +525,10 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Checked: before/after screenshots of FFPsim (simulator, source), vehicle_web_gui (Get started,
   About, app with results) at 1280 light/dark and 375 px; no horizontal scroll, no page errors.
   npm test 19; smoke test 63 on the rebuilt image (serves site.css).
+
+## 2026-12-09 — Web tools as a sidebar
+
+- Asked (owner): Web tools as a sidebar on the main page. From 900 px wide, the page is two
+  columns (text, then a 280 px sidebar that stays in view while scrolling); below that, Web tools
+  sit between the intro and the publications. `index.html` (classes, `<aside>`),
+  `style_index.css`. Checked at 1280 and 375 px, light and dark: no horizontal scroll.
