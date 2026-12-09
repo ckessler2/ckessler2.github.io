@@ -426,9 +426,20 @@ input[type="number"]::-webkit-inner-spin-button {
   object-fit: cover;
 }
 
-.header-bar .page-image {
-  width: 112px;
-  height: 112px;
+/* A tool's logo is its title: left of the header, spanning the bar and the tabs. */
+.site-header:has(> .header-brand) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  column-gap: var(--space-5);
+}
+
+.site-header > .header-brand {
+  grid-row: span 2;
+}
+
+.site-header > .header-brand .page-image {
+  width: 136px;
+  height: 136px;
 }
 
 .profile-text h1 {
@@ -484,9 +495,12 @@ input[type="number"]::-webkit-inner-spin-button {
     width: 72px;
     height: 72px;
   }
-  .header-bar .page-image {
-    width: 88px;
-    height: 88px;
+  .site-header:has(> .header-brand) {
+    column-gap: var(--space-3);
+  }
+  .site-header > .header-brand .page-image {
+    width: 104px;
+    height: 104px;
   }
   .profile-links {
     grid-column: 1 / -1;

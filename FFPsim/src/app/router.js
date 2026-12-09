@@ -102,8 +102,8 @@ export function createRouter(root, state) {
     tagline.textContent = "FFPsim: a simulator for two-dimensional quasi-steady falling plates";
     const spacer = document.createElement("span");
     spacer.className = "header-spacer";
-    bar.append(brand, tagline, spacer, displayToggles(appState, state, render));
-    header.append(bar, renderNav(routes, activeRoute));
+    bar.append(tagline, spacer, displayToggles(appState, state, render));
+    header.append(brand, bar, renderNav(routes, activeRoute));
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";

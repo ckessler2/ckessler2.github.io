@@ -114,8 +114,8 @@ export function createRouter(root, state) {
     const tagline = el("span", "site-tagline");
     tagline.append(`${APP_NAME}: a web interface for `, vehicle, " and Marabou, running in Docker");
     brand.append(title);
-    bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
-    header.append(bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
+    bar.append(tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
+    header.append(brand, bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";

@@ -581,3 +581,4 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tool headers: the logo (112 px, 88 on phones) replaces the bold title inside the `h1` (alt text is the name); taglines read "FFPsim: a simulator …", "vehicle_web_gui: a web interface …". Static SEO header in `vehicle_web_gui/index.html` unchanged.
 - Main page tool cards: logo full width above the text; text "Name: a …" for all three, no bold titles. Logos re-made at 512 px.
 - Retook `vehicle_web_gui/screenshot.png`. Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.
+- Header logo now spans the header (title bar and tabs): 136 px, 104 on phones; the `h1` moved out of `.header-bar` into the header grid. Screenshot retaken. Checked: npm test 19, smoke 63, all views at 1280/375.
