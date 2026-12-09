@@ -166,3 +166,48 @@
     padding: var(--space-3);
   }
 }
+
+/* Minimal: no boxes or lines on this page; white space separates the sections.
+   (The web tools keep light cards, so they read as things to click.) */
+
+.reading {
+  background: var(--surface);
+}
+
+.home {
+  padding-top: var(--space-6);
+  row-gap: 56px;
+}
+
+.home > .card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.reading .tool {
+  background: var(--bg);
+  border-color: transparent;
+}
+
+.reading .tool:hover {
+  border-color: var(--accent);
+}
+
+@media (min-width: 900px) {
+  .home {
+    column-gap: 64px;
+  }
+  .home > .home-tools {
+    padding: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .home {
+    padding-top: var(--space-5);
+    row-gap: 40px;
+  }
+}

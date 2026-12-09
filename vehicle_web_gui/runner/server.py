@@ -60,7 +60,8 @@ SITE = os.path.realpath(os.environ.get("VEHICLE_WEB_GUI_SITE", "/app/site"))  # 
 SITE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
               ".css": "text/css; charset=utf-8",
               ".vcl": "text/plain; charset=utf-8", ".onnx": "application/octet-stream", ".idx": "application/octet-stream",
-              ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png"}
+              ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+              ".woff2": "font/woff2"}
 START_TIMEOUT = float(os.environ.get("VEHICLE_WEB_GUI_START_TIMEOUT", "600"))  # to open the link at first
 IDLE_TIMEOUT = float(os.environ.get("VEHICLE_WEB_GUI_IDLE_TIMEOUT", "120"))  # seconds without a tab
 SHUTDOWN_GRACE = 10.0  # after the last tab closes, a reloaded page has this long to reconnect

@@ -532,3 +532,15 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   columns (text, then a 280 px sidebar that stays in view while scrolling); below that, Web tools
   sit between the intro and the publications. `index.html` (classes, `<aside>`),
   `style_index.css`. Checked at 1280 and 375 px, light and dark: no horizontal scroll.
+
+## 2026-12-09 — Minimal main page, hosted Inter
+
+- Owner chose the minimal look (D) without lines, and hosting Inter. Main page: no cards,
+  borders or dividers, white background, sections separated by space; web tools keep light
+  cards. `fonts/inter-latin(-italic).woff2` from @fontsource-variable/inter 5.3.1 (Latin subset,
+  variable weight, ~50 KB each) with `OFL.txt`; `@font-face` in `site.css`. Before, Inter showed
+  only where installed. `--accent-strong` #d93a3a behind white text (white on #ff6b6b was 2.8:1).
+- vehicle_web_gui: copies of `site.css` and `fonts/`, Dockerfile copies `fonts`, server serves
+  `.woff2`, sync test covers the fonts, smoke test fetches `/site.css` and the font (still 63).
+- Checked: every page loads the font (200, FontFace loaded), 1280 and 375 px, no horizontal
+  scroll, no page errors; npm test 19; smoke 63 on the rebuilt image.

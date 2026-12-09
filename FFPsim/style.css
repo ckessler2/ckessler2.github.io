@@ -128,8 +128,8 @@ body[data-theme="dark"] {
   min-width: 106px;
   padding: var(--space-2) var(--space-3);
   border: 0;
-  background: #ff6b6b;
-  color: #ffffff;
+  background: var(--accent-strong);
+  color: var(--on-accent);
   font-weight: 700;
 }
 

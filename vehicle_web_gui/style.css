@@ -336,8 +336,8 @@ body[data-theme="dark"] .segmented > .is-active {
 
 /* Copy buttons confirm with a tick; .is-primary marks a page's main action. */
 .copy-button.is-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   color: #fff;
   font-weight: 600;
 }

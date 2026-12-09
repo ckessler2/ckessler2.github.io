@@ -159,13 +159,15 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   tokens (dark mode from the system, or a page's toggle via `body[data-theme]`), Inter, type
   scale, 4/8 px spacing, and the shared header, tabs, footer, panels, `.run-button` /
   `.secondary-button` and `.field` (36 px, 44 px on touch screens). Page CSS holds only its own
-  rules (tools set denser text sizes). Main page: flat background, round photo, Web tools in a
-  sticky sidebar (below the intro on phones). `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
-  keeps it identical: after editing `site.css`, run `cp site.css vehicle_web_gui/`.
+  rules (tools set denser text sizes). Inter is hosted (`fonts/`, Latin, upright and italic,
+  OFL); buttons with white text use `--accent-strong` (#d93a3a, 4.5:1). Main page (owner,
+  2026-12-09): minimal, no boxes or lines on white, round photo, Web tools in a sticky sidebar
+  (below the intro on phones). `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
+  keeps it and `fonts/` identical: after editing, run `cp site.css vehicle_web_gui/` (and
+  `cp fonts/* vehicle_web_gui/fonts/`).
 
 **Open, waiting on the owner:**
-- cloud photo or flat background on the main page (flat for now; `figures/background.jpg`
-  is no longer used);
+- `figures/background.jpg` (3.7 MB) is no longer used: delete it?
 - photography page: scrolls sideways at 375 px; keep its own look or adopt `site.css`;
 
 - macOS (Apple Silicon) testing;

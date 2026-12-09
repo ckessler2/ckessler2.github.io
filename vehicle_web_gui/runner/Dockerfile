@@ -26,6 +26,7 @@ RUN ln -s vehicle-web-gui-verify /usr/local/bin/easynnv-verify
 # The page, served at http://127.0.0.1:8765/ (see server.py, serve_site).
 COPY index.html site.css style.css screenshot.png /app/site/
 COPY css /app/site/css
+COPY fonts /app/site/fonts
 COPY src /app/site/src
 COPY runner/example /app/site/runner/example
 

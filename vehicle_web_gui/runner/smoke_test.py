@@ -236,7 +236,8 @@ try:
     status, page = get("/")
     check("runner serves the page and the examples' files", status == 200 and b"vehicle_web_gui" in page
           and all(get(f"/runner/example/{f}")[0] == 200 for f in os.listdir(os.path.join(HERE, "example"))
-                  if not f.endswith(".js")))
+                  if not f.endswith(".js"))
+          and get("/site.css")[0] == 200 and get("/fonts/inter-latin.woff2")[0] == 200)
     check("page files only", get("/../server.py")[0] == 404 and get("/%2e%2e/server.py")[0] == 404
           and get("/runner/example/../../../server.py")[0] == 404)
     check("page needs the right Host", get("/", host="evil.example:8765")[0] == 403)
