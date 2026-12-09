@@ -1,27 +1,22 @@
 /* The main page only; the shared look is in site.css. */
 
-/* Web tools: one card each */
+/* Web tools: logo and one line each, no boxes */
 
 .tools {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-5);
 }
 
 .tool {
   display: grid;
   align-content: start;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  gap: var(--space-2);
   text-decoration: none;
 }
 
-.tool:hover {
-  color: inherit;
-  border-color: var(--accent);
+.tool:hover span {
+  color: var(--accent);
 }
 
 .tool span {
@@ -29,7 +24,7 @@
   font-size: var(--size-small);
 }
 
-/* A tool's image (its logo, with the name) fills the card's width above the text. */
+/* A tool's image (its logo, with the name) fills the column's width above the text. */
 .tool-image {
   width: 100%;
   height: auto;
@@ -119,30 +114,16 @@
   }
   .home-tools .tools {
     grid-template-columns: 1fr;
-    gap: var(--space-2);
-  }
-  .home-tools .tool {
-    padding: var(--space-3);
   }
 }
 
-/* Minimal: no boxes or lines on this page; white space separates the sections.
-   (The web tools keep light cards, so they read as things to click.) */
+/* Minimal: no boxes or lines on this page; white space separates the sections. */
 
 .home {
   padding-top: var(--space-6);
   row-gap: 56px;
 }
 
-
-.reading .tool {
-  background: var(--bg);
-  border-color: transparent;
-}
-
-.reading .tool:hover {
-  border-color: var(--accent);
-}
 
 @media (min-width: 900px) {
   .home {

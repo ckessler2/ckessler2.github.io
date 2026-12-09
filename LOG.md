@@ -584,3 +584,4 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Header logo now spans the header (title bar and tabs): 136 px, 104 on phones; the `h1` moved out of `.header-bar` into the header grid. Screenshot retaken. Checked: npm test 19, smoke 63, all views at 1280/375.
 - Main page and photography: the photo spans the name and the links (136 px, 104 on phones), links stay beside it on phones.
 - Phones: the profile photo is cropped portrait (104 px wide, header height) so it spans the name and links.
+- Main page sidebar: no boxes around entries; heading "Client-side web tools"; dropped "Work in progress, all running in the browser."
