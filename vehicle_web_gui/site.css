@@ -1,0 +1,459 @@
+/* The site's shared look: colours, type, spacing, and the parts every page uses (header, tabs,
+   footer, panels, buttons, fields). Linked by every page; vehicle_web_gui keeps a copy
+   (vehicle_web_gui/site.css, kept identical by its tests) because its Docker image holds only
+   that folder. Page-specific rules stay in each page's own stylesheet.
+   Dark mode follows the system setting, or a page's toggle (body[data-theme]). */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #efedef;
+  --border: #d8dee8;
+  --border-strong: #747f8a;
+  --text: #17212b;
+  --muted: #536373;
+  --accent: #ff6b6b;
+  --on-accent: #ffffff;
+  --shadow: 0 14px 36px rgba(18, 35, 52, 0.08);
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "Times New Roman", Times, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --size-small: 0.85rem;
+  --size-body: 1rem;
+  --size-h3: 1.15rem;
+  --size-h2: 1.4rem;
+  --size-h1: 1.9rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 10px;
+  --page-width: 820px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181c;
+    --surface: #1c2025;
+    --surface-2: #2d2f33;
+    --border: #3d4146;
+    --border-strong: #928f96;
+    --text: #f3f5f7;
+    --muted: #c6ced8;
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* A page's own toggle wins over the system setting. */
+body[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15181c;
+  --surface: #1c2025;
+  --surface-2: #2d2f33;
+  --border: #3d4146;
+  --border-strong: #928f96;
+  --text: #f3f5f7;
+  --muted: #c6ced8;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+}
+
+body[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #efedef;
+  --border: #d8dee8;
+  --border-strong: #747f8a;
+  --text: #17212b;
+  --muted: #536373;
+  --shadow: 0 14px 36px rgba(18, 35, 52, 0.08);
+}
+
+body[data-font-mode="serif"] {
+  --font: var(--font-serif);
+}
+
+/* Base */
+
+* {
+  box-sizing: border-box;
+}
+
+/* Keep the hidden attribute working on elements that set their own display. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--size-body);
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 { font-size: var(--size-h1); font-weight: 800; }
+h2 { font-size: var(--size-h2); font-weight: 700; }
+h3 { font-size: var(--size-h3); font-weight: 700; }
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+img {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 1em;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: var(--size-small);
+}
+
+.mono {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: var(--size-small);
+}
+
+.bullet-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* Layout: .page for reading pages, .site-shell for the tools */
+
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.site-shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: var(--space-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* children never widen the page */
+  gap: 20px;
+}
+
+.page-stack,
+.page-flow {
+  display: grid;
+  gap: 20px;
+}
+
+/* Long code lines scroll inside their block instead of widening the page. */
+.page-stack > *,
+.page-flow > * {
+  min-width: 0;
+}
+
+.card,
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card {
+  padding: var(--space-5);
+}
+
+.panel {
+  padding: var(--space-3);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+.toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.status {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* Header: title and tagline, optional settings on the right, optional tabs below */
+
+.site-header {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 14px 20px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.site-header:not(:has(.subtabs)) {
+  padding-bottom: 14px;
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+}
+
+.header-brand {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.site-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-tagline {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+
+.header-spacer {
+  flex: 1;
+}
+
+.header-checks {
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+.header-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.subtabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+  overflow-x: auto;
+}
+
+.subtab {
+  padding: 8px 10px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.subtab:hover {
+  color: var(--text);
+}
+
+.subtab.is-active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.site-footer {
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: var(--size-small);
+  text-align: center;
+}
+
+/* Buttons: .run-button for a page's main action, .secondary-button for the rest */
+
+.run-button,
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.run-button {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.run-button:disabled,
+.secondary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Fields: label on the left, input on the right */
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(62px, 88px);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.field label,
+.field .field-label {
+  grid-column: 1;
+  min-height: 0;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.field input,
+.field textarea,
+.field select {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.checkbox {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.checkbox input {
+  accent-color: var(--accent);
+}
+
+/* Fingers need bigger targets than mouse pointers. */
+@media (pointer: coarse) {
+  .run-button,
+  .secondary-button,
+  .field input,
+  .field select {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-shell {
+    padding: var(--space-3);
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --size-h1: 1.55rem;
+  }
+  .card {
+    padding: var(--space-4);
+  }
+  .site-header {
+    padding: 10px 14px 0;
+  }
+  .site-header:not(:has(.subtabs)) {
+    padding-bottom: 10px;
+  }
+  .header-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    row-gap: 4px;
+  }
+  .site-title {
+    font-size: 1.1rem;
+  }
+  .site-tagline {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .header-spacer {
+    display: none;
+  }
+  .header-checks {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

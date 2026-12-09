@@ -1,4 +1,4 @@
-// Navigation tabs (styles: .subtabs in style.css). The router decides which rows to show.
+// Navigation tabs (styles: .subtabs in site.css). The router decides which rows to show.
 
 function link(href, text, className, current) {
   const a = document.createElement("a");

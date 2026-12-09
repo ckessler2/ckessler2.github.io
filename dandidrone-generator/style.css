@@ -1,12 +1,16 @@
 /* The Dandidrone generator only; the shared look is in ../site.css. */
 
+.site-shell {
+  max-width: 900px;
+}
+
 .controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-3) var(--space-4);
 }
 
-.controls .check,
+.controls .checkbox,
 .buttons,
 .status {
   grid-column: 1 / -1;
@@ -21,6 +25,7 @@
 .status {
   margin: 0;
   min-height: 1.5em;
+  white-space: normal;
   color: var(--muted);
   font-size: var(--size-small);
 }

@@ -509,3 +509,19 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   (drops a 3.7 MB image). Dandidrone: shared header, footer, fields and buttons (coral, not
   blue), status colour by class so dark mode works, preview follows the theme.
 - Checked at 1280 and 375 px, light and dark: no horizontal scroll, no page errors.
+
+## 2026-12-09 — FFPsim and vehicle_web_gui on site.css
+
+- Moved the two apps' shared rules (41 identical ones plus 5 near-identical: tokens, header, tabs,
+  footer, panels, fields, buttons) into `site.css`; renamed their tokens to the shared names
+  (`--surface`, `--surface-2`, `--size-body`, `--space-*`, …) in CSS and JS. Each app's
+  `style.css` keeps its own rules and denser text sizes. FFPsim 838 → 520 lines,
+  vehicle_web_gui `style.css` 687 → 392. Dandidrone now uses the apps' header and field markup.
+- vehicle_web_gui keeps a copy (`vehicle_web_gui/site.css`, copied by the Dockerfile) because its
+  build context is that folder; `tests/site-css.test.js` fails if the copy differs.
+- Visible changes: coral link underlines in the apps, flat dark background (no gradient),
+  `ui-monospace` for code, slightly roomier padding (4/8 px grid), buttons and fields 44 px on
+  touch screens. Fixed FFPsim's export filename labels (squeezed into a narrow column).
+- Checked: before/after screenshots of FFPsim (simulator, source), vehicle_web_gui (Get started,
+  About, app with results) at 1280 light/dark and 375 px; no horizontal scroll, no page errors.
+  npm test 19; smoke test 63 on the rebuilt image (serves site.css).

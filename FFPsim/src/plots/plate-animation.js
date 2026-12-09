@@ -260,7 +260,7 @@ function createRange(id, { min, max, step }) {
   const valueText = document.createElement("span");
   Object.assign(valueText.style, {
     fontFamily: "var(--font-mono)",
-    fontSize: "var(--font-size-small)",
+    fontSize: "var(--size-small)",
     minWidth: "4.2em",
     textAlign: "right",
   });
@@ -353,7 +353,7 @@ export function createPlateAnimation() {
     display: "grid",
     gap: "8px",
     padding: "12px",
-    background: "var(--panel)",
+    background: "var(--surface)",
     border: "1px solid var(--border)",
     boxShadow: "var(--shadow)",
   });
@@ -549,9 +549,9 @@ export function createPlateAnimation() {
       bottom: "8px",
       padding: "2px 6px",
       fontFamily: "var(--font-mono)",
-      fontSize: "var(--font-size-small)",
+      fontSize: "var(--size-small)",
       color: "var(--text)",
-      background: "var(--panel)",
+      background: "var(--surface)",
       opacity: "0.85",
       pointerEvents: "none",
       whiteSpace: "nowrap",

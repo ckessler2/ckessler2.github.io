@@ -8,37 +8,39 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="card site-header">
-        <h1>Dandidrone generator</h1>
-        <p class="site-tagline">Outlines of filamentous structures from parameters</p>
+    <main class="site-shell">
+      <header class="site-header">
+        <div class="header-bar">
+          <h1 class="header-brand"><a class="site-title" href="./">Dandidrone generator</a></h1>
+          <span class="site-tagline">Outlines of filamentous structures from parameters</span>
+        </div>
       </header>
 
       <section class="card controls">
-        <label class="field">
-          Diameter (mm)
+        <div class="field">
+          <label for="diameter">Diameter (mm)</label>
           <input id="diameter" type="number" min="0.001" step="0.1" value="20" />
-        </label>
+        </div>
 
-        <label class="field">
-          Filament width (mm)
+        <div class="field">
+          <label for="width">Filament width (mm)</label>
           <input id="width" type="number" min="0.001" step="0.01" value="0.1" />
-        </label>
+        </div>
 
-        <label class="field">
-          Number of filaments
+        <div class="field">
+          <label for="count">Number of filaments</label>
           <input id="count" type="number" min="1" step="1" value="50" />
-        </label>
+        </div>
 
-        <label class="check">
+        <label class="checkbox">
           <input id="svg-solid" type="checkbox" checked />
           Solid outline
         </label>
 
         <div class="buttons">
-          <button id="generate" class="button primary" type="button">Generate</button>
-          <button id="export" class="button" type="button" disabled>Export DXF</button>
-          <button id="export-svg" class="button" type="button" disabled>Export SVG</button>
+          <button id="generate" class="run-button" type="button">Generate</button>
+          <button id="export" class="secondary-button" type="button" disabled>Export DXF</button>
+          <button id="export-svg" class="secondary-button" type="button" disabled>Export SVG</button>
         </div>
 
         <p id="status" class="status">Adjust values to update automatically.</p>

@@ -12,7 +12,7 @@
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--panel);
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 
@@ -53,7 +53,7 @@
 
 .vw-needs {
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 .vw-needs:empty {
@@ -81,7 +81,7 @@
 
 .vw-menu-item:hover,
 .vw-menu-item:focus-visible {
-  background: var(--control-fill);
+  background: var(--surface-2);
 }
 
 .vw-inputs-panel {
@@ -124,7 +124,7 @@
   padding: 5px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--text);
 }
 
@@ -178,7 +178,7 @@
   inset: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--text);
 }
 
@@ -246,9 +246,9 @@ body[data-theme="dark"] .vcl-num { color: #7ee787; }
   padding: 7px 9px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--control-fill);
+  background: var(--surface-2);
   font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -305,7 +305,7 @@ body[data-theme="dark"] .vcl-num { color: #7ee787; }
   border-left: 3px solid var(--warn);
   background: var(--warn-soft);
   border-radius: 0 6px 6px 0;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 .vw-rows {
@@ -387,7 +387,7 @@ details.vw-row[open] > summary .vw-row-head::after {
   max-height: 12em;
   margin: 0;
   overflow: auto;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -397,7 +397,7 @@ details.vw-row[open] > summary .vw-row-head::after {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   white-space: nowrap;
 }
 
@@ -415,7 +415,7 @@ details.vw-row[open] > summary .vw-row-head::after {
   border-radius: 0 6px 6px 0;
   background: color-mix(in srgb, var(--bad) 9%, transparent);
   font-family: var(--font-mono);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -424,7 +424,7 @@ details.vw-row[open] > summary .vw-row-head::after {
 .vw-queries > summary {
   cursor: pointer;
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 .vw-full[open] > summary,
@@ -435,7 +435,7 @@ details.vw-row[open] > summary .vw-row-head::after {
 .vw-output-text {
   margin: 0;
   max-height: 420px;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   white-space: pre;
   overflow-wrap: normal;
 }
@@ -523,7 +523,7 @@ details.vw-row[open] > summary .vw-row-head::after {
 .vw-menu-note {
   margin: 2px 8px 0;
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   max-width: 330px;
 }
 
@@ -552,7 +552,7 @@ details.vw-row[open] > summary .vw-row-head::after {
 
 .vw-example-group {
   margin: 8px 8px 2px;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
   font-weight: 600;
   max-width: 330px;
 }
@@ -596,8 +596,8 @@ details.vw-row[open] > summary .vw-row-head::after {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--control-fill);
-  font-size: var(--font-size-small);
+  background: var(--surface-2);
+  font-size: var(--size-small);
 }
 
 .cmd-settings .cmd-label {
@@ -607,7 +607,7 @@ details.vw-row[open] > summary .vw-row-head::after {
 
 .cmd-settings select,
 .cmd-settings input[type="text"] {
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--border-strong);
 }
 
@@ -635,7 +635,7 @@ body[data-theme="dark"] .landing-command .vw-command-text {
 p.cmd-wait {
   margin: 6px 0 0;
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 /* The screenshot (About page) */
@@ -654,7 +654,7 @@ p.cmd-wait {
 .landing-shot figcaption {
   margin-top: 6px;
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 .cmd-field {
@@ -673,7 +673,7 @@ p.cmd-wait {
   padding: 2px 6px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--panel);
+  background: var(--surface);
   color: inherit;
 }
 
@@ -747,7 +747,7 @@ p.cmd-wait {
 /* Counterexample renderers (renderers.js): a choice of Picture or Values, and the picture. */
 .vw-renderer {
   margin-bottom: 4px;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 .vw-figure {
@@ -762,7 +762,7 @@ p.cmd-wait {
 
 .vw-figure figcaption {
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 /* Queries (query-graph.js): each property's queries as a graph, and the text of the one picked. */
@@ -816,12 +816,12 @@ p.cmd-wait {
 }
 
 .vw-node.is-good rect {
-  fill: color-mix(in srgb, var(--ok) 15%, var(--panel));
+  fill: color-mix(in srgb, var(--ok) 15%, var(--surface));
   stroke: var(--ok);
 }
 
 .vw-node.is-bad rect {
-  fill: color-mix(in srgb, var(--bad) 15%, var(--panel));
+  fill: color-mix(in srgb, var(--bad) 15%, var(--surface));
   stroke: var(--bad);
 }
 
@@ -847,7 +847,7 @@ p.cmd-wait {
 .vw-query-text {
   margin: 0;
   max-height: 320px;
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 /* Train (train.js): its settings panel, and the trained networks after a run. */
@@ -911,7 +911,7 @@ p.cmd-wait {
 
 .vw-version-note {
   color: var(--muted);
-  font-size: var(--font-size-small);
+  font-size: var(--size-small);
 }
 
 .vw-steps {
