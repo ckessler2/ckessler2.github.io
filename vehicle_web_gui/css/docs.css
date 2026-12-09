@@ -79,16 +79,11 @@
 }
 
 .docs-toc-side {
-  padding: 14px 12px;
-  border-radius: 10px;
-  background: var(--bg);
+  padding: 4px 0;
 }
 
 .docs-toc-inline {
   margin: 16px 0 0;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--bg);
 }
 
 .docs-toc-inline .docs-toc-list {

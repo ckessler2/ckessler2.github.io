@@ -99,9 +99,6 @@ body[data-theme="dark"] {
 .accordion-group {
   display: grid;
   gap: 0;
-  background: var(--bg);
-  border-radius: 10px;
-  overflow: hidden;
 }
 
 .toolbar-main,
@@ -143,14 +140,13 @@ body[data-theme="dark"] {
 .accordion summary {
   list-style: none;
   cursor: pointer;
-  padding: var(--space-1) var(--space-4);
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   font-weight: 700;
   font-size: var(--size-body);
-  background: var(--surface-2);
   color: var(--text);
 }
 
@@ -175,11 +171,11 @@ body[data-theme="dark"] {
 }
 
 .accordion-body {
-  padding: var(--space-1) var(--space-4) var(--space-4);
+  padding: var(--space-1) 0 var(--space-4);
 }
 
 .results-stack .accordion-body {
-  padding: calc(var(--space-1) + 5px) calc(var(--space-4) + 5px) calc(var(--space-4) + 5px);
+  padding: calc(var(--space-1) + 5px) 0 calc(var(--space-4) + 5px);
 }
 
 .section-block {
@@ -356,9 +352,7 @@ body[data-theme="dark"] .accordion-title-math svg {
 }
 
 .stat-chip {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg);
+  padding: 0;
 }
 
 .stat-chip strong,
@@ -380,13 +374,6 @@ body[data-theme="dark"] .accordion-title-math svg {
 @media (max-width: 1100px) {
   .sim-layout {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-
-  .panel {
-    padding: var(--space-3);
   }
 }
 

@@ -230,13 +230,8 @@ input[type="number"]::-webkit-inner-spin-button {
   min-width: 0;
 }
 
-/* Minimal: no boxes or lines. A card is just a section on the page; a panel (a group of
-   controls or results) is a light fill. */
-.panel {
-  background: var(--bg);
-  border-radius: var(--radius);
-  padding: var(--space-3);
-}
+/* Minimal: no boxes or lines. Cards and panels are plain sections; white space divides them.
+   Only things you type into or read as code get a light fill. */
 
 .card > :last-child {
   margin-bottom: 0;

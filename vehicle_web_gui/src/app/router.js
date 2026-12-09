@@ -102,6 +102,9 @@ export function createRouter(root, state) {
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
     // The site title is every page's main heading (About has no title of its own).
+    const logo = el("img", "page-image");
+    logo.src = "logo.png";
+    logo.alt = "";
     const brand = el("h1", "header-brand");
     const title = el("a", "site-title", APP_NAME);
     title.href = "#/verify";
@@ -110,7 +113,7 @@ export function createRouter(root, state) {
     const tagline = el("span", "site-tagline");
     tagline.append("Web interface for ", vehicle, " and Marabou, running in Docker");
     brand.append(title);
-    bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
+    bar.append(logo, brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     header.append(bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
 
     const pageRoot = document.createElement("main");

@@ -568,3 +568,9 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - `site.css`: white page, header and `.card` without box, `.panel` a light fill; `.reading` rule gone (now the default). FFPsim, vehicle_web_gui (app, Get started, About) and Dandidrone: cards, shadows and divider lines removed; groups, toolbar, editor, code blocks and contents box use the `--bg` fill. Inputs, tables, popovers and pictures keep borders.
 - Retook `vehicle_web_gui/screenshot.png`. Main page pixel-identical.
 - Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.
+
+## 2026-12-09: Logos for FFPsim and vehicle_web_gui; no grey areas
+
+- Owner's final FFPsim logo and a new vehicle_web_gui logo (`vehicle_web_gui/logo.png`, in the Dockerfile and the smoke test) in their headers and on the main page's tool cards.
+- Removed the remaining grey fills that divided areas: `.panel`, FFPsim's setup groups and headings and result chips, vwg's toolbar (columns realigned; sticky on phones with a white background), Get started's options row, the About contents box, example steps, Dandidrone's preview. Kept: editor, code blocks, buttons, callouts.
+- Retook `vehicle_web_gui/screenshot.png`. Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.

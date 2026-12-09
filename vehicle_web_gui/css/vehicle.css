@@ -9,17 +9,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--bg);
 }
 
 /* Wide screens: two cells that line up with the editor and result columns below (.vw-layout).
-   The first column is 55% of the layout less the toolbar's padding and border, so the main
-   action starts exactly above the result pane. */
+   The first column plus the toolbar's 8 px gap equals the editor column plus the layout's
+   12 px gap (55% of the width less 12 px, plus 12 px), so the main action starts exactly
+   above the result pane. */
 .vw-toolbar {
   display: grid;
-  grid-template-columns: calc(55% - 1.5px) minmax(0, 1fr);
+  grid-template-columns: calc(55% - 2.6px) minmax(0, 1fr);
 }
 
 .vw-tools,
@@ -451,7 +449,8 @@ details.vw-row[open] > summary .vw-row-head::after {
     top: 0;
     z-index: 10;
     gap: 6px;
-    padding: 6px 8px;
+    padding: 6px 0;
+    background: var(--surface);
   }
 
   /* Narrow screens: one wrapping row, main action first. */
@@ -580,9 +579,6 @@ details.vw-row[open] > summary .vw-row-head::after {
   flex-wrap: wrap;
   gap: 8px 18px;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--surface-2);
   font-size: var(--size-small);
 }
 
@@ -902,9 +898,6 @@ p.cmd-wait {
 
 .vw-steps {
   margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--bg);
 }
 
 .vw-steps summary {

@@ -135,7 +135,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   example; a breaking release, or 60 days without a commit (GitHub pauses scheduled workflows;
   re-enable under Actions), leaves the last working image. Same in llms.txt and the README.
 - **Query graph drawn sideways** (property left, queries stacked right; and/or as small pills), so
-  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1118.
+  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1110.
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0, PyTorch 2.15.0):** 18 unit tests, smoke test 63 checks
   (68 on the training image), tutorial test (18 examples; 7 training rounds), browser checks at 1280 and 375 px
   (light and dark) with a folder, Train included.
@@ -160,14 +160,14 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   scale, 4/8 px spacing, and the shared header, tabs, footer, panels, `.run-button` /
   `.secondary-button` and `.field` (36 px, 44 px on touch screens). Page CSS holds only its own
   rules (tools set denser text sizes). Inter is hosted (`fonts/`, Latin, upright and italic,
-  OFL); accent sky blue (2026-12-09, owner: coral read like vwg's red "fails"): `--accent` #1d6fa5 (#6cb6e8 in dark mode), buttons `--accent-strong` #1d6fa5 in both modes (white text 5.4:1). Every page is minimal like the main page (owner, 2026-12-09): white background, no borders, shadows or dividing lines; `.card` is a plain section, `.panel` and tool groups a light `--bg` fill (inputs, tables and popovers keep borders). Main page (owner,
+  OFL); accent sky blue (2026-12-09, owner: coral read like vwg's red "fails"): `--accent` #1d6fa5 (#6cb6e8 in dark mode), buttons `--accent-strong` #1d6fa5 in both modes (white text 5.4:1). Every page is minimal like the main page (owner, 2026-12-09): white background, no borders, shadows, dividing lines or grey areas (owner: the UI is minimal enough without them); `.card` and `.panel` are plain sections. Only the code editor and code blocks keep a fill; inputs, tables and popovers keep borders. Main page (owner,
   2026-12-09): Dark mode checkbox (`theme.js`: system default, choice kept in localStorage `site-theme`), square photo, Web tools in a sticky sidebar
-  (below the intro on phones). Photography (2026-12-09, owner) uses the same head and switch, photos in two columns (one on phones). Each page gets a square image top left (`.page-image`: 96 px on reading pages, 56 px in tool headers); FFPsim has `FFPsim/logo.png` (also on its main-page tool card, `.tool-image`), others to follow. `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
+  (below the intro on phones). Photography (2026-12-09, owner) uses the same head and switch, photos in two columns (one on phones). Each page gets a square image top left (`.page-image`: 96 px on reading pages, 56 px in tool headers); FFPsim and vehicle_web_gui have `logo.png` in their folders (also on their main-page tool cards, `.tool-image`; vwg's is copied into the image and checked by the smoke test); Dandidrone to follow. `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
   keeps it and `fonts/` identical: after editing, run `cp site.css vehicle_web_gui/` (and
   `cp fonts/* vehicle_web_gui/fonts/`).
 
 **Open, waiting on the owner:**
-- images for vehicle_web_gui and the Dandidrone generator (owner);
+- image for the Dandidrone generator (owner);
 
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);
