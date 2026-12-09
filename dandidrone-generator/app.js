@@ -13,7 +13,7 @@ let autoGenerateTimer = null;
 
 function setStatus(message, isError = false) {
   statusEl.textContent = message;
-  statusEl.style.color = isError ? "#b00020" : "#1f2a37";
+  statusEl.classList.toggle("error", isError);
 }
 
 function normalizeAngle(angle) {

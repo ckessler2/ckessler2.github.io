@@ -155,7 +155,16 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   ACAS Xu 1_8 property 9): verify fails, weak training still fails, more training holds. CI runs
   their rounds (`tutorial_test.mjs … --training`). Folder 7,239 → 7,554 lines.
 
+- **Site design (2026-12-09, owner):** shared `site.css` (colour roles with system dark mode,
+  Inter, type scale, 4/8 px spacing, card, header, footer, 44 px buttons and fields, coral
+  accent). The main page (`style_index.css`) and Dandidrone use it: flat background, round photo,
+  left-aligned text, Web tools as three cards. FFPsim and vehicle_web_gui keep their own
+  `style.css` with the same values (moving them onto `site.css` is next, if wanted).
+
 **Open, waiting on the owner:**
+- cloud photo or flat background on the main page (flat for now; `figures/background.jpg`
+  is no longer used);
+- photography page: scrolls sideways at 375 px; keep its own look or adopt `site.css`;
 
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);

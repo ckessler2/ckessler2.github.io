@@ -4,47 +4,52 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dandidrone Outline Generator</title>
+    <link rel="stylesheet" href="../site.css" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="app">
-      <h1>Dandidrone outline generator</h1>
-      <p class="byline">by Colin Kessler (<a href="../">Homepage</a>)</p>
+    <main class="page">
+      <header class="card site-header">
+        <h1>Dandidrone generator</h1>
+        <p class="site-tagline">Outlines of filamentous structures from parameters</p>
+      </header>
 
-      <section class="panel controls">
-        <label>
+      <section class="card controls">
+        <label class="field">
           Diameter (mm)
           <input id="diameter" type="number" min="0.001" step="0.1" value="20" />
         </label>
 
-        <label>
+        <label class="field">
           Filament width (mm)
           <input id="width" type="number" min="0.001" step="0.01" value="0.1" />
         </label>
 
-        <label>
+        <label class="field">
           Number of filaments
           <input id="count" type="number" min="1" step="1" value="50" />
         </label>
 
-        <label class="checkbox-row">
+        <label class="check">
           <input id="svg-solid" type="checkbox" checked />
           Solid outline
         </label>
 
         <div class="buttons">
-          <button id="generate" type="button">Generate</button>
-          <button id="export" type="button" disabled>Export DXF</button>
-          <button id="export-svg" type="button" disabled>Export SVG</button>
+          <button id="generate" class="button primary" type="button">Generate</button>
+          <button id="export" class="button" type="button" disabled>Export DXF</button>
+          <button id="export-svg" class="button" type="button" disabled>Export SVG</button>
         </div>
 
         <p id="status" class="status">Adjust values to update automatically.</p>
       </section>
 
-      <section class="panel">
+      <section class="card">
         <h2>Preview</h2>
         <svg id="preview" viewBox="-1 -1 2 2" aria-label="Generated dandelion outline"></svg>
       </section>
+
+      <footer class="site-footer">By Colin Kessler (<a href="../">Homepage</a>) · <a href="https://github.com/ckessler2/ckessler2.github.io/tree/main/dandidrone-generator">Source</a></footer>
     </main>
 
     <script type="module" src="./app.js"></script>

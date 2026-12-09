@@ -1,211 +1,129 @@
+/* The main page only; the shared look is in site.css. */
 
-body {
-    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    text-transform: none;
-    text-align: justify;
-    padding: 20px;
-    width: 100%;  /* Set this to the desired width based on your A4 calculation */
-    max-width: 940px;
-    margin: 20px auto;
-    box-sizing: border-box;
-
-    background-image: url('figures/background.jpg'); /* Sets the background image */
-    background-size: cover; /* Ensures the background image covers the entire element */
-    background-position: center; /* Centers the background image */
-    background-repeat: no-repeat; /* Prevents the background image from repeating */
-    min-height: 50vh; /* Optional: Ensure the body covers at least the whole viewport height */
-
+.profile {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
 }
 
-.main-container {
-    position: relative;  /* Base positioning for absolute children */
-    width: 100%;
-    max-width: 900px;
-    margin-top: 30px;
-    padding: 1%;
-    box-sizing: border-box;
-    overflow: hidden;  /* Keeps the background layer within the container bounds */
-    border: 1px solid #d8dee8;
-    border-radius: 10px;
-    }
-
-.background-layer {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-color: rgba(236, 236, 236, 0.92);
-    z-index: 0;
+.profile-photo {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
 }
 
-.content-layer {
-    position: relative; /* Ensures content is positioned above background */
-    z-index: 1;  /* Higher than background-layer */
-    padding: 20px;
-    /* Ensure all content margins, padding are handled here */
+.profile-text h1 {
+  margin-bottom: var(--space-1);
 }
 
-.content-layer > *:first-child {
-    margin-top: 0;
+.profile-text p {
+  margin: 0;
 }
 
-
-
-.conference-proceeding {
-    display: grid;
-    grid-template-columns: 140px 1fr;
-    grid-template-areas:
-        "image title"
-        "image text";
-    column-gap: 20px;
-    align-items: start;
-    margin: 12px 0 18px;
-    padding: 14px;
-    border: 1px solid #d8dee8;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.5);
+.profile-links {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
 }
 
-.conference-proceeding .image {
-    grid-area: image;
-    width: 140px;
-    height: auto;
+.profile-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
 }
 
-.conference-proceeding .proc-title {
-    grid-area: title;
-    margin: 0;
-    text-align: left; /* body text is justified; titles shouldn't stretch */
+/* Web tools: one card each */
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
 }
 
-.text-content {
-    grid-area: text;
-    text-align: left;
+.tool {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-decoration: none;
 }
 
-
-
-
-.header-content {
-    width: 100%;
-    box-sizing: border-box;
-    max-width: 900px;
-    padding: 12px 20px;
-    border: 1px solid #d8dee8;
-    border-radius: 10px;
-    background-color: rgba(236, 236, 236, 0.92);
-    position: relative;
+.tool:hover {
+  color: inherit;
+  border-color: var(--accent);
 }
 
-/* Leave room on the left so text never runs under the photo */
-/* Room for the photo (~83px wide at the header's usual height) plus a gap */
-.header-text {
-    padding-left: 108px;
+.tool span {
+  color: var(--muted);
+  font-size: var(--size-small);
 }
 
-/* Pinned to the left edge; height fills the card's padding box, width follows the photo's aspect ratio */
-.header-photo {
-    position: absolute;
-    top: 12px;
-    bottom: 12px;
-    left: 12px;
-    height: calc(100% - 24px);
-    width: auto;
+/* Publications and talks: picture, title, details */
+
+.item {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-areas:
+    "image title"
+    "image text";
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-5);
 }
 
-.header-content h1 {
-    margin: 0;
+.item-image {
+  grid-area: image;
+  width: 120px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
-.header-subtitle {
-    margin: 6px 0 12px;
+.item-title {
+  grid-area: title;
+  margin: 0;
+  font-size: var(--size-body);
+  line-height: 1.35;
 }
 
-.header-links {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    flex-wrap: wrap;
+.item-text {
+  grid-area: text;
+  color: var(--muted);
+  font-size: var(--size-small);
 }
 
-/* All links: standard link blue (also once visited), no underline */
-a {
-    color: LinkText;
-    text-decoration: none;
+.item-text p {
+  margin: 0;
 }
 
-.apps-dropdown {
-    position: relative;
+.card h3 {
+  margin-top: var(--space-5);
 }
 
-.apps-dropdown summary {
-    color: LinkText; /* same blue as an unvisited link */
-    cursor: pointer;
-    list-style: none;
-}
-
-.apps-dropdown summary::-webkit-details-marker {
-    display: none;
-}
-
-.apps-dropdown summary::after {
-    content: " ▾";
-}
-
-.dropdown-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    min-width: 200px;
-    width: max-content; /* fit the longest link instead of wrapping (Chrome) */
-    text-align: left;   /* don't inherit the page's justified text */
-    display: none;
-    background: rgba(236, 236, 236, 0.98);
-    border: 1px solid #d8dee8;
-    border-radius: 8px;
-    padding: 8px 10px;
-    z-index: 20;
-}
-
-.apps-dropdown[open] .dropdown-menu {
-    display: grid;
-    gap: 8px;
-}
-
-hr {
-    border: none;         /* Removes default border styles */
-    height: 1px;          /* Sets the height of the HR line */
-    background-color: rgb(0, 0, 0); /* Makes the HR line solid black */
-    margin: 20px 0;       /* Adds vertical spacing above and below the HR line */
-}
-
-@media (max-width: 600px) {
-    body {
-        padding: 8px;
-        margin: 10px auto;
-    }
-    .content-layer {
-        padding: 16px;
-    }
-    /* Photo stays beside the text. The text wraps onto more lines here, so the
-       header (and the photo, which matches its height) gets taller and wider. */
-    .header-content {
-        padding: 12px;
-    }
-    .header-text {
-        padding-left: 130px;
-    }
-    .conference-proceeding {
-        display: grid;
-        grid-template-columns: 84px 1fr;
-        grid-template-areas:
-            "image title"
-            "image text";
-        column-gap: 12px;
-        align-items: start;
-    }
-    .conference-proceeding .image {
-        width: 84px;
-    }
-    .conference-proceeding .text-content p {
-        margin-top: 0;
-    }
+@media (max-width: 520px) {
+  .profile {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+  }
+  .profile-photo {
+    width: 72px;
+    height: 72px;
+  }
+  .profile-links {
+    grid-column: 1 / -1;
+  }
+  .item {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+  }
+  .item-image {
+    width: 72px;
+  }
 }

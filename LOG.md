@@ -496,3 +496,16 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Tests: 18 unit; smoke 63 / 68; tutorial test 18 of 18; `--training` 7 of 7 rounds; browser,
   tiny at 1280 px, ACAS and two points at 375 px (dark): verify, train, verify, switch back,
   results per version, no horizontal scroll, no page errors. Folder 7,239 → 7,554 lines.
+
+## 2026-12-09 — Shared site design
+
+- Asked (owner): a more coherent look across the main page, FFPsim, vehicle_web_gui and the
+  Dandidrone generator, staying lightweight and phone-friendly. Advised against Carbon/Material
+  as frameworks; borrowed their idea of a small token set instead.
+- Built `site.css` (new, ~230 lines): tokens, dark mode from the system setting, card, header,
+  footer, button, field and checkbox styles. Main page (`index.html`, `style_index.css`
+  rewritten): photo no longer covers the name at 375 px, left-aligned text, accent-underlined
+  links, Web tools dropdown replaced by three cards, publication items restyled, flat background
+  (drops a 3.7 MB image). Dandidrone: shared header, footer, fields and buttons (coral, not
+  blue), status colour by class so dark mode works, preview follows the theme.
+- Checked at 1280 and 375 px, light and dark: no horizontal scroll, no page errors.
