@@ -575,3 +575,9 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Removed the remaining grey fills that divided areas: `.panel`, FFPsim's setup groups and headings and result chips, vwg's toolbar (columns realigned; sticky on phones with a white background), Get started's options row, the About contents box, example steps, Dandidrone's preview. Kept: editor, code blocks, buttons, callouts.
 - Retook `vehicle_web_gui/screenshot.png`. Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.
 - Logos re-made keeping the owner's transparent backgrounds (were flattened onto white by mistake).
+
+## 2026-12-09: Logos as titles
+
+- Tool headers: the logo (112 px, 88 on phones) replaces the bold title inside the `h1` (alt text is the name); taglines read "FFPsim: a simulator …", "vehicle_web_gui: a web interface …". Static SEO header in `vehicle_web_gui/index.html` unchanged.
+- Main page tool cards: logo full width above the text; text "Name: a …" for all three, no bold titles. Logos re-made at 512 px.
+- Retook `vehicle_web_gui/screenshot.png`. Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.

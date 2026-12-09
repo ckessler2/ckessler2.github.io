@@ -101,19 +101,20 @@ export function createRouter(root, state) {
     const shell = el("div", "site-shell");
     const header = el("header", "site-header");
     const bar = el("div", "header-bar");
-    // The site title is every page's main heading (About has no title of its own).
+    // The logo is every page's main heading: its alt text is the name (About has no title of its own).
     const logo = el("img", "page-image");
     logo.src = "logo.png";
-    logo.alt = "";
+    logo.alt = APP_NAME;
     const brand = el("h1", "header-brand");
-    const title = el("a", "site-title", APP_NAME);
+    const title = el("a", "site-title");
     title.href = "#/verify";
+    title.append(logo);
     const vehicle = el("a", "inline-link", "Vehicle");
     vehicle.href = "https://vehicle-lang.readthedocs.io/";
     const tagline = el("span", "site-tagline");
-    tagline.append("Web interface for ", vehicle, " and Marabou, running in Docker");
+    tagline.append(`${APP_NAME}: a web interface for `, vehicle, " and Marabou, running in Docker");
     brand.append(title);
-    bar.append(logo, brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
+    bar.append(brand, tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
     header.append(bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
 
     const pageRoot = document.createElement("main");

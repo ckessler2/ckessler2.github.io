@@ -82,24 +82,27 @@ export function createRouter(root, state) {
     const shell = document.createElement("div");
     shell.className = "site-shell";
 
-    // Header: the logo, the title and its tagline, the display toggles, then the tabs.
+    // Header: the logo (the title), the tagline, the display toggles, then the tabs.
     const header = document.createElement("header");
     header.className = "site-header";
     const bar = document.createElement("div");
     bar.className = "header-bar";
+    // The logo carries the name (its alt text is the page's main heading).
     const logo = document.createElement("img");
     logo.className = "page-image";
     logo.src = "logo.png";
-    logo.alt = "";
+    logo.alt = "FFPsim";
     const brand = document.createElement("h1");
     brand.className = "header-brand";
-    brand.append(link("FFPsim", "#/quiescent", "site-title"));
+    const home = link("", "#/quiescent", "site-title");
+    home.append(logo);
+    brand.append(home);
     const tagline = document.createElement("span");
     tagline.className = "site-tagline";
-    tagline.textContent = "Simulator for two-dimensional quasi-steady falling plates";
+    tagline.textContent = "FFPsim: a simulator for two-dimensional quasi-steady falling plates";
     const spacer = document.createElement("span");
     spacer.className = "header-spacer";
-    bar.append(logo, brand, tagline, spacer, displayToggles(appState, state, render));
+    bar.append(brand, tagline, spacer, displayToggles(appState, state, render));
     header.append(bar, renderNav(routes, activeRoute));
 
     const pageRoot = document.createElement("main");

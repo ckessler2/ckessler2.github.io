@@ -427,8 +427,8 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .header-bar .page-image {
-  width: 56px;
-  height: 56px;
+  width: 112px;
+  height: 112px;
 }
 
 .profile-text h1 {
@@ -485,8 +485,8 @@ input[type="number"]::-webkit-inner-spin-button {
     height: 72px;
   }
   .header-bar .page-image {
-    width: 44px;
-    height: 44px;
+    width: 88px;
+    height: 88px;
   }
   .profile-links {
     grid-column: 1 / -1;
