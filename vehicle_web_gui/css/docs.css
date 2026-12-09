@@ -80,17 +80,15 @@
 
 .docs-toc-side {
   padding: 14px 12px;
-  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  background: var(--bg);
 }
 
 .docs-toc-inline {
   margin: 16px 0 0;
   padding: 12px 14px;
-  border: 1px solid var(--border);
   border-radius: 8px;
+  background: var(--bg);
 }
 
 .docs-toc-inline .docs-toc-list {
@@ -125,8 +123,7 @@
 }
 
 .docs-section + .docs-section {
-  margin-top: 10px;
-  border-top: 1px solid var(--border);
+  margin-top: 24px;
 }
 
 .docs-article .docs-section > h2 {

@@ -36,18 +36,6 @@ body[data-theme="dark"] {
   --plot-marker: #ff6b6b;
 }
 
-.hero-panel,
-.page-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  border-radius: 10px;
-}
-
-.hero-panel,
-.page-card {
-  padding: var(--space-5);
-}
 
 .page-card h2:first-child,
 .hero-panel h2:first-child,
@@ -111,9 +99,7 @@ body[data-theme="dark"] {
 .accordion-group {
   display: grid;
   gap: 0;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  background: var(--bg);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -203,7 +189,6 @@ body[data-theme="dark"] {
 
 .section-block + .section-block {
   padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 
 .section-heading {
@@ -372,8 +357,8 @@ body[data-theme="dark"] .accordion-title-math svg {
 
 .stat-chip {
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  background: var(--panel-alt);
+  border-radius: 8px;
+  background: var(--bg);
 }
 
 .stat-chip strong,
@@ -400,8 +385,6 @@ body[data-theme="dark"] .accordion-title-math svg {
 
 @media (max-width: 640px) {
 
-  .hero-panel,
-  .page-card,
   .panel {
     padding: var(--space-3);
   }
@@ -414,8 +397,8 @@ body[data-theme="dark"] .accordion-title-math svg {
 
 .equation-item {
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  background: var(--panel-alt);
+  border-radius: 8px;
+  background: var(--bg);
 }
 
 .equation-math {
@@ -425,8 +408,8 @@ body[data-theme="dark"] .accordion-title-math svg {
 .code-block {
   margin: 0;
   padding: 14px;
-  border: 1px solid var(--border);
-  background: var(--panel-alt);
+  border-radius: 8px;
+  background: var(--bg);
   overflow-x: auto;
 }
 

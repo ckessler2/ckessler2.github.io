@@ -18,16 +18,6 @@ body[data-theme="dark"] {
   --plot-trajectory: #5ec8ff;
 }
 
-.page-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  border-radius: 10px;
-}
-
-.page-card {
-  padding: var(--space-5);
-}
 
 .page-card h2:first-child,
 .panel h2:first-child,
@@ -187,7 +177,6 @@ body[data-theme="dark"] {
 
 .output-box {
   padding: 8px 10px;
-  border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
   overflow-wrap: anywhere;

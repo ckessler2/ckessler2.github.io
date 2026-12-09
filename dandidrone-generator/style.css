@@ -34,9 +34,8 @@
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--bg);
 }
 
 #preview g {

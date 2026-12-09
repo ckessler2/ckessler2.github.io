@@ -112,7 +112,7 @@ body[data-font-mode="serif"] {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font-family: var(--font);
   font-size: var(--size-body);
@@ -230,19 +230,11 @@ input[type="number"]::-webkit-inner-spin-button {
   min-width: 0;
 }
 
-.card,
+/* Minimal: no boxes or lines. A card is just a section on the page; a panel (a group of
+   controls or results) is a light fill. */
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--bg);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
-.card {
-  padding: var(--space-5);
-}
-
-.panel {
   padding: var(--space-3);
 }
 
@@ -269,15 +261,6 @@ input[type="number"]::-webkit-inner-spin-button {
   position: relative;
   display: grid;
   gap: 4px;
-  padding: 14px 20px 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.site-header:not(:has(.subtabs)) {
-  padding-bottom: 14px;
 }
 
 .header-bar {
@@ -433,11 +416,6 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Fingers need bigger targets than mouse pointers. */
 /* Page head: image, name, links (main page, photography) */
 
-/* Reading pages (main page, photography): plain page background, no boxes. */
-.reading {
-  background: var(--surface);
-}
-
 .profile {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
@@ -520,15 +498,6 @@ input[type="number"]::-webkit-inner-spin-button {
   }
   :root {
     --size-h1: 1.55rem;
-  }
-  .card {
-    padding: var(--space-4);
-  }
-  .site-header {
-    padding: 10px 14px 0;
-  }
-  .site-header:not(:has(.subtabs)) {
-    padding-bottom: 10px;
   }
   .header-bar {
     flex-wrap: wrap;

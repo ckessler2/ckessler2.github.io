@@ -562,3 +562,9 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 ## 2026-12-09: New FFPsim logo, also on the main page
 
 - Replaced `FFPsim/logo.png` with the owner's new drawing; the main page's FFPsim tool card shows it (48 px, `.tool-image`). Checked at 1280/375, light and dark.
+
+## 2026-12-09: Every page minimal, like the main page
+
+- `site.css`: white page, header and `.card` without box, `.panel` a light fill; `.reading` rule gone (now the default). FFPsim, vehicle_web_gui (app, Get started, About) and Dandidrone: cards, shadows and divider lines removed; groups, toolbar, editor, code blocks and contents box use the `--bg` fill. Inputs, tables, popovers and pictures keep borders.
+- Retook `vehicle_web_gui/screenshot.png`. Main page pixel-identical.
+- Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.
