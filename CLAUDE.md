@@ -135,7 +135,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   example; a breaking release, or 60 days without a commit (GitHub pauses scheduled workflows;
   re-enable under Actions), leaves the last working image. Same in llms.txt and the README.
 - **Query graph drawn sideways** (property left, queries stacked right; and/or as small pills), so
-  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1092.
+  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1184.
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0, PyTorch 2.15.0):** 18 unit tests, smoke test 63 checks
   (68 on the training image), tutorial test (18 examples; 7 training rounds), browser checks at 1280 and 375 px
   (light and dark) with a folder, Train included.
