@@ -558,3 +558,7 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Shared head styles (`.profile`, `.page-image`, `.theme-check`, `.reading`) moved to `site.css`; switch script to `theme.js`.
 - Main page photo square again. FFPsim header shows the owner's placeholder logo (`FFPsim/logo.png`, 224 px, 6 KB).
 - Checked: npm test 19, smoke 63, browser 1280/375 light and dark (no scroll, no errors).
+
+## 2026-12-09: New FFPsim logo, also on the main page
+
+- Replaced `FFPsim/logo.png` with the owner's new drawing; the main page's FFPsim tool card shows it (48 px, `.tool-image`). Checked at 1280/375, light and dark.
