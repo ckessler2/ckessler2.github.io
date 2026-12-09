@@ -431,6 +431,62 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 /* Fingers need bigger targets than mouse pointers. */
+/* Page head: image, name, links (main page, photography) */
+
+/* Reading pages (main page, photography): plain page background, no boxes. */
+.reading {
+  background: var(--surface);
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+}
+
+/* Every page's image (photo or logo) sits top left, square. */
+.page-image {
+  display: block;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+}
+
+.header-bar .page-image {
+  width: 56px;
+  height: 56px;
+}
+
+.profile-text h1 {
+  margin-bottom: var(--space-1);
+}
+
+.profile-text p {
+  margin: 0;
+}
+
+.profile-links {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.profile-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+}
+
+.theme-check {
+  margin-left: auto;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
 @media (pointer: coarse) {
   .run-button,
   .secondary-button,
@@ -447,6 +503,21 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 @media (max-width: 520px) {
+  .profile {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+  }
+  .page-image {
+    width: 72px;
+    height: 72px;
+  }
+  .header-bar .page-image {
+    width: 44px;
+    height: 44px;
+  }
+  .profile-links {
+    grid-column: 1 / -1;
+  }
   :root {
     --size-h1: 1.55rem;
   }

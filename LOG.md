@@ -551,3 +551,10 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Main page: "Dark mode" checkbox in the profile links; follows the system until ticked, remembered in localStorage.
 - Deleted `figures/background.jpg` (unused). Retook `vehicle_web_gui/screenshot.png`.
 - Checked: npm test 19, smoke test 63, browser 1280/375 light and dark on all pages (no scroll, no errors), switch both ways and after reload.
+
+## 2026-12-09: Photography on site.css, square images, FFPsim logo
+
+- Photography page rebuilt on `site.css` (`style_photography.css` 200 → 54 lines): main page's head, Dark mode switch, two-column grid (one on phones), lazy images; dropped Font Awesome and the Sora font. No more sideways scroll at 375 px.
+- Shared head styles (`.profile`, `.page-image`, `.theme-check`, `.reading`) moved to `site.css`; switch script to `theme.js`.
+- Main page photo square again. FFPsim header shows the owner's placeholder logo (`FFPsim/logo.png`, 224 px, 6 KB).
+- Checked: npm test 19, smoke 63, browser 1280/375 light and dark (no scroll, no errors).

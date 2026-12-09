@@ -1,49 +1,5 @@
 /* The main page only; the shared look is in site.css. */
 
-.profile {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-3) var(--space-5);
-  align-items: center;
-}
-
-.profile-photo {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-
-.profile-text h1 {
-  margin-bottom: var(--space-1);
-}
-
-.profile-text p {
-  margin: 0;
-}
-
-.profile-links {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-}
-
-.profile-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  font-weight: 600;
-}
-
-.theme-check {
-  margin-left: auto;
-  min-height: 32px;
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
 /* Web tools: one card each */
 
 .tools {
@@ -115,17 +71,6 @@
 }
 
 @media (max-width: 520px) {
-  .profile {
-    grid-template-columns: 72px minmax(0, 1fr);
-    gap: var(--space-3) var(--space-4);
-  }
-  .profile-photo {
-    width: 72px;
-    height: 72px;
-  }
-  .profile-links {
-    grid-column: 1 / -1;
-  }
   .item {
     grid-template-columns: 72px minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
@@ -176,10 +121,6 @@
 
 /* Minimal: no boxes or lines on this page; white space separates the sections.
    (The web tools keep light cards, so they read as things to click.) */
-
-.reading {
-  background: var(--surface);
-}
 
 .home {
   padding-top: var(--space-6);

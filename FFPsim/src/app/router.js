@@ -82,11 +82,15 @@ export function createRouter(root, state) {
     const shell = document.createElement("div");
     shell.className = "site-shell";
 
-    // Header: the title and its tagline, the display toggles, then the tabs.
+    // Header: the logo, the title and its tagline, the display toggles, then the tabs.
     const header = document.createElement("header");
     header.className = "site-header";
     const bar = document.createElement("div");
     bar.className = "header-bar";
+    const logo = document.createElement("img");
+    logo.className = "page-image";
+    logo.src = "logo.png";
+    logo.alt = "";
     const brand = document.createElement("h1");
     brand.className = "header-brand";
     brand.append(link("FFPsim", "#/quiescent", "site-title"));
@@ -95,7 +99,7 @@ export function createRouter(root, state) {
     tagline.textContent = "Simulator for two-dimensional quasi-steady falling plates";
     const spacer = document.createElement("span");
     spacer.className = "header-spacer";
-    bar.append(brand, tagline, spacer, displayToggles(appState, state, render));
+    bar.append(logo, brand, tagline, spacer, displayToggles(appState, state, render));
     header.append(bar, renderNav(routes, activeRoute));
 
     const pageRoot = document.createElement("main");

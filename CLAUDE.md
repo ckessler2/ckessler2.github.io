@@ -155,19 +155,19 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   ACAS Xu 1_8 property 9): verify fails, weak training still fails, more training holds. CI runs
   their rounds (`tutorial_test.mjs … --training`). Folder 7,239 → 7,554 lines.
 
-- **Site design (2026-12-09, owner):** every page but photography links `site.css`: colour
+- **Site design (2026-12-09, owner):** every page links `site.css`: colour
   tokens (dark mode from the system, or a page's toggle via `body[data-theme]`), Inter, type
   scale, 4/8 px spacing, and the shared header, tabs, footer, panels, `.run-button` /
   `.secondary-button` and `.field` (36 px, 44 px on touch screens). Page CSS holds only its own
   rules (tools set denser text sizes). Inter is hosted (`fonts/`, Latin, upright and italic,
   OFL); accent sky blue (2026-12-09, owner: coral read like vwg's red "fails"): `--accent` #1d6fa5 (#6cb6e8 in dark mode), buttons `--accent-strong` #1d6fa5 in both modes (white text 5.4:1). Main page (owner,
-  2026-12-09): minimal, no boxes or lines on white, Dark mode checkbox (system default, choice kept in localStorage `site-theme`), round photo, Web tools in a sticky sidebar
-  (below the intro on phones). `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
+  2026-12-09): minimal, no boxes or lines on white, Dark mode checkbox (`theme.js`: system default, choice kept in localStorage `site-theme`), square photo, Web tools in a sticky sidebar
+  (below the intro on phones). Photography (2026-12-09, owner) uses the same head and switch, photos in two columns (one on phones). Each page gets a square image top left (`.page-image`: 96 px on reading pages, 56 px in tool headers); FFPsim has a placeholder `FFPsim/logo.png`, others to follow. `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
   keeps it and `fonts/` identical: after editing, run `cp site.css vehicle_web_gui/` (and
   `cp fonts/* vehicle_web_gui/fonts/`).
 
 **Open, waiting on the owner:**
-- photography page: scrolls sideways at 375 px; keep its own look or adopt `site.css`;
+- images for vehicle_web_gui and the Dandidrone generator (owner);
 
 - macOS (Apple Silicon) testing;
 - contacting the Vehicle team (owner will do it);

@@ -11,7 +11,7 @@
 <script>try { var t = localStorage.getItem("site-theme"); if (t) document.body.dataset.theme = t; } catch (e) {}</script>
 <main class="page home">
    <header class="card profile home-header">
-      <img class="profile-photo" src="photos/me_pp.jpg" alt="Photo of Colin Kessler">
+      <img class="page-image" style="object-position: 50% 20%" src="photos/me_pp.jpg" alt="Photo of Colin Kessler">
       <div class="profile-text">
          <h1>Colin Kessler</h1>
          <p class="muted">PhD Candidate<br>University of Edinburgh &amp; Heriot-Watt University</p>
@@ -77,20 +77,6 @@
 
    <footer class="site-footer home-footer">Colin Kessler · <a href="https://github.com/ckessler2/ckessler2.github.io">Source</a></footer>
 </main>
-<script>
-// Dark mode follows the system until the visitor ticks or unticks the box.
-(function () {
-   var box = document.getElementById("theme-switch");
-   var system = matchMedia("(prefers-color-scheme: dark)");
-   function show() { box.checked = (document.body.dataset.theme || (system.matches ? "dark" : "light")) === "dark"; }
-   box.addEventListener("change", function () {
-      var theme = box.checked ? "dark" : "light";
-      document.body.dataset.theme = theme;
-      try { localStorage.setItem("site-theme", theme); } catch (e) {}
-   });
-   system.addEventListener("change", show);
-   show();
-})();
-</script>
+<script src="/theme.js"></script>
 </body>
 </html>
