@@ -19,6 +19,7 @@ body {
   --plot-state-2: #ff7f11;
   --plot-state-3: #2e7d32;
   --plot-state-4: #9c27b0;
+  --plot-marker: #d93a3a;
 }
 
 body[data-theme="dark"] {
@@ -32,6 +33,7 @@ body[data-theme="dark"] {
   --plot-state-2: #ffb347;
   --plot-state-3: #6dff8b;
   --plot-state-4: #d78cff;
+  --plot-marker: #ff6b6b;
 }
 
 .hero-panel,

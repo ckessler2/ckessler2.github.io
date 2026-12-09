@@ -32,8 +32,8 @@
   --border-strong: #747f8a;
   --text: #17212b;
   --muted: #536373;
-  --accent: #ff6b6b;
-  --accent-strong: #d93a3a; /* behind white text: 4.5:1 */
+  --accent: #1d6fa5; /* sky blue: links, tabs, focus */
+  --accent-strong: #1d6fa5; /* behind white text (5.4:1), in both modes */
   --on-accent: #ffffff;
   --shadow: 0 14px 36px rgba(18, 35, 52, 0.08);
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -63,7 +63,7 @@
     --border-strong: #928f96;
     --text: #f3f5f7;
     --muted: #c6ced8;
-    --accent-strong: #ff6b6b;
+    --accent: #6cb6e8;
     --shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
   }
 }
@@ -78,7 +78,7 @@ body[data-theme="dark"] {
   --border-strong: #928f96;
   --text: #f3f5f7;
   --muted: #c6ced8;
-  --accent-strong: #ff6b6b;
+  --accent: #6cb6e8;
   --shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
 }
 
@@ -91,7 +91,7 @@ body[data-theme="light"] {
   --border-strong: #747f8a;
   --text: #17212b;
   --muted: #536373;
-  --accent-strong: #d93a3a;
+  --accent: #1d6fa5;
   --shadow: 0 14px 36px rgba(18, 35, 52, 0.08);
 }
 

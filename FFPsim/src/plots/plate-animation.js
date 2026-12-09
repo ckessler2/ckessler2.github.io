@@ -116,7 +116,7 @@ function readThemeColors() {
     path: read("--plot-trajectory", "#0f5b78"),
     edges: read("--plot-axis", "#17212b"),
     grid: read("--border", "#d8dee8"),
-    marker: read("--accent", "#ff6b6b"),
+    marker: read("--plot-marker", "#d93a3a"),
   };
 }
 

@@ -135,7 +135,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   example; a breaking release, or 60 days without a commit (GitHub pauses scheduled workflows;
   re-enable under Actions), leaves the last working image. Same in llms.txt and the README.
 - **Query graph drawn sideways** (property left, queries stacked right; and/or as small pills), so
-  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1154.
+  it fits the pane at 375 px and long query lists scroll down. Screenshot 2400×1164.
 - **Tested (Vehicle 0.30.0, Marabou 2.0.0, PyTorch 2.15.0):** 18 unit tests, smoke test 63 checks
   (68 on the training image), tutorial test (18 examples; 7 training rounds), browser checks at 1280 and 375 px
   (light and dark) with a folder, Train included.
@@ -160,14 +160,13 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   scale, 4/8 px spacing, and the shared header, tabs, footer, panels, `.run-button` /
   `.secondary-button` and `.field` (36 px, 44 px on touch screens). Page CSS holds only its own
   rules (tools set denser text sizes). Inter is hosted (`fonts/`, Latin, upright and italic,
-  OFL); buttons with white text use `--accent-strong` (#d93a3a, 4.5:1). Main page (owner,
-  2026-12-09): minimal, no boxes or lines on white, round photo, Web tools in a sticky sidebar
+  OFL); accent sky blue (2026-12-09, owner: coral read like vwg's red "fails"): `--accent` #1d6fa5 (#6cb6e8 in dark mode), buttons `--accent-strong` #1d6fa5 in both modes (white text 5.4:1). Main page (owner,
+  2026-12-09): minimal, no boxes or lines on white, Dark mode checkbox (system default, choice kept in localStorage `site-theme`), round photo, Web tools in a sticky sidebar
   (below the intro on phones). `vehicle_web_gui/site.css` is a copy (the image holds only that folder); a unit test
   keeps it and `fonts/` identical: after editing, run `cp site.css vehicle_web_gui/` (and
   `cp fonts/* vehicle_web_gui/fonts/`).
 
 **Open, waiting on the owner:**
-- `figures/background.jpg` (3.7 MB) is no longer used: delete it?
 - photography page: scrolls sideways at 375 px; keep its own look or adopt `site.css`;
 
 - macOS (Apple Silicon) testing;

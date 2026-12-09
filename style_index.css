@@ -37,6 +37,13 @@
   font-weight: 600;
 }
 
+.theme-check {
+  margin-left: auto;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
 /* Web tools: one card each */
 
 .tools {

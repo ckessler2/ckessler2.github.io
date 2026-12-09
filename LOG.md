@@ -544,3 +544,10 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
   `.woff2`, sync test covers the fonts, smoke test fetches `/site.css` and the font (still 63).
 - Checked: every page loads the font (200, FontFace loaded), 1280 and 375 px, no horizontal
   scroll, no page errors; npm test 19; smoke 63 on the rebuilt image.
+
+## 2026-12-09: Sky-blue accent, dark mode switch on the main page
+
+- Accent coral → sky blue in `site.css` (#1d6fa5; #6cb6e8 for links and tabs in dark mode). Coral clashed with vwg's red "fails"; dark-mode buttons now pass contrast too. FFPsim's plate marker keeps red (`--plot-marker`).
+- Main page: "Dark mode" checkbox in the profile links; follows the system until ticked, remembered in localStorage.
+- Deleted `figures/background.jpg` (unused). Retook `vehicle_web_gui/screenshot.png`.
+- Checked: npm test 19, smoke test 63, browser 1280/375 light and dark on all pages (no scroll, no errors), switch both ways and after reload.
