@@ -574,3 +574,4 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 - Owner's final FFPsim logo and a new vehicle_web_gui logo (`vehicle_web_gui/logo.png`, in the Dockerfile and the smoke test) in their headers and on the main page's tool cards.
 - Removed the remaining grey fills that divided areas: `.panel`, FFPsim's setup groups and headings and result chips, vwg's toolbar (columns realigned; sticky on phones with a white background), Get started's options row, the About contents box, example steps, Dandidrone's preview. Kept: editor, code blocks, buttons, callouts.
 - Retook `vehicle_web_gui/screenshot.png`. Checked: npm test 19, smoke 63, every view at 1280 (light, dark) and 375, no sideways scroll, no page errors.
+- Logos re-made keeping the owner's transparent backgrounds (were flattened onto white by mistake).
