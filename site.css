@@ -445,8 +445,8 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .site-header > .header-brand .page-image {
-  width: 136px;
-  height: 136px;
+  width: 112px;
+  height: 112px;
 }
 
 .profile-text h1 {
@@ -512,8 +512,8 @@ input[type="number"]::-webkit-inner-spin-button {
     column-gap: var(--space-3);
   }
   .site-header > .header-brand .page-image {
-    width: 104px;
-    height: 104px;
+    width: 88px;
+    height: 88px;
   }
   :root {
     --size-h1: 1.55rem;
