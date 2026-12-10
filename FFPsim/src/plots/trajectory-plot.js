@@ -43,7 +43,7 @@ function getPlotSize(target) {
   const topAxis = 16;
   const bottomAxis = 56;
   const yLabel = 32; // the y label sits beside the plot
-  const innerSize = Math.max(200, Math.min(460, containerWidth - leftAxis - rightAxis - yLabel));
+  const innerSize = Math.max(200, Math.min(380, containerWidth - leftAxis - rightAxis - yLabel));
   const width = innerSize + leftAxis + rightAxis;
   const height = innerSize + topAxis + bottomAxis;
   return { width, height, leftAxis, rightAxis };

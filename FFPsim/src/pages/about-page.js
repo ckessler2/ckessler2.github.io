@@ -21,21 +21,14 @@ export function renderAboutPage() {
   page.append(
     heading,
     paragraph(
-      "FFPsim simulates a thin plate falling freely through still air, in two dimensions. ",
-      "The equations, introduced by ",
-      link("Li et al., 2022", "https://doi.org/10.1017/jfm.2022.89"),
-      ", predict the quasi-steady aerodynamic forces on plates with different centre-of-mass positions. ",
-      "They reproduce fluttering, tumbling, bounding, gliding and diving.",
-    ),
-    paragraph(
-      "For a lay summary of the topic, see ",
+      "See ",
       link("Li and Ristroph, 2022", "https://www.siam.org/publications/siam-news/articles/the-unconventional-aerodynamics-of-paper-airplanes/"),
-      ".",
+      " for a lay summary of this topic.",
     ),
     paragraph(
-      "FFPsim solves the equations in nondimensional form, in your browser: nothing is sent anywhere. ",
-      "The default values describe the seed of Alsomitra macrocarpa, which glides. ",
-      "The MATLAB original is on the Source code tab.",
+      "Introduced by ",
+      link("Li et al, 2022", "https://doi.org/10.1017/jfm.2022.89"),
+      ", these equations predict 2D quasi-steady aerodynamic forces on free-falling thin plates with differing centre of mass (CoM) locations, and can predict fluttering, tumbling, bounding, gliding and diving. This client-side JavaScript app solves the equations in nondimensional form.",
     ),
   );
   return page;

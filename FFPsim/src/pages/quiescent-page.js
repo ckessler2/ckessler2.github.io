@@ -18,8 +18,8 @@ import { renderTrajectoryPlot } from "../plots/trajectory-plot.js";
 import { renderStatePlot } from "../plots/state-plot.js";
 import { createPlateAnimation } from "../plots/plate-animation.js";
 
-// The simulator: a toolbar, the parameters on the left, and three result windows on the
-// right (3D animation, trajectory plot, timewise plot), linked by the animation's time.
+// The simulator: a toolbar over four quadrants (3D animation, settings, more settings,
+// graphs). The graphs and the animation are linked by time.
 
 function flattenConfig(config) {
   const coeffs = Object.fromEntries(
@@ -96,56 +96,80 @@ export function renderQuiescentPage({ state }) {
   const solver = fieldGroup("", solverFields);
   solver.querySelector(".field-grid").prepend(solverMethod.wrapper);
 
-  // Rarely changed groups fold away, each under its own heading.
-  function foldedGroup(title, ...groups) {
-    const fold = el("details", "param-fold");
-    fold.append(el("summary", "param-heading", title), ...groups);
-    return fold;
-  }
-
-  const params = el("div", "params");
-  params.append(
-    fieldGroup("Nondimensional parameters", modelFields),
-    fieldGroup("Initial values", initialConditionFields),
-    foldedGroup("Aerodynamic coefficients", fieldGroup("", aeroCoefficientFields)),
-    foldedGroup("Solver settings", solver, adaptive),
-  );
-
-  // ---------- Results: three windows, linked by time ----------
+  // ---------- Four quadrants, as in NASA's FoilSim ----------
+  // Top: the 3D animation and the main settings. Bottom: more settings and the graphs.
 
   const trajectory = createPlotSection();
   const states = createPlotSection();
-  const plots = [trajectory.plot, states.plot];
+  const plots = { trajectory, states };
   const animation = createPlateAnimation({
-    onTime: (time) => plots.forEach((plot) => plot._setTime?.(time)),
+    onTime: (time) => Object.values(plots).forEach(({ plot }) => plot._setTime?.(time)),
   });
   const seek = (time) => animation.seek(time);
 
-  function resultWindow(title, className, content) {
-    const win = el("section", `sim-window ${className}`);
-    win.append(el("h3", "window-title", title), content);
-    return win;
+  function quadrant(className, ...content) {
+    const box = el("section", `quadrant ${className}`);
+    box.append(...content);
+    return box;
   }
 
-  const results = el("div", "results");
-  results.append(
-    resultWindow("3D animation", "window-animation", animation.panel),
-    resultWindow("Trajectory plot", "window-trajectory", trajectory.panel),
-    resultWindow("Timewise plot", "window-states", states.panel),
+  // The graphs quadrant shows one graph at a time, chosen by the buttons above it.
+  let graph = "trajectory";
+  const graphButtons = el("div", "graph-switch");
+  graphButtons.setAttribute("role", "tablist");
+  for (const [key, label] of [["trajectory", "Trajectory plot"], ["states", "Timewise plot"]]) {
+    const button = el("button", "", label);
+    button.type = "button";
+    button.setAttribute("role", "tab");
+    button.dataset.graph = key;
+    button.addEventListener("click", () => showGraph(key));
+    graphButtons.append(button);
+  }
+
+  const quadrants = el("div", "quadrants");
+  quadrants.append(
+    quadrant("q-animation", el("h3", "param-heading", "3D animation"), animation.panel),
+    quadrant(
+      "q-settings",
+      fieldGroup("Nondimensional parameters", modelFields),
+      fieldGroup("Initial values", initialConditionFields),
+    ),
+    quadrant(
+      "q-more",
+      fieldGroup("Aerodynamic coefficients", aeroCoefficientFields),
+      (() => {
+        const group = el("div", "param-group");
+        group.append(el("h3", "param-heading", "Solver settings"), solver, adaptive);
+        return group;
+      })(),
+    ),
+    quadrant("q-graphs", graphButtons, trajectory.panel, states.panel),
   );
 
-  // The plots size themselves to their windows, so they wait until the page is on screen,
-  // and are redrawn when the windows change width.
+  // Plots size themselves to their quadrant, so only the shown one is drawn, once the page
+  // is on screen, and again when the quadrant changes width.
   function refreshPlots() {
     const result = state.getState().quiescentResult;
     if (!result) return;
-    if (!results.isConnected) {
+    if (!quadrants.isConnected) {
       window.requestAnimationFrame(refreshPlots);
       return;
     }
-    renderTrajectoryPlot(trajectory.plot, result, { onSeek: seek });
-    renderStatePlot(states.plot, result, { onSeek: seek });
+    const render = graph === "trajectory" ? renderTrajectoryPlot : renderStatePlot;
+    render(plots[graph].plot, result, { onSeek: seek });
   }
+
+  function showGraph(key) {
+    graph = key;
+    for (const [name, { panel }] of Object.entries(plots)) panel.hidden = name !== key;
+    for (const button of graphButtons.children) {
+      const active = button.dataset.graph === key;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    }
+    refreshPlots();
+  }
+
   let lastWidth = 0;
   new ResizeObserver(([entry]) => {
     const width = Math.round(entry.contentRect.width);
@@ -153,7 +177,7 @@ export function renderQuiescentPage({ state }) {
       lastWidth = width;
       refreshPlots();
     }
-  }).observe(results);
+  }).observe(quadrants);
 
   // ---------- Toolbar ----------
 
@@ -242,12 +266,11 @@ export function renderQuiescentPage({ state }) {
     }
   }
 
-  const layout = el("div", "sim-layout");
-  layout.append(params, results);
   const page = el("section", "page-flow simulator");
-  page.append(toolbar, layout);
+  page.append(toolbar, quadrants);
 
   animation.setOpen(true);
+  showGraph(graph);
   const existing = state.getState().quiescentResult;
   if (existing) {
     showResult(existing);

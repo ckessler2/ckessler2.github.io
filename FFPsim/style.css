@@ -111,25 +111,12 @@ body[data-theme="dark"] {
   white-space: pre;
 }
 
-/* Layout: parameters left, results right (stacked on narrow screens). */
-.sim-layout {
-  display: grid;
-  gap: var(--space-6);
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  align-items: start;
-}
-
-.sim-layout > *,
+.quadrant,
 .field-grid,
 .field,
 .plot-section,
 .plot {
   min-width: 0;
-}
-
-.params {
-  display: grid;
-  gap: var(--space-5);
 }
 
 .param-group {
@@ -157,38 +144,40 @@ body[data-theme="dark"] {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* Folded groups (coefficients, solver): the heading is the toggle.
-   details ignores grid gap in Chromium, so the contents use a margin. */
-.param-fold > summary {
-  width: fit-content;
-  cursor: pointer;
-}
-
-.param-fold > .param-group {
-  margin-top: var(--space-2);
-}
-
-/* Results: three small windows at once (3D on top, the two plots side by side) */
-.results {
+/* Four quadrants, as in FoilSim: 3D animation and settings on top, more settings and graphs below.
+   On narrow screens they stack in that order. */
+.quadrants {
   display: grid;
-  gap: var(--space-5) var(--space-6);
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-6);
   align-items: start;
 }
 
-.window-animation {
-  grid-column: 1 / -1;
-}
-
-.sim-window {
+.quadrant {
   display: grid;
-  gap: var(--space-2);
-  min-width: 0;
+  gap: var(--space-4);
 }
 
-.window-title {
-  margin: 0;
-  font-size: var(--size-body);
+/* Graph choice: tab-like buttons, as the page tabs */
+.graph-switch {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.graph-switch button {
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.graph-switch button.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--text);
 }
 
 /* Linked time: markers drawn over the plots; clicking a plot moves the animation there */
@@ -332,14 +321,15 @@ body[data-theme="dark"] {
 }
 
 @media (max-width: 900px) {
-  .sim-layout {
+  .quadrants {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 640px) {
-  .results {
-    grid-template-columns: 1fr;
+/* Phones: one field per row, so long values fit */
+@media (max-width: 520px) {
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

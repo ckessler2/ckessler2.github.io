@@ -106,7 +106,7 @@ export function createRouter(root, state) {
     brand.append(home);
     const tagline = document.createElement("span");
     tagline.className = "site-tagline";
-    tagline.textContent = "FFPsim: a simulator for two-dimensional quasi-steady falling plates";
+    tagline.textContent = "Freely Falling Plate simulator";
     const spacer = document.createElement("span");
     spacer.className = "header-spacer";
     bar.append(tagline, spacer, displayToggles(appState, state, render));
