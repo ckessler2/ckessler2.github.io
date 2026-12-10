@@ -137,16 +137,6 @@ body[data-style="foilsim"] .subtab.is-active {
   border-color: var(--fs-red);
 }
 
-body[data-style="foilsim"] .graph-switch-button {
-  border-radius: 0;
-  color: #000000;
-}
-
-body[data-style="foilsim"] .graph-switch-button[aria-pressed="true"] {
-  background: #d3d3d3;
-  color: var(--fs-red);
-}
-
 @media (max-width: 640px) {
   body[data-style="foilsim"] .quadrants {
     border-width: 6px;

@@ -119,28 +119,13 @@ export function renderQuiescentPage({ state }) {
   const solverGroup = el("div", "param-group");
   solverGroup.append(solver, adaptive);
 
-  // One plot fills the graphs panel at a time; the switch floats over its top edge on hover.
-  const graphs = el("div", "graph-pair");
-  graphs.dataset.show = "trajectory";
-  graphs.append(trajectory.panel, states.panel);
-  const graphSwitch = el("div", "quadrant-title graph-switch");
-  graphSwitch.setAttribute("role", "group");
-  graphSwitch.setAttribute("aria-label", "Choose a plot");
-  for (const [key, text] of [["trajectory", "Trajectory plot"], ["timewise", "Timewise plot"]]) {
-    const button = el("button", "graph-switch-button", text);
-    button.type = "button";
-    button.setAttribute("aria-pressed", String(key === graphs.dataset.show));
-    button.addEventListener("click", () => {
-      graphs.dataset.show = key;
-      graphSwitch.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-      refreshPlots();
-    });
-    graphSwitch.append(button);
-  }
+  // The timewise plot is a strip under the 3D view, so it plays along with the animation;
+  // the trajectory has the graphs panel to itself.
+  states.panel.classList.add("anim-strip");
 
   const quadrants = el("div", "quadrants");
   quadrants.append(
-    quadrant("q-animation", "3D animation", animation.panel),
+    quadrant("q-animation", "3D animation · Timewise plot", animation.panel, states.panel),
     quadrant(
       "q-settings",
       "Nondimensional parameters · Initial values",
@@ -153,9 +138,8 @@ export function renderQuiescentPage({ state }) {
       fieldGroup("", aeroCoefficientFields),
       solverGroup,
     ),
-    quadrant("q-graphs", "Trajectory plot · Timewise plot", graphs),
+    quadrant("q-graphs", "Trajectory plot", trajectory.panel),
   );
-  quadrants.querySelector(".q-graphs > .quadrant-title").replaceWith(graphSwitch);
 
   // Plots size themselves to their half of the panel, so they are drawn once the page is on
   // screen, and again when the panels change width.
@@ -167,7 +151,7 @@ export function renderQuiescentPage({ state }) {
       return;
     }
     renderTrajectoryPlot(trajectory.plot, result, { onSeek: seek });
-    renderStatePlot(states.plot, result, { onSeek: seek });
+    renderStatePlot(states.plot, result, { onSeek: seek, compact: true });
   }
 
   let lastWidth = 0;

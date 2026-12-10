@@ -254,55 +254,46 @@ body[data-theme="dark"] {
   }
 }
 
-/* The two graphs share their panel, side by side */
+/* The trajectory fills the graphs panel */
 .q-graphs {
   overflow: hidden;
 }
 
-.graph-pair {
-  display: grid;
-  flex: 1 1 0;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-}
-
-.graph-pair[data-show="trajectory"] > .plot-section:nth-child(2),
-.graph-pair[data-show="timewise"] > .plot-section:nth-child(1) {
-  display: none;
-}
-
-/* The plot switch sits where the panel's title would be, and takes clicks */
-.graph-switch {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  pointer-events: auto;
-}
-
-.graph-switch-button {
-  padding: 2px 8px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.graph-switch-button[aria-pressed="true"] {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-@media (hover: none) {
-  .graph-switch {
-    opacity: 1;
-  }
-}
-
-.graph-pair > .plot-section {
+.q-graphs > .plot-section {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
+}
+
+/* The timewise plot: a strip under the 3D view, with its legend over the plot's top right */
+.q-animation > .plot-section.anim-strip {
+  flex: 0 0 140px;
+  padding: 18px 8px 0 0;
+  border-top: 2px solid var(--border);
+  background: var(--plot-bg);
+}
+
+.q-animation .anim-strip .plot {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: visible;
+}
+
+.anim-strip .plot-math-wrap {
+  position: relative;
+}
+
+.anim-strip .plot-math-legend {
+  position: absolute;
+  z-index: 3;
+  top: -17px;
+  right: 12px;
+  gap: 8px;
+  margin: 0;
+  padding: 0 4px;
+  background: var(--plot-bg);
+  font-size: var(--size-small);
 }
 
 .q-animation .anim-viewport,
@@ -506,20 +497,16 @@ body[data-theme="dark"] {
   }
 
   .q-animation {
-    height: 340px;
+    height: 470px;
   }
 
   .q-graphs {
     overflow: visible;
   }
 
-  .graph-pair {
+  .q-graphs > .plot-section {
     flex: none;
-  }
-
-  .graph-pair > .plot-section {
     height: 340px;
-    padding-top: 28px;
   }
 }
 

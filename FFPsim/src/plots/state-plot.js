@@ -2,10 +2,12 @@ import { renderMath } from "../app/math.js";
 import { addTimeMarker, buildTicks, computeAxisBounds, drawAxisLimitBox, getPlotTheme } from "./plot-utils.js";
 
 // The plot fills the window beside its y label (measured once the label is on the page).
-function getPlotSize(target, labelWidth) {
+function getPlotSize(target, labelWidth, compact) {
   const containerWidth = target.clientWidth || target.parentElement?.clientWidth || 0;
   const width = Math.max(Math.floor(containerWidth - labelWidth - 16), 220);
   // In a box with a set height, fill it (leaving room for the t label and the legend).
+  // Compact (a strip under the 3D view): no t label, the legend floats over the plot.
+  if (compact) return { width, height: Math.max(80, target.clientHeight || 120) };
   const height = target.clientHeight
     ? Math.max(160, target.clientHeight - 72)
     : Math.max(220, Math.min(340, Math.round(width * 0.75)));
@@ -28,7 +30,7 @@ function createLegendItem({ color, tex }) {
   return item;
 }
 
-export function renderStatePlot(target, result, { onSeek } = {}) {
+export function renderStatePlot(target, result, { onSeek, compact = false } = {}) {
   const uPlotLib = window.uPlot;
   if (!uPlotLib) {
     target.textContent = "uPlot not loaded.";
@@ -47,7 +49,7 @@ export function renderStatePlot(target, result, { onSeek } = {}) {
     result.states.theta,
   );
   const xTicks = buildTicks(xAxis);
-  const yTicks = buildTicks(yAxis);
+  const yTicks = compact ? [yAxis.min, 0, yAxis.max].filter((v, i, a) => a.indexOf(v) === i && v >= yAxis.min && v <= yAxis.max) : buildTicks(yAxis);
   const theme = getPlotTheme({
     vx: "--plot-state-1",
     vy: "--plot-state-2",
@@ -84,9 +86,10 @@ export function renderStatePlot(target, result, { onSeek } = {}) {
     createLegendItem({ color: theme.theta, tex: "\\theta" }),
   );
 
-  wrapper.append(yLabel, plotHost, xLabel, legend);
+  if (compact) wrapper.append(yLabel, plotHost, legend);
+  else wrapper.append(yLabel, plotHost, xLabel, legend);
   target.append(wrapper);
-  const { width, height } = getPlotSize(target, yLabel.getBoundingClientRect().width);
+  const { width, height } = getPlotSize(target, yLabel.getBoundingClientRect().width, compact);
 
   const opts = {
     width,
@@ -100,6 +103,7 @@ export function renderStatePlot(target, result, { onSeek } = {}) {
     axes: [
       {
         side: 2,
+        ...(compact ? { size: 30 } : {}),
         stroke: axisColor,
         grid: { show: false },
         ticks: { stroke: axisColor },

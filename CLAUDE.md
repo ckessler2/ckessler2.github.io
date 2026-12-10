@@ -20,8 +20,8 @@ MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 
 panels 404 px high, the one exception to "no boxes" (owner, 2026-12-10): 3D animation | settings
 (nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
 `defaults.js`; dragging re-runs live, at most every 80 ms) over more settings (aerodynamic
-coefficients, solver; Solver, Δt and t_end on one row) | graphs (one plot fills the box; a Trajectory plot | Timewise plot switch floats over its top edge on
-hover, owner 2026-12-10); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
+coefficients, solver; Solver, Δt and t_end on one row) | graphs (the Trajectory plot alone; the Timewise plot is a 140 px strip under the 3D view, legend over
+its top right, y ticks min/0/max only: owner chose this, option 2, 2026-12-10, over a plot switch); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
 (always on touch screens) (owner, 2026-12-10); plots linked by time: markers follow the animation, clicking a plot
 moves it; header tagline "Freely Falling Plate simulator"; "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
 `body[data-style="foilsim"]`, copies FoilSim III's look (grey frame, grey panels, black 3D view via `--anim-*`,
