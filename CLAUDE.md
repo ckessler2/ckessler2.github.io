@@ -4,7 +4,9 @@
 
 Colin Kessler's personal academic site, served by GitHub Pages at https://colinkessler.space/ (custom
 domain, `CNAME`, set by the owner 2026-12-10; https://ckessler2.github.io/ forwards there).
-Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages.
+Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages. The root
+`package.json` has no dependencies, only `dev`/`start` scripts (`python3 -m http.server ${PORT:-8000}`)
+for editors that expect npm (owner trying browsercode.io, 2026-12-10; not published).
 Folders renamed: `robustness-calculator/` → `easyNNV/` (2026-12-02) → `vehicle_web_gui/`
 (2026-12-04, owner); `plate-model/` → `FFPsim/`. The old folders hold only a redirect `index.html`
 each (keep them, so old links work). **Estimate** (deprecated) moved out into its own folder

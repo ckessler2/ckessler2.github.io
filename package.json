@@ -1,0 +1,9 @@
+{
+  "name": "colinkessler-site",
+  "private": true,
+  "description": "Static site, no build step. This file only lets editors that expect npm start a local server.",
+  "scripts": {
+    "dev": "python3 -m http.server ${PORT:-8000}",
+    "start": "python3 -m http.server ${PORT:-8000}"
+  }
+}
