@@ -66,6 +66,8 @@ function footer() {
     link("Homepage", "https://colinkessler.space/"),
     ") · ",
     link("Source", `${REPO}/tree/main/FFPsim`),
+    " · ",
+    Object.assign(link("Preview", "https://browsercode.io/github/ckessler2/ckessler2.github.io"), { title: "Newest version from GitHub, running in your browser (BrowserCode)" }),
   );
   return node;
 }
