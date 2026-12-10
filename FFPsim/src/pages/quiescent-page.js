@@ -124,6 +124,15 @@ export function renderQuiescentPage({ state }) {
   // Right: the main settings, then the trajectory plot filling the rest.
   states.panel.classList.add("anim-strip");
 
+  // Drag across a plot to zoom in; "Reset view" (top right, on hover) draws it afresh.
+  function withReset(box) {
+    const reset = el("button", "plot-reset", "Reset view");
+    reset.type = "button";
+    reset.addEventListener("click", refreshPlots);
+    box.append(reset);
+    return box;
+  }
+
   const column = (...boxes) => {
     const node = el("div", "q-col");
     node.append(...boxes);
@@ -133,7 +142,7 @@ export function renderQuiescentPage({ state }) {
   quadrants.append(
     column(
       quadrant("q-animation", "3D animation", animation.panel),
-      quadrant("q-timewise", "Timewise plot", states.panel),
+      withReset(quadrant("q-timewise", "Timewise plot", states.panel)),
       quadrant(
         "q-more",
         "Aerodynamic coefficients · Solver settings",
@@ -148,7 +157,7 @@ export function renderQuiescentPage({ state }) {
         fieldGroup("", modelFields),
         fieldGroup("", initialConditionFields),
       ),
-      quadrant("q-graphs", "Trajectory plot", trajectory.panel),
+      withReset(quadrant("q-graphs", "Trajectory plot", trajectory.panel)),
     ),
   );
 

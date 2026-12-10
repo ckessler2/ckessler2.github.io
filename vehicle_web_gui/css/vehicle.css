@@ -147,7 +147,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   font-family: var(--font-mono);
-  font-size: 0.86rem;
+  font-size: var(--size-body);
   line-height: 1.5;
   white-space: pre;
   tab-size: 2;

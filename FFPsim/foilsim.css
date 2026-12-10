@@ -92,7 +92,8 @@ body[data-style="foilsim"] .q-graphs {
   color: #ffffff;
 }
 
-body[data-style="foilsim"] .quadrant-title {
+body[data-style="foilsim"] .quadrant-title,
+body[data-style="foilsim"] .plot-reset {
   border: 1px solid var(--fs-frame);
   background: var(--fs-title-bg);
   color: var(--fs-red);

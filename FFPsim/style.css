@@ -167,9 +167,36 @@ body[data-theme="dark"] {
   }
 }
 
+/* "Reset view" on the plot boxes: top right, shown on hover like the box titles */
+.plot-reset {
+  position: absolute;
+  z-index: 5;
+  top: 6px;
+  right: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.quadrant:hover > .plot-reset,
+.quadrant:focus-within > .plot-reset {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .plot-reset {
+    opacity: 1;
+  }
+}
+
 /* Solver, Δt and t_end on one row */
 .field-grid.solver-row {
-  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px var(--space-3);
 }
 
@@ -331,7 +358,7 @@ body[data-theme="dark"] {
 }
 
 .q-col > .q-timewise {
-  height: 168px;
+  height: 235px;
 }
 
 .q-col > .q-graphs {
@@ -611,7 +638,7 @@ body[data-theme="dark"] {
 
   .q-col > .q-timewise {
     order: 2;
-    height: 180px;
+    height: 250px;
   }
 
   .q-settings {

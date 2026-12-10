@@ -63,7 +63,7 @@ function footer() {
   const node = document.createElement("footer");
   node.className = "site-footer";
   node.append(
-    "By Colin Kessler (",
+    "Freely Falling Plate Simulator by Colin Kessler (",
     link("Homepage", "https://colinkessler.space/"),
     ") · ",
     link("Source", `${REPO}/tree/main/FFPsim`),
@@ -91,7 +91,7 @@ export function createRouter(root, state) {
     const shell = document.createElement("div");
     shell.className = "site-shell";
 
-    // Header: the logo (the title), the tagline, the display toggles, then the tabs.
+    // Header: the logo (the title), the tabs, then the display toggles.
     const header = document.createElement("header");
     header.className = "site-header";
     const bar = document.createElement("div");
@@ -106,13 +106,10 @@ export function createRouter(root, state) {
     const home = link("", "#/quiescent", "site-title");
     home.append(logo);
     brand.append(home);
-    const tagline = document.createElement("span");
-    tagline.className = "site-tagline";
-    tagline.textContent = "Freely Falling Plate simulator";
     const spacer = document.createElement("span");
     spacer.className = "header-spacer";
-    // The tabs sit in the bar, after the tagline (owner, 2026-12-10).
-    bar.append(tagline, renderNav(routes, activeRoute), spacer, displayToggles(appState, state, render));
+    // The tabs sit in the bar beside the logo; the name is in the footer (owner, 2026-12-10).
+    bar.append(renderNav(routes, activeRoute), spacer, displayToggles(appState, state, render));
     header.append(brand, bar);
 
     const pageRoot = document.createElement("main");

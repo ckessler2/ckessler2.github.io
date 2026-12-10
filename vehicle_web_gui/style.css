@@ -1,10 +1,10 @@
 /* vehicle_web_gui's own rules. Colours, type, spacing, the header, tabs, footer, panels, buttons and
    fields come from site.css (linked first). */
 
-/* A tool's text is denser than a reading page's. */
+/* One text size for the whole page (owner, 2026-12-10). */
 body {
-  --size-body: 0.89rem;
-  --size-small: 0.79rem;
+  --size-body: 1rem;
+  --size-small: 1rem;
   line-height: normal;
 }
 

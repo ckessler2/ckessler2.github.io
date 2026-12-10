@@ -77,6 +77,6 @@ export const adaptiveSolverFields = [
 ];
 
 export const solverOptions = [
-  { value: "rk4", label: "RK4 (fixed step)" },
-  { value: "rk45", label: "RK45 (adaptive, ode45-like)" },
+  { value: "rk4", label: "RK4" }, // fixed step
+  { value: "rk45", label: "RK45" }, // adaptive, like MATLAB's ode45
 ];

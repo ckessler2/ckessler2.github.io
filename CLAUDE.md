@@ -17,15 +17,15 @@ vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still 
 (Simulator | About | Source code; reworked 2026-12-10, owner: one toolbar (Validation cases ▾, Export
 results ▾, Debugging ▾); the owner's original names kept; TeX labels typeset with KaTeX (replaced
 MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of boxed panels
-in two columns that end level, with the toolbar as the frame's top row (owner, 2026-12-10) (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10; view defaults to Follow plate, as the trajectory plot shows the whole path; its Settings panel sits above everything with a × close button), Timewise plot box (168 px), more settings; right: settings
+in two columns that end level, with the toolbar as the frame's top row (owner, 2026-12-10) (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10; view defaults to Follow plate, as the trajectory plot shows the whole path; its Settings panel sits above everything with a × close button), Timewise plot box (235 px), more settings; right: settings
 (nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
 `defaults.js`; e_x ≥ 0 (owner: slider 0–0.5, below 0 is refused); dragging re-runs live, at most every 80 ms) (more settings = aerodynamic
-coefficients, solver; Solver, Δt and t_end on one row), then the Trajectory plot filling the rest of the right column
+coefficients, solver; Solver (RK4 or RK45), Δt and t_end on one row); both plot boxes have a Reset view button on hover (drag on a plot zooms), then the Trajectory plot filling the rest of the right column
 (the Timewise plot box is black in FoilSim style,
 axis titles (y title on its side), legend centred above the plot, y ticks min/0/max only;
 kept square, owner 2026-12-10: owner chose this, option 2, 2026-12-10, over a plot switch); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
 (always on touch screens) (owner, 2026-12-10); plots linked by time: markers follow the animation, clicking a plot
-moves it; header: logo 67 px (40% smaller than other tools', owner 2026-12-10), tagline "Freely Falling Plate simulator", then the tabs in the same row; one text size everywhere (1rem, plot ticks included; owner 2026-12-10); "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
+moves it; header: logo 67 px (40% smaller than other tools', owner 2026-12-10), then the tabs in the same row (no tagline; the footer reads "Freely Falling Plate Simulator by Colin Kessler (Homepage) · Source · Preview"); one text size everywhere (1rem, plot ticks included; owner 2026-12-10); "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
 `body[data-style="foilsim"]`, copies FoilSim III's look (grey frame, grey panels, black 3D view via `--anim-*` and black plot boxes,
 2 px path lines, x/y arrows at the origin in the fixed (right) view, labelled x and y, 25% of the path's span, view framed to fit
 them (animation Settings, on by default), serif text, black labels, blue links, red buttons and sliders (#ff2a45: the time slider's blue turned towards red, owner 2026-12-10, replaced orange-red #e2531f); Dark mode works in it too (`--fs-*` colours redefined for `body[data-theme="dark"]`, owner 2026-12-10)); unticked gives the
@@ -44,7 +44,8 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   browser-tab title. Get started has the start steps with two checkboxes (Use this folder, Open
   in browser); everything else is on the About page (route `verify-method`, with an "On this
   page" box). About is one file (`src/pages/vehicle-method-page.js`), identical in the app and on
-  the site. No FAQ (owner).
+  the site. No FAQ (owner). One text size, 1rem, code editor included (owner, 2026-12-10; headings and
+  the query graph's SVG labels keep their own sizes).
 - **Estimate (deprecated):** a separate tool in `Estimate/`: in-browser bounds on robust accuracy
   for ONNX models (`cd Estimate && npm install && npm test`, 36 tests).
 
