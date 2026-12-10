@@ -17,7 +17,7 @@ vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still 
 (Simulator | About | Source code; reworked 2026-12-10, owner: one toolbar (Validation cases ▾, Export
 results ▾, Debugging ▾); the owner's original names kept; TeX labels typeset with KaTeX (replaced
 MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of boxed panels
-in two columns that end level (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10; view defaults to Follow plate, as the trajectory plot shows the whole path; its Settings panel sits above everything with a × close button), Timewise plot box (168 px), more settings; right: settings
+in two columns that end level, with the toolbar as the frame's top row (owner, 2026-12-10) (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10; view defaults to Follow plate, as the trajectory plot shows the whole path; its Settings panel sits above everything with a × close button), Timewise plot box (168 px), more settings; right: settings
 (nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
 `defaults.js`; e_x ≥ 0 (owner: slider 0–0.5, below 0 is refused); dragging re-runs live, at most every 80 ms) (more settings = aerodynamic
 coefficients, solver; Solver, Δt and t_end on one row), then the Trajectory plot filling the rest of the right column
@@ -28,7 +28,7 @@ kept square, owner 2026-12-10: owner chose this, option 2, 2026-12-10, over a pl
 moves it; header tagline "Freely Falling Plate simulator"; "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
 `body[data-style="foilsim"]`, copies FoilSim III's look (grey frame, grey panels, black 3D view via `--anim-*` and black plot boxes,
 2 px path lines, x/y arrows at the origin in the fixed (right) view, labelled x and y, 25% of the path's span, view framed to fit
-them (animation Settings, on by default), serif text, black labels, blue links, orange-red buttons; Dark mode works in it too (`--fs-*` colours redefined for `body[data-theme="dark"]`, owner 2026-12-10)); unticked gives the
+them (animation Settings, on by default), serif text, black labels, blue links, red buttons (#ff2a45: the time slider's blue turned towards red, owner 2026-12-10, replaced orange-red #e2531f); Dark mode works in it too (`--fs-*` colours redefined for `body[data-theme="dark"]`, owner 2026-12-10)); unticked gives the
 site look; About ends by crediting NASA's FoilSim (link from a search result; nasa.gov is blocked in the sandbox); About text is the owner's original) and footer (Homepage · Source · Preview; Preview, added 2026-12-10 (owner), opens the repo in BrowserCode,
 which shows the newest commit in about 10 s while Pages takes minutes; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).

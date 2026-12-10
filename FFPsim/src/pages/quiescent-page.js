@@ -268,7 +268,9 @@ export function renderQuiescentPage({ state }) {
   }
 
   const page = el("section", "page-flow simulator");
-  page.append(toolbar, quadrants);
+  // The toolbar is the frame's top row, above both columns.
+  quadrants.prepend(toolbar);
+  page.append(quadrants);
 
   animation.setOpen(true);
   const existing = state.getState().quiescentResult;

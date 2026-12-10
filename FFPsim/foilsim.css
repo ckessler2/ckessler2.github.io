@@ -7,7 +7,7 @@
 body[data-style="foilsim"] {
   /* FoilSim's own colours, redefined below for dark mode */
   --fs-blue: #0000ff;
-  --fs-red: #e2531f;
+  --fs-red: #ff2a45; /* the time slider's blue (#0075ff) turned towards red: hsl(352, 100%, 58%) */
   --fs-page: #ffffff;
   --fs-frame: #808080;
   --fs-panel: #d3d3d3;
@@ -31,7 +31,7 @@ body[data-style="foilsim"] {
   --radius: 0;
   --font: "Times New Roman", Times, serif;
   --panel-alt: var(--fs-panel);
-  --plot-marker: #e2531f;
+  --plot-marker: #ff2a45;
   /* The 3D view and both plots are black, like FoilSim's wind tunnel */
   --anim-bg: #000000;
   --anim-path: #7fe0ee;
@@ -45,7 +45,7 @@ body[data-style="foilsim"] {
 
 body[data-style="foilsim"][data-theme="dark"] {
   --fs-blue: #8fb0ff;
-  --fs-red: #e2531f;
+  --fs-red: #ff2a45;
   --fs-page: #15181c;
   --fs-frame: #5a5a5a;
   --fs-panel: #2e2e2e;
@@ -83,7 +83,7 @@ body[data-style="foilsim"] .q-graphs {
   --plot-axis: #ffffff;
   --plot-trajectory: #6fa8ff;
   --plot-state-1: #6fa8ff;
-  --plot-state-2: #e2531f;
+  --plot-state-2: #ff2a45;
   --plot-state-3: #3cb043;
   --plot-state-4: #c060e0;
   --text: #ffffff;
