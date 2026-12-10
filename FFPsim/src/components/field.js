@@ -1,38 +1,14 @@
-export function createField({
-  name,
-  label,
-  labelTex,
-  value,
-  type = "number",
-  wide = false,
-  options = [],
-  renderMath,
-}) {
+/** A label and an input on one row (site.css .field). `label` is trusted HTML from defaults.js. */
+export function createField({ name, label, value, type = "number", wide = false, options = [] }) {
   const wrapper = document.createElement("div");
   wrapper.className = wide ? "field field-wide" : "field";
 
-  let title = null;
-  if (labelTex || label) {
-    title = document.createElement("label");
-    title.htmlFor = `field-${name}`;
-    title.className = "field-label";
-
-    if (labelTex && renderMath) {
-      const mathSlot = document.createElement("span");
-      mathSlot.className = "math-label";
-      title.append(mathSlot);
-      renderMath(labelTex, mathSlot);
-    } else {
-      title.textContent = label ?? "";
-    }
-  }
+  const title = document.createElement("label");
+  title.htmlFor = `field-${name}`;
+  title.innerHTML = label;
 
   let input;
-  if (type === "textarea") {
-    input = document.createElement("textarea");
-    input.rows = 3;
-    input.value = value;
-  } else if (type === "select") {
+  if (type === "select") {
     input = document.createElement("select");
     for (const option of options) {
       const optionNode = document.createElement("option");
@@ -44,16 +20,12 @@ export function createField({
   } else {
     input = document.createElement("input");
     input.type = type;
-    input.step = type === "number" ? "any" : undefined;
+    if (type === "number") input.step = "any";
     input.value = String(value);
   }
-
   input.id = `field-${name}`;
   input.name = name;
 
-  if (title) {
-    wrapper.append(title);
-  }
-  wrapper.append(input);
+  wrapper.append(title, input);
   return { wrapper, input };
 }

@@ -37,12 +37,13 @@ function computeYAxisBoundsStep5(values) {
 }
 
 function getPlotSize(target) {
-  const containerWidth = Math.max(target.clientWidth || 0, 240);
+  const containerWidth = Math.max(target.clientWidth || 0, 280);
   const leftAxis = 56;
   const rightAxis = 16;
   const topAxis = 16;
   const bottomAxis = 56;
-  const innerSize = Math.max(220, Math.min(460, containerWidth - leftAxis - rightAxis));
+  const yLabel = 32; // the y label sits beside the plot
+  const innerSize = Math.max(200, Math.min(460, containerWidth - leftAxis - rightAxis - yLabel));
   const width = innerSize + leftAxis + rightAxis;
   const height = innerSize + topAxis + bottomAxis;
   return { width, height, leftAxis, rightAxis };

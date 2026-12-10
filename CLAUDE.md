@@ -10,7 +10,8 @@ each (keep them, so old links work). **Estimate** (deprecated) moved out into it
 `Estimate/` on 2026-12-02 (own tabs, helpers, tests and `node_modules`; kept as it was).
 vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still links to it.
 **FFPsim** (`FFPsim/`, a falling-plate simulator) shares vehicle_web_gui's look: the same header, tabs
-(Simulator | Source code) and footer (Homepage · Source; all three footers dropped Issues, Cite
+(Simulator | About | Source code; reworked 2026-12-10, owner: one toolbar with Cases ▾ and Export ▾,
+plain parameter form with "More settings", one result area switching Trajectory | Over time | 3D) and footer (Homepage · Source; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).
 Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 

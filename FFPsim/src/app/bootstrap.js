@@ -9,7 +9,7 @@ const state = createAppState({
   quiescentResult: null,
   useSansSerif: true,
   useDarkMode: false,
-  accordionState: {},
+  view: "trajectory",
 });
 
 const router = createRouter(appRoot, state);

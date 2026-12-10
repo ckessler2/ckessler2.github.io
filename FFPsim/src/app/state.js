@@ -20,14 +20,8 @@ export function createAppState(initialState) {
     setUseDarkMode(useDarkMode) {
       currentState = { ...currentState, useDarkMode: Boolean(useDarkMode) };
     },
-    setAccordionOpen(key, isOpen) {
-      currentState = {
-        ...currentState,
-        accordionState: {
-          ...(currentState.accordionState ?? {}),
-          [key]: Boolean(isOpen),
-        },
-      };
+    setView(view) {
+      currentState = { ...currentState, view };
     },
   };
 }

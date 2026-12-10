@@ -37,52 +37,96 @@ body[data-theme="dark"] {
 }
 
 
-.page-card h2:first-child,
-.hero-panel h2:first-child,
-.panel h2:first-child,
-.panel h3:first-child {
-  margin-top: 0;
-}
-
 .page-card p,
-.hero-panel p,
-.panel p,
-.panel li,
-.panel label,
-.panel input,
-.panel select,
-.panel textarea,
-.panel summary,
-.panel strong,
-.panel span,
-.accordion,
-.accordion summary,
-.accordion-body,
-.field,
-.stat-chip {
-  font-size: var(--size-body);
-}
-
-.page-card p,
-.hero-panel p,
-.panel p,
-.panel li {
+.panel p {
   line-height: 1.55;
 }
 
+/* Toolbar: Run, Auto-run, Cases, Export, then the status on the right. */
+.ffp-toolbar {
+  gap: var(--space-2) var(--space-3);
+}
+
+.status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* Drop-down menus (Cases, Export, the status's ⓘ) */
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  min-width: 180px;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.menu-right .menu-panel,
+.menu-panel.menu-flip {
+  left: auto;
+  right: 0;
+}
+
+.menu-item {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--surface-2);
+}
+
+.info-menu > summary {
+  min-height: 0;
+  padding: 0 var(--space-1);
+  background: transparent;
+  color: var(--muted);
+}
+
+.final-state {
+  margin: 0;
+  font-size: var(--size-small);
+  white-space: pre;
+}
+
+/* Layout: parameters left, results right (stacked on narrow screens). */
 .sim-layout {
   display: grid;
-  gap: 20px;
-  grid-template-columns: minmax(0, 430px) minmax(0, 1fr);
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   align-items: start;
 }
 
 .sim-layout > *,
-.control-stack,
-.results-stack,
-.accordion-group,
-.accordion,
-.accordion-body,
 .field-grid,
 .field,
 .plot-section,
@@ -90,19 +134,74 @@ body[data-theme="dark"] {
   min-width: 0;
 }
 
-.control-stack,
-.results-stack {
+.params {
   display: grid;
-  gap: 16px;
+  gap: var(--space-5);
 }
 
-.accordion-group {
+.param-group {
   display: grid;
-  gap: 0;
+  gap: var(--space-2);
 }
 
-.toolbar-main,
-.toolbar-meta {
+.param-heading {
+  margin: 0;
+  font-size: var(--size-body);
+}
+
+.field-grid {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field-grid .field {
+  grid-template-columns: 3em minmax(0, 1fr);
+}
+
+.field-grid .field-wide {
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* details ignores grid gap in Chromium, so its groups use margins */
+.more-settings > .param-group {
+  margin-top: var(--space-5);
+}
+
+.more-settings > summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Results: a switch, then one view */
+.results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.segmented {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.segmented button {
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented button.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.toolbar-main {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -132,89 +231,6 @@ body[data-theme="dark"] {
   margin: 0;
 }
 
-.accordion {
-  border: 0;
-  background: transparent;
-}
-
-.accordion summary {
-  list-style: none;
-  cursor: pointer;
-  padding: var(--space-1) 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  font-weight: 700;
-  font-size: var(--size-body);
-  color: var(--text);
-}
-
-.accordion summary::-webkit-details-marker {
-  display: none;
-}
-
-.accordion summary::after {
-  content: "+";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1em;
-  color: var(--text);
-  font-size: 1.2rem;
-  line-height: 1;
-  flex: 0 0 1em;
-}
-
-.accordion[open] summary::after {
-  content: "\2212";
-}
-
-.accordion-body {
-  padding: var(--space-1) 0 var(--space-4);
-}
-
-.results-stack .accordion-body {
-  padding: calc(var(--space-1) + 5px) 0 calc(var(--space-4) + 5px);
-}
-
-.section-block {
-  display: grid;
-  gap: 10px;
-}
-
-.section-block + .section-block {
-  padding-top: 12px;
-}
-
-.section-heading {
-  margin: 0;
-  font-size: var(--size-body);
-  font-weight: 400;
-}
-
-.field-grid {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.section-block-wide-inputs .field {
-  grid-template-columns: minmax(0, 1fr) minmax(72px, 98px);
-}
-
-.export-filename-field {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
-.field-wide {
-  grid-column: 1 / -1;
-}
-
-.field-label {
-  font-size: var(--size-body);
-}
-
 .math-label {
   display: inline-flex;
   align-items: center;
@@ -226,46 +242,8 @@ body[data-theme="dark"] {
   overflow: visible;
 }
 
-body[data-theme="dark"] .math-label svg,
-body[data-theme="dark"] .accordion-title-math svg {
+body[data-theme="dark"] .math-label svg {
   filter: brightness(0) invert(1);
-}
-
-.checkbox-row {
-  display: grid;
-  gap: 10px;
-}
-
-.checkbox-reversed input {
-  margin-left: 2px;
-}
-
-.plot-section {
-  padding: 0;
-}
-
-.accordion-title-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22rem;
-  flex-wrap: wrap;
-}
-
-.accordion-title-text {
-  line-height: 1;
-}
-
-.accordion-title-math {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-
-.accordion-title-math svg {
-  display: block;
-  height: 0.82em;
-  width: auto;
-  overflow: visible;
 }
 
 .plot {
@@ -344,36 +322,15 @@ body[data-theme="dark"] .accordion-title-math svg {
   line-height: 1;
 }
 
-.stats-grid {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  margin-bottom: 14px;
-}
-
-.stat-chip {
-  padding: 0;
-}
-
-.stat-chip strong,
-.stat-chip span {
-  display: block;
-}
-
-.stat-chip strong {
-  font-size: var(--size-body);
-  font-weight: 700;
-}
-
-.stat-chip span {
-  color: var(--muted);
-  font-size: var(--size-small);
-  margin-bottom: 4px;
-}
-
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
   .sim-layout {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .status-group {
+    margin-left: 0;
   }
 }
 
@@ -454,4 +411,15 @@ body[data-theme="dark"] .code-number {
 .code-block {
   max-width: 100%;
   overflow-x: auto;
+}
+
+/* About: reading width, paragraphs spaced by the grid gap only */
+.about {
+  max-width: 70ch;
+  gap: var(--space-3);
+}
+
+.about h2,
+.about p {
+  margin: 0;
 }

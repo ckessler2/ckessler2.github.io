@@ -724,7 +724,7 @@ export function createPlateAnimation() {
     }
     const width = viewport.clientWidth;
     if (!width) {
-      return; // hidden (closed accordion); the ResizeObserver will retry
+      return; // hidden (another view is shown); the ResizeObserver will retry
     }
     const height = Math.max(260, Math.min(480, Math.round(width * 0.6)));
     renderer.setSize(width, height);
