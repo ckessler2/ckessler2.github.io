@@ -168,8 +168,8 @@
   background:
     linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--surface) 25%, transparent) 0%,
-      color-mix(in srgb, var(--surface) 55%, transparent) 45%,
+      color-mix(in srgb, var(--surface) 10%, transparent) 0%,
+      color-mix(in srgb, var(--surface) 30%, transparent) 50%,
       var(--surface) 100%
     ),
     var(--home-photo) center 40% / cover no-repeat;
