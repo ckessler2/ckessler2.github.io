@@ -163,7 +163,6 @@ body[data-theme="dark"] {
 .quadrants {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 404px;
   gap: var(--space-3);
   padding: var(--space-3);
   background: var(--surface-2);
@@ -266,16 +265,49 @@ body[data-theme="dark"] {
   min-height: 0;
 }
 
-/* The timewise plot: a strip under the 3D view, with its legend over the plot's top right */
-.q-animation > .plot-section.anim-strip {
-  flex: 0 0 160px;
-  padding: 18px 8px 2px 0;
-  color: var(--plot-text);
-  border-top: 2px solid var(--border);
-  background: var(--plot-bg);
+/* Each column's boxes fit their content; the 3D view, the timewise strip and the
+   trajectory plot (which takes what is left on the right) are the ones that stretch. */
+.q-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.q-animation .anim-strip .plot {
+.q-col > .quadrant {
+  flex: none;
+}
+
+.q-col > .q-animation {
+  height: 320px;
+}
+
+.q-col > .q-timewise {
+  height: 168px;
+}
+
+.q-col > .q-graphs {
+  flex: 1 1 auto;
+  min-height: 300px;
+}
+
+/* The timewise plot: a short strip under the 3D view, legend centred over the plot */
+.q-timewise {
+  overflow: hidden;
+  padding: 4px 8px 4px 0;
+  background: var(--plot-bg);
+  color: var(--plot-text);
+}
+
+.q-timewise > .plot-section.anim-strip {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 18px;
+}
+
+.q-timewise .anim-strip .plot {
   flex: 1 1 0;
   min-height: 0;
   overflow: visible;
@@ -308,7 +340,10 @@ body[data-theme="dark"] {
   position: absolute;
   z-index: 3;
   top: -17px;
-  right: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  white-space: nowrap;
   gap: 8px;
   margin: 0;
   padding: 0 4px;
@@ -516,8 +551,31 @@ body[data-theme="dark"] {
     grid-auto-rows: auto;
   }
 
-  .q-animation {
-    height: 470px;
+  /* One column: the boxes in reading order */
+  .q-col {
+    display: contents;
+  }
+
+  .q-col > .q-animation {
+    order: 1;
+    height: 340px;
+  }
+
+  .q-col > .q-timewise {
+    order: 2;
+    height: 180px;
+  }
+
+  .q-settings {
+    order: 3;
+  }
+
+  .q-more {
+    order: 4;
+  }
+
+  .q-graphs {
+    order: 5;
   }
 
   .q-graphs {

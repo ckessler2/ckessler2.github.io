@@ -61,12 +61,12 @@ body[data-style="foilsim"] .q-animation {
 }
 
 /* The timewise strip under the 3D view is black too */
-body[data-style="foilsim"] .anim-strip {
+body[data-style="foilsim"] .q-timewise {
   --plot-bg: #000000;
   --plot-text: #ffffff;
   --plot-axis: #ffffff;
   --plot-state-1: #6fa8ff;
-  border-top-color: #444444;
+  background: #000000;
 }
 
 body[data-style="foilsim"] .q-graphs {

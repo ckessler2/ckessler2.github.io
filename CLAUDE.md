@@ -16,12 +16,13 @@ vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still 
 **FFPsim** (`FFPsim/`, a falling-plate simulator) shares vehicle_web_gui's look: the same header, tabs
 (Simulator | About | Source code; reworked 2026-12-10, owner: one toolbar (Validation cases ▾, Export
 results ▾, Debugging ▾); the owner's original names kept; TeX labels typeset with KaTeX (replaced
-MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of four boxed
-panels 404 px high, the one exception to "no boxes" (owner, 2026-12-10): 3D animation | settings
+MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of boxed panels
+in two columns that end level (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (320 px), Timewise plot box (168 px), more settings; right: settings
 (nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
-`defaults.js`; e_x ≥ 0 (owner: slider 0–0.5, below 0 is refused); dragging re-runs live, at most every 80 ms) over more settings (aerodynamic
-coefficients, solver; Solver, Δt and t_end on one row) | graphs (the Trajectory plot alone; the Timewise plot is a 160 px strip under the 3D view, black in FoilSim style,
-axis titles (y title on its side), legend over its top right, y ticks min/0/max only;
+`defaults.js`; e_x ≥ 0 (owner: slider 0–0.5, below 0 is refused); dragging re-runs live, at most every 80 ms) (more settings = aerodynamic
+coefficients, solver; Solver, Δt and t_end on one row), then the Trajectory plot filling the rest of the right column
+(the Timewise plot box is black in FoilSim style,
+axis titles (y title on its side), legend centred above the plot, y ticks min/0/max only;
 kept square, owner 2026-12-10: owner chose this, option 2, 2026-12-10, over a plot switch); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
 (always on touch screens) (owner, 2026-12-10); plots linked by time: markers follow the animation, clicking a plot
 moves it; header tagline "Freely Falling Plate simulator"; "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to

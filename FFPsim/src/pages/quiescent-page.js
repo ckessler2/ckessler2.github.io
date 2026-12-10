@@ -119,26 +119,37 @@ export function renderQuiescentPage({ state }) {
   const solverGroup = el("div", "param-group");
   solverGroup.append(solver, adaptive);
 
-  // The timewise plot is a strip under the 3D view, so it plays along with the animation;
-  // the trajectory has the graphs panel to itself.
+  // Two columns of boxes, each box as tall as its content needs. Left: the 3D animation, the
+  // timewise plot (a short strip, so it plays along with the animation) and more settings.
+  // Right: the main settings, then the trajectory plot filling the rest.
   states.panel.classList.add("anim-strip");
 
+  const column = (...boxes) => {
+    const node = el("div", "q-col");
+    node.append(...boxes);
+    return node;
+  };
   const quadrants = el("div", "quadrants");
   quadrants.append(
-    quadrant("q-animation", "3D animation · Timewise plot", animation.panel, states.panel),
-    quadrant(
-      "q-settings",
-      "Nondimensional parameters · Initial values",
-      fieldGroup("", modelFields),
-      fieldGroup("", initialConditionFields),
+    column(
+      quadrant("q-animation", "3D animation", animation.panel),
+      quadrant("q-timewise", "Timewise plot", states.panel),
+      quadrant(
+        "q-more",
+        "Aerodynamic coefficients · Solver settings",
+        fieldGroup("", aeroCoefficientFields),
+        solverGroup,
+      ),
     ),
-    quadrant(
-      "q-more",
-      "Aerodynamic coefficients · Solver settings",
-      fieldGroup("", aeroCoefficientFields),
-      solverGroup,
+    column(
+      quadrant(
+        "q-settings",
+        "Nondimensional parameters · Initial values",
+        fieldGroup("", modelFields),
+        fieldGroup("", initialConditionFields),
+      ),
+      quadrant("q-graphs", "Trajectory plot", trajectory.panel),
     ),
-    quadrant("q-graphs", "Trajectory plot", trajectory.panel),
   );
 
   // Plots size themselves to their half of the panel, so they are drawn once the page is on
