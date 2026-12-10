@@ -73,7 +73,7 @@ export function buildTicks(bounds) {
   const maxTickTarget = 9;
 
   function generateTicks(currentStep) {
-    const tickSet = new Set([min, max]);
+    const tickSet = new Set();
 
     const start = Math.ceil(min / currentStep) * currentStep;
     const count = Math.max(0, Math.floor((max - start) / currentStep) + 1);
@@ -81,6 +81,13 @@ export function buildTicks(bounds) {
 
     for (let index = 0; index < cappedCount; index += 1) {
       tickSet.add(start + index * currentStep);
+    }
+
+    // The axis ends get a tick too, unless it would crowd its neighbour.
+    for (const end of [min, max]) {
+      if ([...tickSet].every((tick) => Math.abs(tick - end) > currentStep / 2)) {
+        tickSet.add(end);
+      }
     }
 
     if (min <= 0 && 0 <= max) {
@@ -127,4 +134,38 @@ export function getPlotTheme(extraColors = {}) {
   }
 
   return theme;
+}
+
+// ---- Linked time: a marker that follows the animation, and click-to-seek -------
+
+// Linear interpolation of `values` at `time`, on the sorted sample times `t`.
+export function valueAtTime(t, values, time) {
+  const n = t.length;
+  if (!n) return NaN;
+  if (time <= t[0]) return values[0];
+  if (time >= t[n - 1]) return values[n - 1];
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (t[mid] <= time) lo = mid;
+    else hi = mid;
+  }
+  const f = (time - t[lo]) / (t[hi] - t[lo] || 1);
+  return values[lo] + f * (values[hi] - values[lo]);
+}
+
+// Adds a marker element to the plot area and sets target._setTime(time) to move it.
+// `place(u, marker, time)` positions the marker; the last time is re-applied after redraws.
+export function addTimeMarker(target, u, className, place) {
+  const marker = document.createElement("div");
+  marker.className = className;
+  marker.hidden = true;
+  u.over.append(marker);
+  target._setTime = (time) => {
+    target._time = time;
+    marker.hidden = !Number.isFinite(time);
+    if (!marker.hidden) place(u, marker, time);
+  };
+  if (Number.isFinite(target._time)) target._setTime(target._time);
 }

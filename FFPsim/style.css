@@ -105,13 +105,6 @@ body[data-theme="dark"] {
   background: var(--surface-2);
 }
 
-.info-menu > summary {
-  min-height: 0;
-  padding: 0 var(--space-1);
-  background: transparent;
-  color: var(--muted);
-}
-
 .final-state {
   margin: 0;
   font-size: var(--size-small);
@@ -122,7 +115,7 @@ body[data-theme="dark"] {
 .sim-layout {
   display: grid;
   gap: var(--space-6);
-  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -164,41 +157,63 @@ body[data-theme="dark"] {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* details ignores grid gap in Chromium, so its groups use margins */
-.more-settings > .param-group {
-  margin-top: var(--space-5);
-}
-
-.more-settings > summary {
+/* Folded groups (coefficients, solver): the heading is the toggle.
+   details ignores grid gap in Chromium, so the contents use a margin. */
+.param-fold > summary {
   width: fit-content;
-  color: var(--accent);
   cursor: pointer;
 }
 
-/* Results: a switch, then one view */
+.param-fold > .param-group {
+  margin-top: var(--space-2);
+}
+
+/* Results: three small windows at once (3D on top, the two plots side by side) */
 .results {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
 }
 
-.segmented {
-  display: flex;
-  gap: var(--space-4);
+.window-animation {
+  grid-column: 1 / -1;
 }
 
-.segmented button {
-  padding: 6px 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
+.sim-window {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.window-title {
+  margin: 0;
+  font-size: var(--size-body);
+}
+
+/* Linked time: markers drawn over the plots; clicking a plot moves the animation there */
+.plot .u-over {
   cursor: pointer;
 }
 
-.segmented button.is-active {
-  border-bottom-color: var(--accent);
-  color: var(--text);
+.plot-time-dot,
+.plot-time-line {
+  position: absolute;
+  pointer-events: none;
+}
+
+.plot-time-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--plot-marker);
+  transform: translate(-50%, -50%);
+}
+
+.plot-time-line {
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid var(--plot-marker);
 }
 
 .toolbar-main {
@@ -237,13 +252,9 @@ body[data-theme="dark"] {
   line-height: 1;
 }
 
-.math-label svg {
-  display: block;
-  overflow: visible;
-}
-
-body[data-theme="dark"] .math-label svg {
-  filter: brightness(0) invert(1);
+/* KaTeX: no extra margins around display maths in plot labels */
+.math-label .katex-display {
+  margin: 0;
 }
 
 .plot {
@@ -274,8 +285,6 @@ body[data-theme="dark"] .math-label svg {
 
 .plot-math-y-axis {
   justify-self: center;
-  writing-mode: vertical-rl;
-  transform: none;
   line-height: 1;
 }
 
@@ -324,6 +333,12 @@ body[data-theme="dark"] .math-label svg {
 
 @media (max-width: 900px) {
   .sim-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .results {
     grid-template-columns: 1fr;
   }
 }

@@ -1,10 +1,11 @@
 import { renderMath } from "../app/math.js";
-import { buildTicks, computeAxisBounds, drawAxisLimitBox, getPlotTheme } from "./plot-utils.js";
+import { addTimeMarker, buildTicks, computeAxisBounds, drawAxisLimitBox, getPlotTheme } from "./plot-utils.js";
 
-function getPlotSize(target) {
+// The plot fills the window beside its y label (measured once the label is on the page).
+function getPlotSize(target, labelWidth) {
   const containerWidth = target.clientWidth || target.parentElement?.clientWidth || 0;
-  const width = Math.max(Math.floor((containerWidth - 8) * 0.85), 220);
-  const height = Math.max(250, Math.min(360, Math.round(width * 0.4)));
+  const width = Math.max(Math.floor(containerWidth - labelWidth - 16), 220);
+  const height = Math.max(220, Math.min(340, Math.round(width * 0.75)));
   return { width, height };
 }
 
@@ -24,7 +25,7 @@ function createLegendItem({ color, tex }) {
   return item;
 }
 
-export function renderStatePlot(target, result) {
+export function renderStatePlot(target, result, { onSeek } = {}) {
   const uPlotLib = window.uPlot;
   if (!uPlotLib) {
     target.textContent = "uPlot not loaded.";
@@ -33,8 +34,8 @@ export function renderStatePlot(target, result) {
 
   target._uplot?.destroy();
   target.replaceChildren();
+  target._setTime = null;
 
-  const { width, height } = getPlotSize(target);
   const xAxis = computeAxisBounds(result.t);
   const yAxis = computeAxisBounds(
     result.states.v_xp,
@@ -82,6 +83,7 @@ export function renderStatePlot(target, result) {
 
   wrapper.append(yLabel, plotHost, xLabel, legend);
   target.append(wrapper);
+  const { width, height } = getPlotSize(target, yLabel.getBoundingClientRect().width);
 
   const opts = {
     width,
@@ -137,6 +139,7 @@ export function renderStatePlot(target, result) {
       draw: [
         (u) => {
           drawAxisLimitBox(u, axisColor);
+          target._setTime?.(target._time);
         },
       ],
     },
@@ -155,17 +158,15 @@ export function renderStatePlot(target, result) {
     result.states.theta,
   ];
 
-  target._uplot = new uPlotLib(opts, data, plotHost);
+  const u = new uPlotLib(opts, data, plotHost);
+  target._uplot = u;
 
-  if (!target._statePlotResizeObserver) {
-    target._statePlotResizeObserver = new ResizeObserver(() => {
-      if (!target._uplot) {
-        return;
-      }
-
-      const { width: nextWidth, height: nextHeight } = getPlotSize(target);
-      target._uplot.setSize({ width: nextWidth, height: nextHeight });
-    });
-    target._statePlotResizeObserver.observe(target);
-  }
+  // Linked time: a vertical line at the animation's time; click to jump to a time.
+  addTimeMarker(target, u, "plot-time-line", (plot, line, time) => {
+    line.style.left = `${plot.valToPos(time, "x")}px`;
+  });
+  u.over.addEventListener("click", () => {
+    const time = u.posToVal(u.cursor.left, "x");
+    if (Number.isFinite(time)) onSeek?.(Math.min(Math.max(time, result.t[0]), result.t.at(-1)));
+  });
 }

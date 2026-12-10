@@ -18,13 +18,8 @@ import { renderTrajectoryPlot } from "../plots/trajectory-plot.js";
 import { renderStatePlot } from "../plots/state-plot.js";
 import { createPlateAnimation } from "../plots/plate-animation.js";
 
-// The simulator: a toolbar, the parameters on the left, one result view on the right.
-
-const VIEWS = [
-  ["trajectory", "Trajectory"],
-  ["states", "Over time"],
-  ["animation", "3D"],
-];
+// The simulator: a toolbar, the parameters on the left, and three result windows on the
+// right (3D animation, trajectory plot, timewise plot), linked by the animation's time.
 
 function flattenConfig(config) {
   const coeffs = Object.fromEntries(
@@ -98,67 +93,67 @@ export function renderQuiescentPage({ state }) {
   });
   syncAdaptive();
 
-  const solver = fieldGroup("Solver", solverFields);
+  const solver = fieldGroup("", solverFields);
   solver.querySelector(".field-grid").prepend(solverMethod.wrapper);
 
-  const more = el("details", "more-settings");
-  more.append(
-    el("summary", "", "More settings"),
-    fieldGroup("Aerodynamic coefficients", aeroCoefficientFields),
-    solver,
-    adaptive,
-  );
+  // Rarely changed groups fold away, each under its own heading.
+  function foldedGroup(title, ...groups) {
+    const fold = el("details", "param-fold");
+    fold.append(el("summary", "param-heading", title), ...groups);
+    return fold;
+  }
 
   const params = el("div", "params");
   params.append(
-    fieldGroup("Plate", modelFields),
-    fieldGroup("Starting state", initialConditionFields),
-    more,
+    fieldGroup("Nondimensional parameters", modelFields),
+    fieldGroup("Initial values", initialConditionFields),
+    foldedGroup("Aerodynamic coefficients", fieldGroup("", aeroCoefficientFields)),
+    foldedGroup("Solver settings", solver, adaptive),
   );
 
-  // ---------- Results: one view at a time ----------
+  // ---------- Results: three windows, linked by time ----------
 
   const trajectory = createPlotSection();
   const states = createPlotSection();
-  const animation = createPlateAnimation();
-  const panels = { trajectory: trajectory.panel, states: states.panel, animation: animation.panel };
+  const plots = [trajectory.plot, states.plot];
+  const animation = createPlateAnimation({
+    onTime: (time) => plots.forEach((plot) => plot._setTime?.(time)),
+  });
+  const seek = (time) => animation.seek(time);
 
-  const switcher = el("div", "segmented");
-  switcher.setAttribute("role", "tablist");
-  const viewButtons = {};
-  for (const [key, label] of VIEWS) {
-    const button = el("button", "", label);
-    button.type = "button";
-    button.setAttribute("role", "tab");
-    button.addEventListener("click", () => showView(key));
-    viewButtons[key] = button;
-    switcher.append(button);
-  }
-
-  const view = el("div", "result-view");
-  view.append(...Object.values(panels));
-
-  // Draws the visible plot only; uPlot sizes itself to its container, so hidden plots wait.
-  function refreshPlots() {
-    const result = state.getState().quiescentResult;
-    if (!result) return;
-    if (!trajectory.panel.hidden) renderTrajectoryPlot(trajectory.plot, result);
-    if (!states.panel.hidden) renderStatePlot(states.plot, result);
-  }
-
-  function showView(key) {
-    state.setView(key);
-    for (const [name, panel] of Object.entries(panels)) {
-      panel.hidden = name !== key;
-      viewButtons[name].setAttribute("aria-selected", String(name === key));
-      viewButtons[name].classList.toggle("is-active", name === key);
-    }
-    animation.setOpen(key === "animation");
-    if (key !== "animation") window.requestAnimationFrame(refreshPlots);
+  function resultWindow(title, className, content) {
+    const win = el("section", `sim-window ${className}`);
+    win.append(el("h3", "window-title", title), content);
+    return win;
   }
 
   const results = el("div", "results");
-  results.append(switcher, view);
+  results.append(
+    resultWindow("3D animation", "window-animation", animation.panel),
+    resultWindow("Trajectory plot", "window-trajectory", trajectory.panel),
+    resultWindow("Timewise plot", "window-states", states.panel),
+  );
+
+  // The plots size themselves to their windows, so they wait until the page is on screen,
+  // and are redrawn when the windows change width.
+  function refreshPlots() {
+    const result = state.getState().quiescentResult;
+    if (!result) return;
+    if (!results.isConnected) {
+      window.requestAnimationFrame(refreshPlots);
+      return;
+    }
+    renderTrajectoryPlot(trajectory.plot, result, { onSeek: seek });
+    renderStatePlot(states.plot, result, { onSeek: seek });
+  }
+  let lastWidth = 0;
+  new ResizeObserver(([entry]) => {
+    const width = Math.round(entry.contentRect.width);
+    if (width !== lastWidth) {
+      lastWidth = width;
+      refreshPlots();
+    }
+  }).observe(results);
 
   // ---------- Toolbar ----------
 
@@ -172,7 +167,7 @@ export function renderQuiescentPage({ state }) {
   autoRunToggle.checked = true;
   autoRun.append(autoRunToggle, "Auto-run");
 
-  const cases = createMenu("Cases ▾", [
+  const cases = createMenu("Validation cases ▾", [
     {
       text: "Alsomitra (default)",
       onClick: () => {
@@ -182,13 +177,13 @@ export function renderQuiescentPage({ state }) {
     },
   ]);
 
-  const exportMenu = createMenu("Export ▾", [
+  const exportMenu = createMenu("Export results ▾", [
     {
-      text: "Results (.csv)",
+      text: "Export .csv",
       onClick: () => exportQuiescentResultCsv(state.getState().quiescentResult, "ffpsim-results.csv"),
     },
     {
-      text: "Trajectory (.svg)",
+      text: "Export XY svg",
       onClick: () =>
         exportQuiescentTrajectorySvg(state.getState().quiescentResult, "ffpsim-trajectory.svg"),
     },
@@ -196,9 +191,7 @@ export function renderQuiescentPage({ state }) {
 
   const status = el("span", "status", "No run yet.");
   const finalState = el("pre", "mono final-state");
-  const details = createMenu("ⓘ", finalState, { align: "right" });
-  details.classList.add("info-menu");
-  details.querySelector("summary").setAttribute("aria-label", "Final state");
+  const details = createMenu("Debugging ▾", finalState, { align: "right" });
   finalState.textContent = "Run the simulation to see its final state.";
 
   const toolbar = el("div", "toolbar ffp-toolbar");
@@ -254,7 +247,7 @@ export function renderQuiescentPage({ state }) {
   const page = el("section", "page-flow simulator");
   page.append(toolbar, layout);
 
-  showView(state.getState().view ?? "trajectory");
+  animation.setOpen(true);
   const existing = state.getState().quiescentResult;
   if (existing) {
     showResult(existing);

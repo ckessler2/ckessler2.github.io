@@ -20,8 +20,5 @@ export function createAppState(initialState) {
     setUseDarkMode(useDarkMode) {
       currentState = { ...currentState, useDarkMode: Boolean(useDarkMode) };
     },
-    setView(view) {
-      currentState = { ...currentState, view };
-    },
   };
 }

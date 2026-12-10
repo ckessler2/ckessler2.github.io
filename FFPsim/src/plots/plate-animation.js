@@ -12,6 +12,8 @@ import { nondimFreelyFallingPlate } from "../simulation/nondim-falling-plate-qui
 //   container.append(anim.panel);
 //   anim.setResult(result, { e_x, config });   // after each simulation run
 //   anim.setOpen(true / false);        // when the view is shown / hidden
+//   anim.seek(t);                      // jump to time t (from a click on a plot)
+// `onTime(t)` is called every frame with the time shown, to move the plots' markers.
 
 // jsDelivr's +esm builds rewrite each addon's `import "three"` to this same
 // URL, so everything shares one copy of three.js without an import map.
@@ -302,7 +304,7 @@ function createSettingHeading(text) {
   return heading;
 }
 
-export function createPlateAnimation() {
+export function createPlateAnimation({ onTime } = {}) {
   activeAnimation?.dispose();
   const colors = readThemeColors();
 
@@ -726,7 +728,7 @@ export function createPlateAnimation() {
     if (!width) {
       return; // hidden (another view is shown); the ResizeObserver will retry
     }
-    const height = Math.max(260, Math.min(480, Math.round(width * 0.6)));
+    const height = Math.max(240, Math.min(360, Math.round(width * 0.45)));
     renderer.setSize(width, height);
 
     let x = 0;
@@ -1097,6 +1099,7 @@ export function createPlateAnimation() {
     plateGroup.position.set(x, y, 0);
     plateGroup.rotation.z = theta; // body x' axis is at angle theta from lab x
     updateDynamicVectors(sample, playTime);
+    onTime?.(playTime);
 
     for (const view of views) {
       if (view.mode === "follow") {
@@ -1274,6 +1277,13 @@ export function createPlateAnimation() {
     }
   }
 
+  function seek(time) {
+    playTime = Math.min(Math.max(Number(time) || 0, 0), endTime());
+    timeSlider.value = String(Math.round((playTime / (endTime() || 1)) * TIME_SLIDER_RESOLUTION));
+    updateTimeReadout();
+    onTime?.(playTime);
+  }
+
   function setOpen(open) {
     isOpen = Boolean(open);
     if (!isOpen) {
@@ -1324,7 +1334,7 @@ export function createPlateAnimation() {
   updateCameraReadouts();
   updateTimeReadout();
 
-  const api = { panel, setResult, setOpen, dispose };
+  const api = { panel, setResult, setOpen, seek, dispose };
   activeAnimation = api;
   return api;
 }

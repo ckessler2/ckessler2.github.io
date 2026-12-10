@@ -1,11 +1,14 @@
-/** A label and an input on one row (site.css .field). `label` is trusted HTML from defaults.js. */
-export function createField({ name, label, value, type = "number", wide = false, options = [] }) {
+import { renderMath } from "../app/math.js";
+
+/** A label and an input on one row (site.css .field). The label is TeX (`labelTex`) or plain text. */
+export function createField({ name, label, labelTex, value, type = "number", wide = false, options = [] }) {
   const wrapper = document.createElement("div");
   wrapper.className = wide ? "field field-wide" : "field";
 
   const title = document.createElement("label");
   title.htmlFor = `field-${name}`;
-  title.innerHTML = label;
+  if (labelTex) renderMath(labelTex, title);
+  else title.textContent = label;
 
   let input;
   if (type === "select") {

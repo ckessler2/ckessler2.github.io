@@ -1,35 +1,15 @@
-export async function renderMath(tex, container, { inline = true } = {}) {
+// Typesets LaTeX with KaTeX (loaded in index.html). Falls back to the raw TeX if KaTeX is missing.
+export function renderMath(tex, container, { inline = true } = {}) {
   if (!container) {
     return;
   }
-
   container.replaceChildren();
-
   if (!tex) {
     return;
   }
-
-  const MathJax = window.MathJax;
-  if (!MathJax?.tex2svgPromise || !MathJax?.startup?.promise) {
+  if (!window.katex) {
     container.textContent = tex;
     return;
   }
-
-  try {
-    await MathJax.startup.promise;
-    const node = await MathJax.tex2svgPromise(tex, { display: !inline });
-    const svg = node.querySelector("svg");
-    if (!svg) {
-      container.textContent = tex;
-      return;
-    }
-
-    svg.style.verticalAlign = inline ? "middle" : "baseline";
-    svg.style.overflow = "visible";
-    svg.style.display = inline ? "inline-block" : "block";
-
-    container.append(svg);
-  } catch (_error) {
-    container.textContent = tex;
-  }
+  window.katex.render(tex, container, { displayMode: !inline, throwOnError: false });
 }

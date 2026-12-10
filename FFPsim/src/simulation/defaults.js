@@ -34,45 +34,45 @@ export function createDefaultConfig() {
   };
 }
 
-// Field labels are short HTML (sub- and superscripts), so they need no maths library.
+// Field labels: `labelTex` is typeset with KaTeX, `label` is plain text.
 export const modelFields = [
-  { name: "m_prime", label: "m′" },
-  { name: "gamma", label: "γ" },
-  { name: "inertia", label: "I" },
-  { name: "e_x", label: "e<sub>x</sub>" },
+  { name: "m_prime", labelTex: "m'" },
+  { name: "gamma", labelTex: "\\gamma" },
+  { name: "inertia", labelTex: "I" },
+  { name: "e_x", labelTex: "e_x" },
 ];
 
 export const aeroCoefficientFields = [
-  { name: "c1", label: "C<sub>L</sub><sup>1</sup>" },
-  { name: "c2", label: "C<sub>L</sub><sup>2</sup>" },
-  { name: "c3", label: "C<sub>D</sub><sup>0</sup>" },
-  { name: "c4", label: "C<sub>D</sub><sup>1</sup>" },
-  { name: "c5", label: "C<sub>D</sub><sup>π/2</sup>" },
-  { name: "c6", label: "C<sub>CP</sub><sup>0</sup>" },
-  { name: "c7", label: "C<sub>CP</sub><sup>1</sup>" },
-  { name: "c8", label: "C<sub>CP</sub><sup>2</sup>" },
-  { name: "c9", label: "C<sub>R</sub>" },
+  { name: "c1", labelTex: "C_{\\mathrm{L}}^{1}" },
+  { name: "c2", labelTex: "C_{\\mathrm{L}}^{2}" },
+  { name: "c3", labelTex: "C_{\\mathrm{D}}^{0}" },
+  { name: "c4", labelTex: "C_{\\mathrm{D}}^{1}" },
+  { name: "c5", labelTex: "C_{\\mathrm{D}}^{\\pi/2}" },
+  { name: "c6", labelTex: "C_{\\mathrm{CP}}^{0}" },
+  { name: "c7", labelTex: "C_{\\mathrm{CP}}^{1}" },
+  { name: "c8", labelTex: "C_{\\mathrm{CP}}^{2}" },
+  { name: "c9", labelTex: "C_{\\mathrm{R}}" },
 ];
 
 export const initialConditionFields = [
-  { name: "v_xp0", label: "v<sub>x′</sub>" },
-  { name: "v_yp0", label: "v<sub>y′</sub>" },
-  { name: "omega0", label: "ω" },
-  { name: "theta0", label: "θ" },
-  { name: "x0", label: "x" },
-  { name: "y0", label: "y" },
+  { name: "v_xp0", labelTex: "v_{x'}" },
+  { name: "v_yp0", labelTex: "v_{y'}" },
+  { name: "omega0", labelTex: "\\omega" },
+  { name: "theta0", labelTex: "\\theta" },
+  { name: "x0", labelTex: "x" },
+  { name: "y0", labelTex: "y" },
 ];
 
 export const solverFields = [
-  { name: "dt", label: "Δt" },
-  { name: "t_end", label: "t<sub>end</sub>" },
+  { name: "dt", labelTex: "\\Delta t" },
+  { name: "t_end", labelTex: "t_{\\mathrm{end}}" },
 ];
 
 // Only shown when the RK45 solver is selected.
 export const adaptiveSolverFields = [
-  { name: "relTol", label: "Rel. tol." },
-  { name: "absTol", label: "Abs. tol." },
-  { name: "maxStep", label: "Δt<sub>max</sub>" },
+  { name: "relTol", label: "Rel. tolerance" },
+  { name: "absTol", label: "Abs. tolerance" },
+  { name: "maxStep", labelTex: "\\Delta t_{\\max}" },
 ];
 
 export const solverOptions = [

@@ -1,5 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { buildTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
+import { addTimeMarker, valueAtTime, buildTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
 
 function computeAxisBoundsStep5(values) {
   const extent = finiteExtent(values);
@@ -116,7 +116,7 @@ function findNearestTrajectoryIndex(u) {
   return nearestIndex;
 }
 
-export function renderTrajectoryPlot(target, result) {
+export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
   const uPlotLib = window.uPlot;
   if (!uPlotLib) {
     target.textContent = "uPlot not loaded.";
@@ -125,6 +125,7 @@ export function renderTrajectoryPlot(target, result) {
 
   target._uplot?.destroy();
   target.replaceChildren();
+  target._setTime = null;
 
   const { width, height, leftAxis, rightAxis } = getPlotSize(target);
   const rawXAxis = computeAxisBoundsStep5(result.states.x);
@@ -234,6 +235,7 @@ export function renderTrajectoryPlot(target, result) {
       draw: [
         (u) => {
           drawAxisLimitBox(u, axisColor);
+          target._setTime?.(target._time);
         },
       ],
     },
@@ -244,5 +246,16 @@ export function renderTrajectoryPlot(target, result) {
   plotHost.style.fontSize = `${theme.fontSize}px`;
   plotHost.style.color = theme.text;
 
-  target._uplot = new uPlotLib(opts, data, plotHost);
+  const u = new uPlotLib(opts, data, plotHost);
+  target._uplot = u;
+
+  // Linked time: a dot at the plate's position; click the path to jump there.
+  addTimeMarker(target, u, "plot-time-dot", (plot, dot, time) => {
+    dot.style.left = `${plot.valToPos(valueAtTime(result.t, result.states.x, time), "x")}px`;
+    dot.style.top = `${plot.valToPos(valueAtTime(result.t, result.states.y, time), "y")}px`;
+  });
+  u.over.addEventListener("click", () => {
+    const idx = findNearestTrajectoryIndex(u);
+    if (idx != null && idx >= 0) onSeek?.(result.t[idx]);
+  });
 }
