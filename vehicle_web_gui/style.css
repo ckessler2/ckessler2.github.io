@@ -339,7 +339,35 @@ body[data-theme="dark"] .segmented > .is-active {
 
 .site-header:has(> .header-brand) {
   grid-template-rows: auto;
-  align-items: center;
+  align-items: end;
+}
+
+/* The tabs line up with the bottom of the logo (owner, 2026-12-10) */
+.site-header > .header-brand,
+.site-header > .header-brand .site-title,
+.site-header > .header-brand .page-image {
+  display: block;
+}
+
+.site-header > .header-brand {
+  grid-row: auto;
+}
+
+.header-bar {
+  align-items: flex-end;
+}
+
+/* The display checkboxes line up with the tab text */
+.header-bar > .header-checks {
+  margin-bottom: 9px;
+}
+
+/* When the bar wraps on phones, the tabs take the bottom line */
+@media (max-width: 640px) {
+  .header-bar {
+    flex-wrap: wrap-reverse;
+    row-gap: 0;
+  }
 }
 
 .header-bar .subtabs {

@@ -153,7 +153,35 @@ body[data-theme="dark"] {
 
 .site-header:has(> .header-brand) {
   grid-template-rows: auto;
-  align-items: center;
+  align-items: end;
+}
+
+/* The tabs line up with the bottom of the logo (owner, 2026-12-10) */
+.site-header > .header-brand,
+.site-header > .header-brand .site-title,
+.site-header > .header-brand .page-image {
+  display: block;
+}
+
+.site-header > .header-brand {
+  grid-row: auto;
+}
+
+.header-bar {
+  align-items: flex-end;
+}
+
+/* The display checkboxes line up with the tab text */
+.header-bar > .header-checks {
+  margin-bottom: 9px;
+}
+
+/* When the bar wraps on phones, the tabs take the bottom line */
+@media (max-width: 640px) {
+  .header-bar {
+    flex-wrap: wrap-reverse;
+    row-gap: 0;
+  }
 }
 
 .header-bar .subtabs {
@@ -236,12 +264,15 @@ body[data-theme="dark"] {
   border-radius: var(--radius);
 }
 
-/* Panel titles float over the top of the panel, only on hover or keyboard focus */
+/* Panel titles sit on the panel's top edge, only on hover or keyboard focus, so they don't
+   cover the first input (owner, 2026-12-10). The 3D view keeps its title inside. */
 .quadrant-title {
   position: absolute;
   z-index: 5;
-  top: 6px;
+  top: 0;
   left: 8px;
+  transform: translateY(-50%);
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -257,6 +288,15 @@ body[data-theme="dark"] {
 .quadrant:hover > .quadrant-title,
 .quadrant:focus-within > .quadrant-title {
   opacity: 1;
+}
+
+.quadrant:not(.q-animation) {
+  overflow: visible;
+}
+
+.q-animation > .quadrant-title {
+  top: 6px;
+  transform: none;
 }
 
 /* The 3D view fills its whole panel; its controls float over it, shown on hover */

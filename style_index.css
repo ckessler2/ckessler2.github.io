@@ -4,32 +4,31 @@
 
 .tools {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
+/* Each tool: its logo (100 px, half the old size) left of one line of text (owner, 2026-12-10) */
 .tool {
   display: grid;
-  align-content: start;
-  gap: var(--space-2);
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
   text-decoration: none;
+}
+
+.tool > span {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--size-small);
 }
 
 .tool:hover span {
   color: var(--accent);
 }
 
-.tool span {
-  color: var(--muted);
-  font-size: var(--size-small);
-}
-
-/* A tool's image (its logo, with the name) sits above the text, up to 200 px wide. */
 .tool-image {
-  width: 100%;
-  max-width: 200px;
-  height: auto;
-  aspect-ratio: 1;
+  width: 100px;
+  height: 100px;
 }
 
 /* Publications and talks: picture, title, details */
