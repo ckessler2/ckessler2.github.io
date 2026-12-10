@@ -119,8 +119,24 @@ export function renderQuiescentPage({ state }) {
   const solverGroup = el("div", "param-group");
   solverGroup.append(solver, adaptive);
 
+  // One plot fills the graphs panel at a time; the switch floats over its top edge on hover.
   const graphs = el("div", "graph-pair");
+  graphs.dataset.show = "trajectory";
   graphs.append(trajectory.panel, states.panel);
+  const graphSwitch = el("div", "quadrant-title graph-switch");
+  graphSwitch.setAttribute("role", "group");
+  graphSwitch.setAttribute("aria-label", "Choose a plot");
+  for (const [key, text] of [["trajectory", "Trajectory plot"], ["timewise", "Timewise plot"]]) {
+    const button = el("button", "graph-switch-button", text);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(key === graphs.dataset.show));
+    button.addEventListener("click", () => {
+      graphs.dataset.show = key;
+      graphSwitch.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      refreshPlots();
+    });
+    graphSwitch.append(button);
+  }
 
   const quadrants = el("div", "quadrants");
   quadrants.append(
@@ -139,6 +155,7 @@ export function renderQuiescentPage({ state }) {
     ),
     quadrant("q-graphs", "Trajectory plot · Timewise plot", graphs),
   );
+  quadrants.querySelector(".q-graphs > .quadrant-title").replaceWith(graphSwitch);
 
   // Plots size themselves to their half of the panel, so they are drawn once the page is on
   // screen, and again when the panels change width.

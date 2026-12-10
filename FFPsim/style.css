@@ -262,9 +262,41 @@ body[data-theme="dark"] {
 .graph-pair {
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
+}
+
+.graph-pair[data-show="trajectory"] > .plot-section:nth-child(2),
+.graph-pair[data-show="timewise"] > .plot-section:nth-child(1) {
+  display: none;
+}
+
+/* The plot switch sits where the panel's title would be, and takes clicks */
+.graph-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  pointer-events: auto;
+}
+
+.graph-switch-button {
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.graph-switch-button[aria-pressed="true"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+@media (hover: none) {
+  .graph-switch {
+    opacity: 1;
+  }
 }
 
 .graph-pair > .plot-section {
@@ -302,12 +334,16 @@ body[data-theme="dark"] {
 }
 
 .q-settings .field input {
-  min-height: 28px;
+  min-height: 26px;
   padding: 2px 8px;
 }
 
+.q-settings .param-group + .param-group {
+  margin-top: var(--space-3);
+}
+
 .field-grid .field-slider {
-  grid-template-columns: 2.5em minmax(0, 1fr) minmax(0, 12.5em);
+  grid-template-columns: 3.6em minmax(0, 1fr) minmax(0, 12.5em);
 }
 
 .field-slider input[type="number"] {
@@ -479,11 +515,11 @@ body[data-theme="dark"] {
 
   .graph-pair {
     flex: none;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .graph-pair > .plot-section {
-    height: 320px;
+    height: 340px;
+    padding-top: 28px;
   }
 }
 
@@ -496,6 +532,21 @@ body[data-theme="dark"] {
 
   .solver-row .field {
     grid-template-columns: 3em minmax(0, 1fr);
+  }
+
+  /* Sliders get their own line under the label and number */
+  .field-grid .field-slider {
+    grid-template-columns: 3.6em minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .field-slider input[type="number"] {
+    grid-column: 2;
+  }
+
+  .field-slider input[type="range"] {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 }
 

@@ -56,12 +56,12 @@ export const aeroCoefficientFields = [
 ];
 
 export const initialConditionFields = [
-  { name: "v_xp0", labelTex: "v_{x'}", range: [-5, 5] },
-  { name: "v_yp0", labelTex: "v_{y'}", range: [-5, 5] },
-  { name: "omega0", labelTex: "\\omega", range: [-5, 5] },
-  { name: "theta0", labelTex: "\\theta", range: [-3.1416, 3.1416] },
-  { name: "x0", labelTex: "x", range: [-10, 10] },
-  { name: "y0", labelTex: "y", range: [-10, 10] },
+  { name: "v_xp0", labelTex: "v_{x'}(0)", range: [-5, 5] },
+  { name: "v_yp0", labelTex: "v_{y'}(0)", range: [-5, 5] },
+  { name: "omega0", labelTex: "\\omega(0)", range: [-5, 5] },
+  { name: "theta0", labelTex: "\\theta(0)", range: [-3.1416, 3.1416] },
+  { name: "x0", labelTex: "x(0)", range: [-10, 10] },
+  { name: "y0", labelTex: "y(0)", range: [-10, 10] },
 ];
 
 export const solverFields = [

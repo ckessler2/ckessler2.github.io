@@ -18,14 +18,15 @@ vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still 
 results ▾, Debugging ▾); the owner's original names kept; TeX labels typeset with KaTeX (replaced
 MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of four boxed
 panels 404 px high, the one exception to "no boxes" (owner, 2026-12-10): 3D animation | settings
-(nondimensional parameters, initial values, each with a slider; ranges chosen by Claude in
+(nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
 `defaults.js`; dragging re-runs live, at most every 80 ms) over more settings (aerodynamic
-coefficients, solver; Solver, Δt and t_end on one row) | graphs (Trajectory and Timewise plots side by side); no headings in the boxes: each
-box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
+coefficients, solver; Solver, Δt and t_end on one row) | graphs (one plot fills the box; a Trajectory plot | Timewise plot switch floats over its top edge on
+hover, owner 2026-12-10); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
 (always on touch screens) (owner, 2026-12-10); plots linked by time: markers follow the animation, clicking a plot
-moves it; header tagline "Freely Falling Plate simulator"; optional "FoilSim style" header box (2026-12-10, owner
-asked to try it): `foilsim.css`, scoped to `body[data-style="foilsim"]`, copies FoilSim III's look (grey frame,
-grey panels, black 3D view via `--anim-*`, serif text, blue labels, orange-red buttons; always light), off by default; About text is the owner's original) and footer (Homepage · Source · Preview; Preview, added 2026-12-10 (owner), opens the repo in BrowserCode,
+moves it; header tagline "Freely Falling Plate simulator"; "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
+`body[data-style="foilsim"]`, copies FoilSim III's look (grey frame, grey panels, black 3D view via `--anim-*`,
+2 px path lines, serif text, black labels, blue links, orange-red buttons; always light); unticked gives the
+site look; About ends by crediting NASA's FoilSim (link from a search result; nasa.gov is blocked in the sandbox); About text is the owner's original) and footer (Homepage · Source · Preview; Preview, added 2026-12-10 (owner), opens the repo in BrowserCode,
 which shows the newest commit in about 10 s while Pages takes minutes; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).
 Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):

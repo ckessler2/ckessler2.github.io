@@ -71,12 +71,6 @@ body[data-style="foilsim"] .quadrant-title {
   font-weight: 400;
 }
 
-/* Labels in FoilSim's blue */
-body[data-style="foilsim"] .quadrant .field > label,
-body[data-style="foilsim"] .quadrant .field > .field-label {
-  color: var(--fs-blue);
-}
-
 /* Inputs: plain white boxes with a thin dark border and small sans-serif text */
 body[data-style="foilsim"] .field input:not([type="range"]):not([type="checkbox"]),
 body[data-style="foilsim"] .field select {
@@ -141,6 +135,16 @@ body[data-style="foilsim"] .site-footer a {
 body[data-style="foilsim"] .subtab.is-active {
   color: var(--fs-red);
   border-color: var(--fs-red);
+}
+
+body[data-style="foilsim"] .graph-switch-button {
+  border-radius: 0;
+  color: #000000;
+}
+
+body[data-style="foilsim"] .graph-switch-button[aria-pressed="true"] {
+  background: #d3d3d3;
+  color: var(--fs-red);
 }
 
 @media (max-width: 640px) {

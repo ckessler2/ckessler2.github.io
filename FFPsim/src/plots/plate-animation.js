@@ -75,7 +75,7 @@ const settings = {
   plateColor: null,
   plateOpacity: 0.5,
   lineColor: null,
-  lineWidth: 1, // CSS px
+  lineWidth: 2, // CSS px
   showGrid: false,
   background: null,
   panelOpen: false,

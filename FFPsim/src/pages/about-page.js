@@ -30,6 +30,11 @@ export function renderAboutPage() {
       link("Li et al, 2022", "https://doi.org/10.1017/jfm.2022.89"),
       ", these equations predict 2D quasi-steady aerodynamic forces on free-falling thin plates with differing centre of mass (CoM) locations, and can predict fluttering, tumbling, bounding, gliding and diving. This client-side JavaScript app solves the equations in nondimensional form.",
     ),
+    paragraph(
+      "The layout and style of the simulator are modelled after NASA's ",
+      link("FoilSim", "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/foilsimua"),
+      ".",
+    ),
   );
   return page;
 }
