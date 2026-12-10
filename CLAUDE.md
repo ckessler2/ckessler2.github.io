@@ -25,10 +25,10 @@ coefficients, solver; Solver, Δt and t_end on one row), then the Trajectory plo
 axis titles (y title on its side), legend centred above the plot, y ticks min/0/max only;
 kept square, owner 2026-12-10: owner chose this, option 2, 2026-12-10, over a plot switch); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
 (always on touch screens) (owner, 2026-12-10); plots linked by time: markers follow the animation, clicking a plot
-moves it; header tagline "Freely Falling Plate simulator"; "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
+moves it; header: logo 67 px (40% smaller than other tools', owner 2026-12-10), tagline "Freely Falling Plate simulator", then the tabs in the same row; one text size everywhere (1rem, plot ticks included; owner 2026-12-10); "FoilSim style" header box, on by default (owner, 2026-12-10): `foilsim.css`, scoped to
 `body[data-style="foilsim"]`, copies FoilSim III's look (grey frame, grey panels, black 3D view via `--anim-*` and black plot boxes,
 2 px path lines, x/y arrows at the origin in the fixed (right) view, labelled x and y, 25% of the path's span, view framed to fit
-them (animation Settings, on by default), serif text, black labels, blue links, red buttons (#ff2a45: the time slider's blue turned towards red, owner 2026-12-10, replaced orange-red #e2531f); Dark mode works in it too (`--fs-*` colours redefined for `body[data-theme="dark"]`, owner 2026-12-10)); unticked gives the
+them (animation Settings, on by default), serif text, black labels, blue links, red buttons and sliders (#ff2a45: the time slider's blue turned towards red, owner 2026-12-10, replaced orange-red #e2531f); Dark mode works in it too (`--fs-*` colours redefined for `body[data-theme="dark"]`, owner 2026-12-10)); unticked gives the
 site look; About ends by crediting NASA's FoilSim (link from a search result; nasa.gov is blocked in the sandbox); About text is the owner's original) and footer (Homepage · Source · Preview; Preview, added 2026-12-10 (owner), opens the repo in BrowserCode,
 which shows the newest commit in about 10 s while Pages takes minutes; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).

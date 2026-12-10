@@ -103,10 +103,11 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
     axes: [
       {
         side: 2,
-        ...(compact ? { size: 30 } : {}),
+        ...(compact ? { size: 34 } : {}),
         stroke: axisColor,
         grid: { show: false },
         ticks: { stroke: axisColor },
+        font: `${theme.fontSize}px ${theme.fontFamily}`,
         values: (_plot, splits) => splits.map((value) => `${value}`),
         splits: () => xTicks,
       },
@@ -115,6 +116,7 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
         stroke: axisColor,
         grid: { show: false },
         ticks: { stroke: axisColor },
+        font: `${theme.fontSize}px ${theme.fontFamily}`,
         values: (_plot, splits) => splits.map((value) => `${value}`),
         splits: () => yTicks,
       },

@@ -111,8 +111,9 @@ export function createRouter(root, state) {
     tagline.textContent = "Freely Falling Plate simulator";
     const spacer = document.createElement("span");
     spacer.className = "header-spacer";
-    bar.append(tagline, spacer, displayToggles(appState, state, render));
-    header.append(brand, bar, renderNav(routes, activeRoute));
+    // The tabs sit in the bar, after the tagline (owner, 2026-12-10).
+    bar.append(tagline, renderNav(routes, activeRoute), spacer, displayToggles(appState, state, render));
+    header.append(brand, bar);
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";

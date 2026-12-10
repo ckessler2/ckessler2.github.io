@@ -1,10 +1,10 @@
 /* FFPsim's own rules. Colours, type, spacing, the header, tabs, footer, panels, buttons and
    fields come from site.css (linked first). */
 
-/* A tool's text is denser than a reading page's. */
+/* One text size for the whole page (owner, 2026-12-10). */
 body {
-  --size-body: 0.89rem;
-  --size-small: 0.79rem;
+  --size-body: 1rem;
+  --size-small: 1rem;
   line-height: normal;
 }
 
@@ -145,9 +145,31 @@ body[data-theme="dark"] {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
+/* Header: the logo is 40% smaller than other tools' (owner), and the tabs sit in the bar */
+.site-header > .header-brand .page-image {
+  width: 67px;
+  height: 67px;
+}
+
+.site-header:has(> .header-brand) {
+  grid-template-rows: auto;
+  align-items: center;
+}
+
+.header-bar .subtabs {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .site-header > .header-brand .page-image {
+    width: 53px;
+    height: 53px;
+  }
+}
+
 /* Solver, Δt and t_end on one row */
 .field-grid.solver-row {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px var(--space-3);
 }
 
@@ -482,7 +504,7 @@ body[data-theme="dark"] {
 .kicker {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: 0.8rem;
+  font-size: var(--size-body);
   margin: 0;
 }
 
