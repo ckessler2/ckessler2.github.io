@@ -7,10 +7,10 @@
   gap: var(--space-4);
 }
 
-/* Each tool: its logo (100 px, half the old size) left of one line of text (owner, 2026-12-10) */
+/* Each tool: its logo (70 px) left of one line of text, the name in bold (owner, 2026-12-10) */
 .tool {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
+  grid-template-columns: 70px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
   text-decoration: none;
@@ -22,13 +22,18 @@
   font-size: var(--size-small);
 }
 
-.tool:hover span {
+.tool strong {
+  color: var(--text);
+}
+
+.tool:hover span,
+.tool:hover strong {
   color: var(--accent);
 }
 
 .tool-image {
-  width: 100px;
-  height: 100px;
+  width: 70px;
+  height: 70px;
 }
 
 /* Publications and talks: picture, title, details */

@@ -42,7 +42,7 @@ body[data-theme="dark"] {
   line-height: 1.55;
 }
 
-/* Toolbar: Run, Auto-run, Cases, Export, then the status on the right. */
+/* Toolbar: Cases, Export, Reset (only after a failed run), then the status on the right. */
 .ffp-toolbar {
   grid-column: 1 / -1;
   gap: var(--space-2) var(--space-3);

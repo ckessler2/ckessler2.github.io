@@ -185,27 +185,21 @@ export function renderQuiescentPage({ state }) {
 
   // ---------- Toolbar ----------
 
-  const run = el("button", "run-button", "Run simulation");
-  run.type = "button";
-  run.addEventListener("click", execute);
-
-  const autoRun = el("label", "checkbox");
-  const autoRunToggle = document.createElement("input");
-  autoRunToggle.type = "checkbox";
-  autoRunToggle.checked = true;
-  autoRun.append(autoRunToggle, "Auto-run");
+  // Every change re-runs the simulation, so there is no Run button (owner, 2026-12-10). A reset
+  // button shows only after a run fails.
+  const reset = el("button", "run-button", "Reset to default (Alsomitra)");
+  reset.type = "button";
+  reset.hidden = true;
+  reset.addEventListener("click", resetToDefault);
 
   const cases = createMenu("Validation cases ▾", [
     {
       text: "Alsomitra (default)",
-      onClick: () => {
-        applyValues(flattenConfig(createDefaultConfig()));
-        execute();
-      },
+      onClick: resetToDefault,
     },
   ]);
 
-  const exportMenu = createMenu("Export results ▾", [
+  const exportMenu = createMenu("Export result ▾", [
     {
       text: "Export .csv",
       onClick: () => exportQuiescentResultCsv(state.getState().quiescentResult, "ffpsim-results.csv"),
@@ -225,7 +219,7 @@ export function renderQuiescentPage({ state }) {
   const toolbar = el("div", "toolbar ffp-toolbar");
   const statusGroup = el("span", "status-group");
   statusGroup.append(status, details);
-  toolbar.append(run, autoRun, cases, exportMenu, statusGroup);
+  toolbar.append(cases, exportMenu, reset, statusGroup);
 
   // ---------- Running ----------
 
@@ -239,12 +233,20 @@ export function renderQuiescentPage({ state }) {
     syncAdaptive();
   }
 
-  // Runs at most every 80 ms, so dragging a slider updates the results as it moves.
+  function resetToDefault() {
+    applyValues(flattenConfig(createDefaultConfig()));
+    execute();
+  }
+
+  // Runs at most every 80 ms, so dragging a slider updates the results as it moves. After a slow
+  // failure (diverged or over the time limit) it waits until typing stops, so each keystroke
+  // doesn't repeat the slow run.
   let lastRun = 0;
+  let slowFailure = false;
   function scheduleAutoRun() {
-    if (!autoRunToggle.checked) return;
     window.clearTimeout(autoRunTimer);
-    autoRunTimer = window.setTimeout(execute, Math.max(0, 80 - (performance.now() - lastRun)));
+    const delay = slowFailure ? 600 : Math.max(0, 80 - (performance.now() - lastRun));
+    autoRunTimer = window.setTimeout(execute, delay);
   }
 
   function showResult(result) {
@@ -266,12 +268,12 @@ export function renderQuiescentPage({ state }) {
       state.setConfig(nextConfig);
       state.setQuiescentResult(result);
       showResult(result);
+      slowFailure = false;
+      reset.hidden = true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown simulation error.";
-      // A run that diverges or takes too long would repeat on every keystroke.
-      if (message.includes("runtime limit") || message.includes("diverged")) {
-        autoRunToggle.checked = false;
-      }
+      slowFailure = message.includes("runtime limit") || message.includes("diverged");
+      reset.hidden = false;
       status.textContent = message;
     }
   }
