@@ -1,7 +1,7 @@
 import { renderMath } from "../app/math.js";
 
 /** A label and an input on one row (site.css .field). The label is TeX (`labelTex`) or plain text. */
-export function createField({ name, label, labelTex, value, type = "number", wide = false, options = [] }) {
+export function createField({ name, label, labelTex, range, value, type = "number", wide = false, options = [] }) {
   const wrapper = document.createElement("div");
   wrapper.className = wide ? "field field-wide" : "field";
 
@@ -30,5 +30,26 @@ export function createField({ name, label, labelTex, value, type = "number", wid
   input.name = name;
 
   wrapper.append(title, input);
+
+  // A slider beside the number box: moving it types into the box (which fires the box's events).
+  if (range) {
+    const [min, max] = range;
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = String(min);
+    slider.max = String(max);
+    slider.step = String((max - min) / 1000);
+    slider.value = String(value);
+    slider.setAttribute("aria-label", name);
+    slider.addEventListener("input", () => {
+      input.value = slider.value;
+      input.dispatchEvent(new Event("input"));
+    });
+    input.addEventListener("input", () => {
+      slider.value = input.value;
+    });
+    wrapper.classList.add("field-slider");
+    title.after(slider);
+  }
   return { wrapper, input };
 }

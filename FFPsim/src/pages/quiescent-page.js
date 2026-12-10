@@ -227,15 +227,20 @@ export function renderQuiescentPage({ state }) {
 
   function applyValues(next) {
     for (const [name, input] of Object.entries(inputMap)) {
-      if (name in next) input.value = String(next[name]);
+      if (name in next) {
+        input.value = String(next[name]);
+        input.dispatchEvent(new Event("input")); // moves its slider
+      }
     }
     syncAdaptive();
   }
 
+  // Runs at most every 80 ms, so dragging a slider updates the results as it moves.
+  let lastRun = 0;
   function scheduleAutoRun() {
     if (!autoRunToggle.checked) return;
     window.clearTimeout(autoRunTimer);
-    autoRunTimer = window.setTimeout(execute, 120);
+    autoRunTimer = window.setTimeout(execute, Math.max(0, 80 - (performance.now() - lastRun)));
   }
 
   function showResult(result) {
@@ -247,6 +252,7 @@ export function renderQuiescentPage({ state }) {
   }
 
   function execute() {
+    lastRun = performance.now();
     try {
       const formValues = Object.fromEntries(
         Object.entries(inputMap).map(([name, input]) => [name, input.value]),

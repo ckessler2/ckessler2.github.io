@@ -16,9 +16,11 @@ vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still 
 **FFPsim** (`FFPsim/`, a falling-plate simulator) shares vehicle_web_gui's look: the same header, tabs
 (Simulator | About | Source code; reworked 2026-12-10, owner: one toolbar (Validation cases ▾, Export
 results ▾, Debugging ▾); the owner's original names kept; TeX labels typeset with KaTeX (replaced
-MathJax); four quadrants like NASA's FoilSim (owner): 3D animation | settings (nondimensional
-parameters, initial values) over more settings (aerodynamic coefficients, solver) | graphs
-(Trajectory plot or Timewise plot), linked by time: markers follow the animation, clicking a plot
+MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of four boxed
+panels 404 px high, the one exception to "no boxes" (owner, 2026-12-10): 3D animation | settings
+(nondimensional parameters, initial values, each with a slider; ranges chosen by Claude in
+`defaults.js`; dragging re-runs live, at most every 80 ms) over more settings (aerodynamic
+coefficients, solver) | graphs (Trajectory plot or Timewise plot), linked by time: markers follow the animation, clicking a plot
 moves it; header tagline "Freely Falling Plate simulator"; About text is the owner's original) and footer (Homepage · Source · Preview; Preview, added 2026-12-10 (owner), opens the repo in BrowserCode,
 which shows the newest commit in about 10 s while Pages takes minutes; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).

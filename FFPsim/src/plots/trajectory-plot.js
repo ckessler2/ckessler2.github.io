@@ -41,9 +41,12 @@ function getPlotSize(target) {
   const leftAxis = 56;
   const rightAxis = 16;
   const topAxis = 16;
-  const bottomAxis = 56;
+  const bottomAxis = 40;
   const yLabel = 32; // the y label sits beside the plot
-  const innerSize = Math.max(200, Math.min(380, containerWidth - leftAxis - rightAxis - yLabel));
+  const belowPlot = 48; // the x label and the coordinate readout
+  // Square, as large as both the width and (when the box has a set height) the height allow.
+  const fromHeight = target.clientHeight ? target.clientHeight - topAxis - bottomAxis - belowPlot : Infinity;
+  const innerSize = Math.max(160, Math.min(380, containerWidth - leftAxis - rightAxis - yLabel, fromHeight));
   const width = innerSize + leftAxis + rightAxis;
   const height = innerSize + topAxis + bottomAxis;
   return { width, height, leftAxis, rightAxis };
@@ -185,7 +188,7 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
         stroke: axisColor,
         grid: { show: false },
         ticks: { stroke: axisColor },
-        size: 56,
+        size: 40,
         gap: 6,
         values: (_plot, splits) => splits.map((value) => `${value}`),
         splits: () => xTicks,

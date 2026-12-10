@@ -5,7 +5,10 @@ import { addTimeMarker, buildTicks, computeAxisBounds, drawAxisLimitBox, getPlot
 function getPlotSize(target, labelWidth) {
   const containerWidth = target.clientWidth || target.parentElement?.clientWidth || 0;
   const width = Math.max(Math.floor(containerWidth - labelWidth - 16), 220);
-  const height = Math.max(220, Math.min(340, Math.round(width * 0.75)));
+  // In a box with a set height, fill it (leaving room for the t label and the legend).
+  const height = target.clientHeight
+    ? Math.max(160, target.clientHeight - 72)
+    : Math.max(220, Math.min(340, Math.round(width * 0.75)));
   return { width, height };
 }
 

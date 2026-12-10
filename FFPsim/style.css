@@ -144,18 +144,100 @@ body[data-theme="dark"] {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* Four quadrants, as in FoilSim: 3D animation and settings on top, more settings and graphs below.
-   On narrow screens they stack in that order. */
+/* Four quadrants, as in NASA's FoilSim: a compact frame of four boxed panels of one size.
+   Top: 3D animation, settings. Bottom: more settings, graphs. On narrow screens they stack. */
+.simulator {
+  max-width: 1120px;
+}
+
 .quadrants {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-6);
-  align-items: start;
+  grid-auto-rows: 404px;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
 }
 
 .quadrant {
-  display: grid;
-  gap: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* The 3D view and the graph fill what is left of their panel */
+.q-animation,
+.q-graphs {
+  overflow: hidden;
+}
+
+.q-animation > .plot-section,
+.q-graphs > .plot-section {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.q-graphs > .plot-section[hidden] {
+  display: none;
+}
+
+.q-animation .anim-viewport,
+.q-graphs .plot {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Compact fields inside the panels */
+.quadrant .param-group {
+  gap: 6px;
+}
+
+.quadrant .field-grid {
+  gap: 6px var(--space-4);
+}
+
+.quadrant .field input,
+.quadrant .field select {
+  min-height: 30px;
+  padding: 4px 8px;
+}
+
+/* Settings: one row per value, with a slider between the label and the number */
+.q-settings .field-grid {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 4px;
+}
+
+.q-settings .field input {
+  min-height: 28px;
+  padding: 2px 8px;
+}
+
+.field-grid .field-slider {
+  grid-template-columns: 2.5em minmax(0, 1fr) minmax(0, 12.5em);
+}
+
+.field-slider input[type="number"] {
+  grid-column: 3;
+}
+
+.field-slider input[type="range"] {
+  grid-column: 2;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
 }
 
 /* Graph choice: tab-like buttons, as the page tabs */
@@ -323,6 +405,15 @@ body[data-theme="dark"] {
 @media (max-width: 900px) {
   .quadrants {
     grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+  }
+
+  .q-animation {
+    height: 340px;
+  }
+
+  .q-graphs {
+    height: 380px;
   }
 }
 

@@ -337,7 +337,8 @@ export function createPlateAnimation({ onTime } = {}) {
 
   // ---- Viewport: canvas, per-view mouse layers, and the settings overlay -------
   const viewport = document.createElement("div");
-  Object.assign(viewport.style, { position: "relative", width: "100%", minHeight: "260px" });
+  viewport.className = "anim-viewport"; // its height comes from CSS (it fills its box)
+  Object.assign(viewport.style, { position: "relative", width: "100%" });
 
   const message = document.createElement("p");
   message.className = "section-note";
@@ -728,7 +729,7 @@ export function createPlateAnimation({ onTime } = {}) {
     if (!width) {
       return; // hidden (another view is shown); the ResizeObserver will retry
     }
-    const height = Math.max(240, Math.min(360, Math.round(width * 0.45)));
+    const height = viewport.clientHeight || Math.max(240, Math.min(360, Math.round(width * 0.45)));
     renderer.setSize(width, height);
 
     let x = 0;
@@ -1265,11 +1266,13 @@ export function createPlateAnimation({ onTime } = {}) {
 
   // ---- Public API ----------------------------------------------------------------------
   function setResult(nextResult, { e_x: nextEx = 0, config: nextConfig = null } = {}) {
+    // A re-run (e.g. while dragging a slider) keeps the current time; the first result starts at 0.
+    const keepTime = result != null;
     result = nextResult ?? null;
     e_x = Number(nextEx) || 0;
     simConfig = nextConfig ? structuredClone(nextConfig) : null;
-    playTime = 0;
-    timeSlider.value = "0";
+    playTime = keepTime ? Math.min(playTime, endTime()) : 0;
+    timeSlider.value = String(Math.round((playTime / (endTime() || 1)) * TIME_SLIDER_RESOLUTION));
     updateTimeReadout();
     applyOverlayVisibility();
     if (renderer) {
