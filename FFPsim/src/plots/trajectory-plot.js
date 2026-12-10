@@ -36,17 +36,17 @@ function computeYAxisBoundsStep5(values) {
   return { min, max, step: 5 };
 }
 
-function getPlotSize(target) {
-  const containerWidth = Math.max(target.clientWidth || 0, 280);
-  const leftAxis = 56;
+// labelWidth: the y label and its gap, measured once the label is on the page.
+function getPlotSize(target, labelWidth) {
+  const containerWidth = Math.max(target.clientWidth || 0, 160);
+  const leftAxis = 40;
   const rightAxis = 16;
   const topAxis = 16;
   const bottomAxis = 40;
-  const yLabel = 32; // the y label sits beside the plot
-  const belowPlot = 48; // the x label and the coordinate readout
+  const belowPlot = 64; // the x label and the coordinate readout
   // Square, as large as both the width and (when the box has a set height) the height allow.
   const fromHeight = target.clientHeight ? target.clientHeight - topAxis - bottomAxis - belowPlot : Infinity;
-  const innerSize = Math.max(160, Math.min(380, containerWidth - leftAxis - rightAxis - yLabel, fromHeight));
+  const innerSize = Math.max(120, Math.min(380, containerWidth - leftAxis - rightAxis - labelWidth, fromHeight));
   const width = innerSize + leftAxis + rightAxis;
   const height = innerSize + topAxis + bottomAxis;
   return { width, height, leftAxis, rightAxis };
@@ -130,7 +130,6 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
   target.replaceChildren();
   target._setTime = null;
 
-  const { width, height, leftAxis, rightAxis } = getPlotSize(target);
   const rawXAxis = computeAxisBoundsStep5(result.states.x);
   const rawYAxis = computeYAxisBoundsStep5(result.states.y);
   const equalAxes = enforceEqualAspect(rawXAxis, rawYAxis);
@@ -153,11 +152,9 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
 
   const plotHost = document.createElement("div");
   plotHost.className = "plot-uplot-host";
-  plotHost.style.width = `${width}px`;
 
   const xLabel = document.createElement("div");
   xLabel.className = "plot-math-x-axis math-label";
-  xLabel.style.transform = `translateX(${(leftAxis - rightAxis) / 2}px)`;
   renderMath("x", xLabel, { inline: false });
 
   const coordReadout = document.createElement("div");
@@ -172,6 +169,9 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
 
   wrapper.append(yLabel, plotHost, xLabel, coordReadout);
   target.append(wrapper);
+  const { width, height, leftAxis, rightAxis } = getPlotSize(target, yLabel.getBoundingClientRect().width + 10);
+  plotHost.style.width = `${width}px`;
+  xLabel.style.transform = `translateX(${(leftAxis - rightAxis) / 2}px)`;
 
   const opts = {
     width,
@@ -198,7 +198,7 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
         stroke: axisColor,
         grid: { show: false },
         ticks: { stroke: axisColor },
-        size: 56,
+        size: 40,
         gap: 6,
         values: (_plot, splits) => splits.map((value) => `${value}`),
         splits: () => yTicks,

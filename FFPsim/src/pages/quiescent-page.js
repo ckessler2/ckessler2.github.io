@@ -101,53 +101,45 @@ export function renderQuiescentPage({ state }) {
 
   const trajectory = createPlotSection();
   const states = createPlotSection();
-  const plots = { trajectory, states };
   const animation = createPlateAnimation({
-    onTime: (time) => Object.values(plots).forEach(({ plot }) => plot._setTime?.(time)),
+    onTime: (time) => [trajectory.plot, states.plot].forEach((plot) => plot._setTime?.(time)),
   });
   const seek = (time) => animation.seek(time);
 
-  function quadrant(className, ...content) {
+  // Each panel's title floats over its top edge and shows only on hover (or keyboard focus).
+  function quadrant(className, title, ...content) {
     const box = el("section", `quadrant ${className}`);
-    box.append(...content);
+    box.setAttribute("aria-label", title);
+    box.append(el("span", "quadrant-title", title), ...content);
     return box;
   }
 
-  // The graphs quadrant shows one graph at a time, chosen by the buttons above it.
-  let graph = "trajectory";
-  const graphButtons = el("div", "graph-switch");
-  graphButtons.setAttribute("role", "tablist");
-  for (const [key, label] of [["trajectory", "Trajectory plot"], ["states", "Timewise plot"]]) {
-    const button = el("button", "", label);
-    button.type = "button";
-    button.setAttribute("role", "tab");
-    button.dataset.graph = key;
-    button.addEventListener("click", () => showGraph(key));
-    graphButtons.append(button);
-  }
+  const solverGroup = el("div", "param-group");
+  solverGroup.append(solver, adaptive);
+
+  const graphs = el("div", "graph-pair");
+  graphs.append(trajectory.panel, states.panel);
 
   const quadrants = el("div", "quadrants");
   quadrants.append(
-    quadrant("q-animation", el("h3", "param-heading", "3D animation"), animation.panel),
+    quadrant("q-animation", "3D animation", animation.panel),
     quadrant(
       "q-settings",
-      fieldGroup("Nondimensional parameters", modelFields),
-      fieldGroup("Initial values", initialConditionFields),
+      "Nondimensional parameters · Initial values",
+      fieldGroup("", modelFields),
+      fieldGroup("", initialConditionFields),
     ),
     quadrant(
       "q-more",
-      fieldGroup("Aerodynamic coefficients", aeroCoefficientFields),
-      (() => {
-        const group = el("div", "param-group");
-        group.append(el("h3", "param-heading", "Solver settings"), solver, adaptive);
-        return group;
-      })(),
+      "Aerodynamic coefficients · Solver settings",
+      fieldGroup("", aeroCoefficientFields),
+      solverGroup,
     ),
-    quadrant("q-graphs", graphButtons, trajectory.panel, states.panel),
+    quadrant("q-graphs", "Trajectory plot · Timewise plot", graphs),
   );
 
-  // Plots size themselves to their quadrant, so only the shown one is drawn, once the page
-  // is on screen, and again when the quadrant changes width.
+  // Plots size themselves to their half of the panel, so they are drawn once the page is on
+  // screen, and again when the panels change width.
   function refreshPlots() {
     const result = state.getState().quiescentResult;
     if (!result) return;
@@ -155,19 +147,8 @@ export function renderQuiescentPage({ state }) {
       window.requestAnimationFrame(refreshPlots);
       return;
     }
-    const render = graph === "trajectory" ? renderTrajectoryPlot : renderStatePlot;
-    render(plots[graph].plot, result, { onSeek: seek });
-  }
-
-  function showGraph(key) {
-    graph = key;
-    for (const [name, { panel }] of Object.entries(plots)) panel.hidden = name !== key;
-    for (const button of graphButtons.children) {
-      const active = button.dataset.graph === key;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-selected", String(active));
-    }
-    refreshPlots();
+    renderTrajectoryPlot(trajectory.plot, result, { onSeek: seek });
+    renderStatePlot(states.plot, result, { onSeek: seek });
   }
 
   let lastWidth = 0;
@@ -276,7 +257,6 @@ export function renderQuiescentPage({ state }) {
   page.append(toolbar, quadrants);
 
   animation.setOpen(true);
-  showGraph(graph);
   const existing = state.getState().quiescentResult;
   if (existing) {
     showResult(existing);

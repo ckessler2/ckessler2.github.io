@@ -313,8 +313,7 @@ export function createPlateAnimation({ onTime } = {}) {
   panel.className = "plot-section";
 
   const toolbar = document.createElement("div");
-  toolbar.className = "toolbar-main";
-  toolbar.style.marginBottom = "8px";
+  toolbar.className = "toolbar-main anim-toolbar";
 
   const playButton = createButton("Pause");
 
@@ -332,6 +331,7 @@ export function createPlateAnimation({ onTime } = {}) {
   timeSlider.min = "0";
   timeSlider.max = String(TIME_SLIDER_RESOLUTION);
   timeSlider.value = "0";
+  timeSlider.className = "anim-time";
   timeSlider.style.width = "100%";
   timeSlider.setAttribute("aria-label", "Animation time");
 

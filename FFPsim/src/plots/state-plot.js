@@ -63,7 +63,7 @@ export function renderStatePlot(target, result, { onSeek } = {}) {
   yLabel.className = "plot-math-y-axis math-label";
   yLabel.style.position = "relative";
   yLabel.style.zIndex = "2";
-  renderMath("v_{x'},\\,v_{y'},\\,\\omega,\\,\\theta", yLabel, { inline: false });
+  // No y label: the legend below names each line.
 
   const plotHost = document.createElement("div");
   plotHost.className = "plot-uplot-host";

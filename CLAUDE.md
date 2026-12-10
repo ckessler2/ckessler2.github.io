@@ -20,7 +20,9 @@ MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 
 panels 404 px high, the one exception to "no boxes" (owner, 2026-12-10): 3D animation | settings
 (nondimensional parameters, initial values, each with a slider; ranges chosen by Claude in
 `defaults.js`; dragging re-runs live, at most every 80 ms) over more settings (aerodynamic
-coefficients, solver) | graphs (Trajectory plot or Timewise plot), linked by time: markers follow the animation, clicking a plot
+coefficients, solver) | graphs (Trajectory and Timewise plots side by side); no headings in the boxes: each
+box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
+(always on touch screens) (owner, 2026-12-10); plots linked by time: markers follow the animation, clicking a plot
 moves it; header tagline "Freely Falling Plate simulator"; About text is the owner's original) and footer (Homepage · Source · Preview; Preview, added 2026-12-10 (owner), opens the repo in BrowserCode,
 which shows the newest commit in about 10 s while Pages takes minutes; all three footers dropped Issues, Cite
 and licence links on 2026-12-04, owner).

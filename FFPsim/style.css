@@ -161,6 +161,7 @@ body[data-theme="dark"] {
 }
 
 .quadrant {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -172,22 +173,94 @@ body[data-theme="dark"] {
   border-radius: var(--radius);
 }
 
-/* The 3D view and the graph fill what is left of their panel */
-.q-animation,
-.q-graphs {
-  overflow: hidden;
+/* Panel titles float over the top of the panel, only on hover or keyboard focus */
+.quadrant-title {
+  position: absolute;
+  z-index: 5;
+  top: 6px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--muted);
+  font-size: var(--size-small);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
 }
 
-.q-animation > .plot-section,
-.q-graphs > .plot-section {
+.quadrant:hover > .quadrant-title,
+.quadrant:focus-within > .quadrant-title {
+  opacity: 1;
+}
+
+/* The 3D view fills its whole panel; its controls float over it, shown on hover */
+.q-animation {
+  overflow: hidden;
+  padding: 0;
+}
+
+.q-animation > .plot-section {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
 }
 
-.q-graphs > .plot-section[hidden] {
-  display: none;
+.anim-toolbar,
+.anim-time {
+  position: absolute;
+  z-index: 4;
+  left: var(--space-3);
+  right: var(--space-3);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.anim-toolbar {
+  top: 36px;
+}
+
+.anim-time {
+  bottom: var(--space-3);
+  width: auto !important;
+}
+
+.q-animation:hover .anim-toolbar,
+.q-animation:hover .anim-time,
+.q-animation:focus-within .anim-toolbar,
+.q-animation:focus-within .anim-time {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: keep the controls visible there */
+@media (hover: none) {
+  .anim-toolbar,
+  .anim-time {
+    opacity: 1;
+  }
+}
+
+/* The two graphs share their panel, side by side */
+.q-graphs {
+  overflow: hidden;
+}
+
+.graph-pair {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.graph-pair > .plot-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .q-animation .anim-viewport,
@@ -238,28 +311,6 @@ body[data-theme="dark"] {
   border: 0;
   background: none;
   accent-color: var(--accent);
-}
-
-/* Graph choice: tab-like buttons, as the page tabs */
-.graph-switch {
-  display: flex;
-  gap: var(--space-4);
-}
-
-.graph-switch button {
-  padding: 0 0 4px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.graph-switch button.is-active {
-  border-bottom-color: var(--accent);
-  color: var(--text);
 }
 
 /* Linked time: markers drawn over the plots; clicking a plot moves the animation there */
@@ -413,7 +464,16 @@ body[data-theme="dark"] {
   }
 
   .q-graphs {
-    height: 380px;
+    overflow: visible;
+  }
+
+  .graph-pair {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .graph-pair > .plot-section {
+    height: 320px;
   }
 }
 
