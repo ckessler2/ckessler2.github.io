@@ -1,7 +1,7 @@
 import { renderMath } from "../app/math.js";
 
 /** A label and an input on one row (site.css .field). The label is TeX (`labelTex`) or plain text. */
-export function createField({ name, label, labelTex, range, value, type = "number", wide = false, options = [] }) {
+export function createField({ name, label, labelTex, range, min, value, type = "number", wide = false, options = [] }) {
   const wrapper = document.createElement("div");
   wrapper.className = wide ? "field field-wide" : "field";
 
@@ -24,6 +24,7 @@ export function createField({ name, label, labelTex, range, value, type = "numbe
     input = document.createElement("input");
     input.type = type;
     if (type === "number") input.step = "any";
+    if (min !== undefined) input.min = String(min);
     input.value = String(value);
   }
   input.id = `field-${name}`;

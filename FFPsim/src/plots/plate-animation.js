@@ -168,7 +168,8 @@ function sampleResult(result, time) {
   };
 }
 
-function pathBounds(result) {
+// The path's extent, widened to take in any extra [x, y] points (the origin arrows).
+function pathBounds(result, extraPoints = []) {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -182,6 +183,14 @@ function pathBounds(result) {
     maxX = Math.max(maxX, x[index]);
     minY = Math.min(minY, y[index]);
     maxY = Math.max(maxY, y[index]);
+  }
+  if (Number.isFinite(minX)) {
+    for (const [px, py] of extraPoints) {
+      minX = Math.min(minX, px);
+      maxX = Math.max(maxX, px);
+      minY = Math.min(minY, py);
+      maxY = Math.max(maxY, py);
+    }
   }
   if (!Number.isFinite(minX)) {
     return { centerX: 0, centerY: 0, span: 1 };
@@ -488,6 +497,7 @@ export function createPlateAnimation({ onTime } = {}) {
   let pathMaterial = null;
   let grid = null;
   let originAxes = null;
+  let axisMaterial = null;
   let forceArrow = null;
   let accelerationArrow = null;
   let resizeObserver = null;
@@ -769,6 +779,7 @@ export function createPlateAnimation({ onTime } = {}) {
     object.parent?.remove(object);
     object.traverse((child) => {
       child.geometry?.dispose();
+      child.material?.map?.dispose();
       child.material?.dispose();
     });
   }
@@ -896,6 +907,7 @@ export function createPlateAnimation({ onTime } = {}) {
     }
     pathMaterial.color.set(settings.lineColor ?? colors.path);
     pathMaterial.linewidth = settings.lineWidth;
+    if (axisMaterial) axisMaterial.linewidth = settings.lineWidth;
     pathMaterial.dashed = settings.lineStyle === "dashed";
     if (pathLine) {
       pathLine.visible = settings.lineStyle !== "hidden";
@@ -986,6 +998,46 @@ export function createPlateAnimation({ onTime } = {}) {
     }
   }
 
+  // Two right-angle arrows at x = 0, y = 0, labelled x and y, drawn only in the fixed view.
+  // Shafts use the path's line width; heads and labels scale with the arrow length.
+  function buildOriginAxes(length) {
+    const color = colors.edges;
+    const group = new THREE.Group();
+    axisMaterial = new lib.LineMaterial({ worldUnits: false, color, linewidth: settings.lineWidth });
+    const label = (text) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = color;
+      ctx.font = 'italic 100px "Times New Roman", Times, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 64, 60);
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }),
+      );
+      sprite.scale.setScalar(length * 0.75);
+      return sprite;
+    };
+    for (const [axis, text] of [["x", "x"], ["y", "y"]]) {
+      const tip = axis === "x" ? [length, 0, 0] : [0, length, 0];
+      const geometry = new lib.LineGeometry();
+      geometry.setPositions([0, 0, 0, ...tip]);
+      group.add(new lib.Line2(geometry, axisMaterial));
+      const head = new THREE.Mesh(
+        new THREE.ConeGeometry(length * 0.07, length * 0.2, 16),
+        new THREE.MeshBasicMaterial({ color }),
+      );
+      head.position.set(...tip);
+      if (axis === "x") head.rotation.z = -Math.PI / 2; // cones point along +y
+      group.add(head);
+      const name = label(text);
+      name.position.set(axis === "x" ? length * 1.4 : 0, axis === "y" ? length * 1.4 : 0, 0);
+      group.add(name);
+    }
+    return group;
+  }
+
   function buildPathObjects() {
     // The path material is shared and long-lived, so only drop the geometry.
     if (pathLine) {
@@ -1002,7 +1054,10 @@ export function createPlateAnimation({ onTime } = {}) {
     }
 
     plateMesh.position.x = -e_x;
-    bounds = pathBounds(result);
+    // The fixed view is framed to fit the path and, when shown, the origin arrows and labels.
+    const axisLength = Math.max(1, pathBounds(result).span * 0.25);
+    const axisReach = axisLength * 1.8;
+    bounds = pathBounds(result, settings.showOriginAxes ? [[axisReach, 0], [0, axisReach], [-axisLength * 0.1, 0]] : []);
 
     const positions = [];
     for (let index = 0; index < result.t.length; index += 1) {
@@ -1032,14 +1087,7 @@ export function createPlateAnimation({ onTime } = {}) {
     scene.add(grid);
     applyGridVisibility();
 
-    // Two right-angle arrows at x = 0, y = 0, sized to the path; drawn only in the fixed view.
-    const axisLength = Math.max(1, bounds.span * 0.08);
-    originAxes = new THREE.Group();
-    for (const direction of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)]) {
-      originAxes.add(
-        new THREE.ArrowHelper(direction, new THREE.Vector3(0, 0, 0), axisLength, colors.edges, axisLength * 0.25, axisLength * 0.15),
-      );
-    }
+    originAxes = buildOriginAxes(axisLength);
     scene.add(originAxes);
     applyOverlayVisibility();
 
@@ -1135,6 +1183,7 @@ export function createPlateAnimation({ onTime } = {}) {
       renderer.setViewport(left, 0, width, height);
       renderer.setScissor(left, 0, width, height);
       pathMaterial.resolution.set(width, height);
+      axisMaterial?.resolution.set(width, height);
       if (originAxes) originAxes.visible = settings.showOriginAxes && view.mode === "fixed";
       renderer.render(scene, view.camera);
     }
@@ -1269,6 +1318,7 @@ export function createPlateAnimation({ onTime } = {}) {
 
   originAxesInput.addEventListener("change", () => {
     settings.showOriginAxes = originAxesInput.checked;
+    if (scene) buildPathObjects(); // refit the fixed view
   });
 
   gridInput.addEventListener("change", () => {

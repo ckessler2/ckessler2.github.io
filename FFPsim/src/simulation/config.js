@@ -43,6 +43,10 @@ export function readConfigFromForm(formState) {
     },
   };
 
+  if (!(config.aero.e_x >= 0)) {
+    throw new Error("e_x must be 0 or more.");
+  }
+
   if (!(config.solver.dt > 0) || !(config.solver.t_end > 0)) {
     throw new Error("dt and t_end must both be positive.");
   }

@@ -40,7 +40,7 @@ export const modelFields = [
   { name: "m_prime", labelTex: "m'", range: [0.01, 2] },
   { name: "gamma", labelTex: "\\gamma", range: [0, 1] },
   { name: "inertia", labelTex: "I", range: [0.001, 0.1] },
-  { name: "e_x", labelTex: "e_x", range: [-0.5, 0.5] },
+  { name: "e_x", labelTex: "e_x", range: [0, 0.5], min: 0 },
 ];
 
 export const aeroCoefficientFields = [
