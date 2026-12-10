@@ -10,6 +10,7 @@ exclude:
   - vehicle_web_gui/README.md
   - vehicle_web_gui/tests
   - package.json
+  - serve.mjs
   - vehicle_web_gui/package.json
   - Estimate/node_modules
   - Estimate/tests
