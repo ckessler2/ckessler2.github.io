@@ -1,5 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { addTimeMarker, valueAtTime, buildTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
+import { addTimeMarker, valueAtTime, buildTicks, niceTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
 
 function computeAxisBoundsStep5(values) {
   const extent = finiteExtent(values);
@@ -178,6 +178,8 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
     height,
     pxAlign: false,
     legend: { show: false },
+    // Drag a box to zoom in x and y; Reset view returns to the whole path.
+    cursor: { drag: { x: true, y: true, uni: 20 } },
     scales: {
       x: { min: xAxis.min, max: xAxis.max },
       y: { min: yAxis.min, max: yAxis.max },
@@ -192,7 +194,7 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
         gap: 6,
         font: `${theme.fontSize}px ${theme.fontFamily}`,
         values: (_plot, splits) => splits.map((value) => `${value}`),
-        splits: () => xTicks,
+        splits: (_u, _i, min, max) => (min === xAxis.min && max === xAxis.max ? xTicks : niceTicks(min, max)),
       },
       {
         side: 3,
@@ -203,7 +205,7 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
         gap: 6,
         font: `${theme.fontSize}px ${theme.fontFamily}`,
         values: (_plot, splits) => splits.map((value) => `${value}`),
-        splits: () => yTicks,
+        splits: (_u, _i, min, max) => (min === yAxis.min && max === yAxis.max ? yTicks : niceTicks(min, max)),
       },
       {
         side: 0,
@@ -259,7 +261,13 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
     dot.style.left = `${plot.valToPos(valueAtTime(result.t, result.states.x, time), "x")}px`;
     dot.style.top = `${plot.valToPos(valueAtTime(result.t, result.states.y, time), "y")}px`;
   });
-  u.over.addEventListener("click", () => {
+  // A click (not the end of a zoom drag) on the path jumps there.
+  let downAt = null;
+  u.over.addEventListener("pointerdown", (event) => {
+    downAt = [event.clientX, event.clientY];
+  });
+  u.over.addEventListener("click", (event) => {
+    if (downAt && Math.hypot(event.clientX - downAt[0], event.clientY - downAt[1]) > 3) return;
     const idx = findNearestTrajectoryIndex(u);
     if (idx != null && idx >= 0) onSeek?.(result.t[idx]);
   });

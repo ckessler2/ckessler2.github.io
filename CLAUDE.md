@@ -20,7 +20,7 @@ MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 
 in two columns that end level, with the toolbar as the frame's top row (owner, 2026-12-10) (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10; view defaults to Follow plate, as the trajectory plot shows the whole path; its Settings panel sits above everything with a × close button), Timewise plot box (235 px), more settings; right: settings
 (nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
 `defaults.js`; e_x ≥ 0 (owner: slider 0–0.5, below 0 is refused); dragging re-runs live, at most every 80 ms) (more settings = aerodynamic
-coefficients, solver; Solver (RK4 or RK45), Δt and t_end on one row); both plot boxes have a Reset view button on hover (drag on a plot zooms), then the Trajectory plot filling the rest of the right column
+coefficients, solver; Solver (RK4 or RK45), Δt and t_end on one row); both plot boxes have a Reset view button on hover (drag zooms: Timewise in t, Trajectory in x and y, owner 2026-12-10), then the Trajectory plot filling the rest of the right column
 (the Timewise plot box is black in FoilSim style,
 axis titles (y title on its side), legend centred above the plot, y ticks min/0/max only;
 kept square, owner 2026-12-10: owner chose this, option 2, 2026-12-10, over a plot switch); no headings in the boxes: each box's title floats over its top edge on hover only, and the 3D view's buttons and time slider show only on hover
@@ -41,7 +41,8 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
   JupyterLab. Marabou only (one image, 650 MB). Optional folder mount (`/work`) for opening and
   saving files; given a command, the image runs it instead (`vehicle-web-gui-verify` for CI). The app
   and the site both have two tabs (Editor or Get started, then About) and the same header and
-  browser-tab title. Get started has the start steps with two checkboxes (Use this folder, Open
+  browser-tab title. Header as FFPsim's (owner, 2026-12-10): 67 px logo, tabs in the same row, no
+  tagline; the description opens the footer. Get started has the start steps with two checkboxes (Use this folder, Open
   in browser); everything else is on the About page (route `verify-method`, with an "On this
   page" box). About is one file (`src/pages/vehicle-method-page.js`), identical in the app and on
   the site. No FAQ (owner). One text size, 1rem, code editor included (owner, 2026-12-10; headings and

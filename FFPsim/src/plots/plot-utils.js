@@ -67,6 +67,20 @@ export function computeAxisBounds(...seriesList) {
   };
 }
 
+/** Round-numbered ticks for any range, used once a plot is zoomed in. */
+export function niceTicks(min, max, count = 5) {
+  const span = max - min;
+  if (!(span > 0)) return [min];
+  const rough = span / count;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough);
+  const ticks = [];
+  for (let value = Math.ceil(min / step) * step; value <= max + step * 1e-9; value += step) {
+    ticks.push(Number(value.toPrecision(12)));
+  }
+  return ticks;
+}
+
 export function buildTicks(bounds) {
   const { min, max } = bounds;
   let step = Math.max(1, bounds.step);

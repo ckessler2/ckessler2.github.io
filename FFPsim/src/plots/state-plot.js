@@ -174,7 +174,13 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
   addTimeMarker(target, u, "plot-time-line", (plot, line, time) => {
     line.style.left = `${plot.valToPos(time, "x")}px`;
   });
-  u.over.addEventListener("click", () => {
+  // A click, not the end of a zoom drag, jumps to that time.
+  let downAt = null;
+  u.over.addEventListener("pointerdown", (event) => {
+    downAt = event.clientX;
+  });
+  u.over.addEventListener("click", (event) => {
+    if (downAt != null && Math.abs(event.clientX - downAt) > 3) return;
     const time = u.posToVal(u.cursor.left, "x");
     if (Number.isFinite(time)) onSeek?.(Math.min(Math.max(time, result.t[0]), result.t.at(-1)));
   });

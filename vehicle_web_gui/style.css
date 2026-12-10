@@ -331,6 +331,28 @@ body[data-theme="dark"] .segmented > .is-active {
   color: #fff;
 }
 
+/* Header as FFPsim's: a 67 px logo, then the tabs in the bar (owner, 2026-12-10) */
+.site-header > .header-brand .page-image {
+  width: 67px;
+  height: 67px;
+}
+
+.site-header:has(> .header-brand) {
+  grid-template-rows: auto;
+  align-items: center;
+}
+
+.header-bar .subtabs {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .site-header > .header-brand .page-image {
+    width: 53px;
+    height: 53px;
+  }
+}
+
 /* Very narrow phones: the tabs wrap rather than widen the page. */
 @media (max-width: 360px) {
   .subtabs {

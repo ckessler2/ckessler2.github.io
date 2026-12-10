@@ -72,8 +72,11 @@ function footer() {
     a.href = href;
     return a;
   };
+  const vehicle = link("Vehicle", "https://vehicle-lang.readthedocs.io/");
   node.append(
-    "By Colin Kessler (",
+    `${APP_NAME}: a web interface for `,
+    vehicle,
+    " and Marabou, running in Docker, by Colin Kessler (",
     link("Homepage", "https://colinkessler.space/"),
     ") · ",
     link("Source", `${REPO}/tree/main/vehicle_web_gui`),
@@ -111,13 +114,11 @@ export function createRouter(root, state) {
     const title = el("a", "site-title");
     title.href = "#/verify";
     title.append(logo);
-    const vehicle = el("a", "inline-link", "Vehicle");
-    vehicle.href = "https://vehicle-lang.readthedocs.io/";
-    const tagline = el("span", "site-tagline");
-    tagline.append(`${APP_NAME}: a web interface for `, vehicle, " and Marabou, running in Docker");
     brand.append(title);
-    bar.append(tagline, el("span", "header-spacer"), displayToggles(appState, state, render));
-    header.append(brand, bar, renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute));
+    // The tabs sit in the bar beside the logo; the description is in the footer (owner, 2026-12-10, as FFPsim).
+    const tabs = renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute);
+    bar.append(tabs, el("span", "header-spacer"), displayToggles(appState, state, render));
+    header.append(brand, bar);
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";
