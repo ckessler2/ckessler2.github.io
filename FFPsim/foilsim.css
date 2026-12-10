@@ -1,92 +1,111 @@
-/* FoilSim style: an optional second look, as close as we can get to NASA's FoilSim III
-   (grey frame, grey boxed panels, black animation, white graphs, serif text, blue labels,
-   orange-red buttons). Switched on by the header's "FoilSim style" box (body[data-style]).
+/* FoilSim style: the default look, as close as we can get to NASA's FoilSim III
+   (grey frame, grey boxed panels, black animation and plots, serif text, black labels,
+   blue links, orange-red buttons). Switched by the header's "FoilSim style" box (body[data-style]).
    Layout comes from style.css; this file only changes colours, borders and type.
-   FoilSim has no dark mode, so this style is always light. */
+   FoilSim has no dark mode; ours (body[data-theme="dark"]) darkens the frame, panels and fields. */
 
 body[data-style="foilsim"] {
-  --bg: #ffffff;
-  --surface: #d3d3d3;
-  --surface-2: #d3d3d3;
-  --border: #808080;
-  --border-strong: #808080;
-  --text: #000000;
-  --muted: #000000;
-  --accent: #0000ff;
-  --accent-strong: #e2531f;
+  /* FoilSim's own colours, redefined below for dark mode */
+  --fs-blue: #0000ff;
+  --fs-red: #e2531f;
+  --fs-page: #ffffff;
+  --fs-frame: #808080;
+  --fs-panel: #d3d3d3;
+  --fs-text: #000000;
+  --fs-field-bg: #ffffff;
+  --fs-field-border: #767676;
+  --fs-title-bg: #ffffff;
+  --fs-button-edge: #a0a0a0;
+
+  --bg: var(--fs-page);
+  --surface: var(--fs-panel);
+  --surface-2: var(--fs-panel);
+  --border: var(--fs-frame);
+  --border-strong: var(--fs-frame);
+  --text: var(--fs-text);
+  --muted: var(--fs-text);
+  --accent: var(--fs-blue);
+  --accent-strong: var(--fs-red);
   --on-accent: #000000;
   --shadow: none;
   --radius: 0;
   --font: "Times New Roman", Times, serif;
-  --fs-blue: #0000ff;
-  --fs-red: #e2531f;
-  --panel-alt: #d3d3d3;
-  --plot-paper: #ffffff;
-  --plot-bg: #ffffff;
-  --plot-text: #000000;
-  --plot-axis: #000000;
-  --plot-trajectory: #4472b4;
-  --plot-state-1: #4472b4;
-  --plot-state-2: #e2531f;
-  --plot-state-3: #2e8b2e;
-  --plot-state-4: #9b30c0;
+  --panel-alt: var(--fs-panel);
   --plot-marker: #e2531f;
-  /* The 3D view is black, like FoilSim's wind tunnel */
+  /* The 3D view and both plots are black, like FoilSim's wind tunnel */
   --anim-bg: #000000;
   --anim-path: #7fe0ee;
   --anim-edges: #ffffff;
   --anim-grid: #444444;
-  background: #ffffff;
-  color: #000000;
+  background: var(--fs-page);
+  color: var(--fs-text);
   font-family: var(--font);
   font-size: 16px;
 }
 
-/* The frame: thick dark grey border around a light grey area */
-body[data-style="foilsim"] .quadrants {
-  border: 10px solid #808080;
-  padding: 24px;
-  gap: 10px;
-  background: #d3d3d3;
+body[data-style="foilsim"][data-theme="dark"] {
+  --fs-blue: #8fb0ff;
+  --fs-red: #e2531f;
+  --fs-page: #15181c;
+  --fs-frame: #5a5a5a;
+  --fs-panel: #2e2e2e;
+  --fs-text: #f0f0f0;
+  --fs-field-bg: #1b1b1b;
+  --fs-field-border: #6a6a6a;
+  --fs-title-bg: #1b1b1b;
+  --fs-button-edge: #707070;
 }
 
-/* Panels: grey, with FoilSim's two-pixel grey border */
+/* The frame: thick border around a grey area */
+body[data-style="foilsim"] .quadrants {
+  border: 10px solid var(--fs-frame);
+  padding: 24px;
+  gap: 10px;
+  background: var(--fs-panel);
+}
+
+/* Panels: grey, with FoilSim's two-pixel border */
 body[data-style="foilsim"] .quadrant {
-  border: 2px solid #808080;
-  background: #d3d3d3;
+  border: 2px solid var(--fs-frame);
+  background: var(--fs-panel);
 }
 
 body[data-style="foilsim"] .q-animation {
   background: #000000;
 }
 
-/* The timewise strip under the 3D view is black too */
-body[data-style="foilsim"] .q-timewise {
+/* The timewise and trajectory plots are black too, in light and dark mode */
+body[data-style="foilsim"] .q-timewise,
+body[data-style="foilsim"] .q-graphs {
+  --plot-paper: #000000;
   --plot-bg: #000000;
   --plot-text: #ffffff;
   --plot-axis: #ffffff;
+  --plot-trajectory: #6fa8ff;
   --plot-state-1: #6fa8ff;
+  --plot-state-2: #e2531f;
+  --plot-state-3: #3cb043;
+  --plot-state-4: #c060e0;
+  --text: #ffffff;
+  --muted: #d0d0d0;
   background: #000000;
-}
-
-body[data-style="foilsim"] .q-graphs {
-  background: #ffffff;
+  color: #ffffff;
 }
 
 body[data-style="foilsim"] .quadrant-title {
-  border: 1px solid #808080;
-  background: #ffffff;
+  border: 1px solid var(--fs-frame);
+  background: var(--fs-title-bg);
   color: var(--fs-red);
   font-weight: 400;
 }
 
-/* Inputs: plain white boxes with a thin dark border and small sans-serif text */
+/* Inputs: plain boxes with a thin border and small sans-serif text */
 body[data-style="foilsim"] .field input:not([type="range"]):not([type="checkbox"]),
 body[data-style="foilsim"] .field select {
-  border: 1px solid #767676;
+  border: 1px solid var(--fs-field-border);
   border-radius: 0;
-  background: #ffffff;
-  color: #000000;
+  background: var(--fs-field-bg);
+  color: var(--fs-text);
   font: 13px Arial, Helvetica, sans-serif;
 }
 
@@ -94,12 +113,12 @@ body[data-style="foilsim"] .field input[type="range"] {
   accent-color: var(--fs-blue);
 }
 
-/* Buttons: flat colour blocks with a raised grey edge */
+/* Buttons: flat colour blocks with a raised edge */
 body[data-style="foilsim"] .run-button,
 body[data-style="foilsim"] .secondary-button,
 body[data-style="foilsim"] .anim-toolbar button {
   min-height: 30px;
-  border: 2px outset #a0a0a0;
+  border: 2px outset var(--fs-button-edge);
   border-radius: 0;
   font: 15px "Times New Roman", Times, serif;
   font-weight: 400;
@@ -112,8 +131,8 @@ body[data-style="foilsim"] .anim-toolbar button {
 }
 
 body[data-style="foilsim"] .secondary-button {
-  background: #d3d3d3;
-  color: #000000;
+  background: var(--fs-panel);
+  color: var(--fs-text);
 }
 
 body[data-style="foilsim"] .run-button:active,
@@ -126,13 +145,13 @@ body[data-style="foilsim"] .anim-toolbar .status {
 }
 
 body[data-style="foilsim"] .menu-panel {
-  border: 2px solid #808080;
-  background: #d3d3d3;
+  border: 2px solid var(--fs-frame);
+  background: var(--fs-panel);
 }
 
 body[data-style="foilsim"] .menu-item:hover,
 body[data-style="foilsim"] .menu-item:focus-visible {
-  background: #ffffff;
+  background: var(--fs-field-bg);
 }
 
 /* Header and tabs: blue links, red current tab, no rounded corners */
