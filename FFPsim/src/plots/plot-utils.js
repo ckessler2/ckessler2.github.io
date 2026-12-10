@@ -117,8 +117,9 @@ export function drawAxisLimitBox(u, color) {
 
 // Reads the base plot colours and fonts from the CSS theme, plus any extra
 // colours given as { key: "--css-variable" }.
-export function getPlotTheme(extraColors = {}) {
-  const styles = getComputedStyle(document.body);
+// Colours come from the plot's own element, so a panel can override them (the strip under the 3D view).
+export function getPlotTheme(element, extraColors = {}) {
+  const styles = getComputedStyle(element?.isConnected ? element : document.body);
   const read = (name) => styles.getPropertyValue(name).trim();
 
   const theme = {

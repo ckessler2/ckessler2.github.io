@@ -137,7 +137,7 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
   const yAxis = equalAxes.y;
   const xTicks = buildTicks(xAxis);
   const yTicks = buildTicks(yAxis);
-  const theme = getPlotTheme({ trajectory: "--plot-trajectory" });
+  const theme = getPlotTheme(target, { trajectory: "--plot-trajectory" });
   const axisColor = theme.axis;
 
   const wrapper = document.createElement("div");

@@ -77,6 +77,7 @@ const settings = {
   lineColor: null,
   lineWidth: 2, // CSS px
   showGrid: false,
+  showOriginAxes: true, // small x and y arrows at the origin, in the fixed view only
   background: null,
   panelOpen: false,
 };
@@ -424,6 +425,7 @@ export function createPlateAnimation({ onTime } = {}) {
   const lineWidthRange = createRange("anim-line-width", { min: 0.5, max: 8, step: 0.5 });
   lineWidthRange.input.value = String(settings.lineWidth);
   const gridInput = createCheckbox("anim-grid", settings.showGrid);
+  const originAxesInput = createCheckbox("anim-origin-axes", settings.showOriginAxes);
   const backgroundPicker = createColorPicker("anim-background");
 
   settingsPanel.append(
@@ -450,6 +452,7 @@ export function createPlateAnimation({ onTime } = {}) {
     createSettingRow("Width", lineWidthRange.control, lineWidthRange.input.id),
     createSettingHeading("Scene"),
     createSettingRow("Show grid", gridInput),
+    createSettingRow("Show x, y axes at the origin (fixed view)", originAxesInput),
     createSettingRow("Background", backgroundPicker.control, backgroundPicker.input.id),
   );
 
@@ -484,6 +487,7 @@ export function createPlateAnimation({ onTime } = {}) {
   let pathLine = null;
   let pathMaterial = null;
   let grid = null;
+  let originAxes = null;
   let forceArrow = null;
   let accelerationArrow = null;
   let resizeObserver = null;
@@ -991,6 +995,8 @@ export function createPlateAnimation({ onTime } = {}) {
     }
     disposeObject(grid);
     grid = null;
+    disposeObject(originAxes);
+    originAxes = null;
     if (!result) {
       return;
     }
@@ -1025,6 +1031,16 @@ export function createPlateAnimation({ onTime } = {}) {
     grid.position.set(Math.round(bounds.centerX), Math.round(bounds.centerY), -PLATE_SPAN);
     scene.add(grid);
     applyGridVisibility();
+
+    // Two right-angle arrows at x = 0, y = 0, sized to the path; drawn only in the fixed view.
+    const axisLength = Math.max(1, bounds.span * 0.08);
+    originAxes = new THREE.Group();
+    for (const direction of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)]) {
+      originAxes.add(
+        new THREE.ArrowHelper(direction, new THREE.Vector3(0, 0, 0), axisLength, colors.edges, axisLength * 0.25, axisLength * 0.15),
+      );
+    }
+    scene.add(originAxes);
     applyOverlayVisibility();
 
     views.forEach(placeCamera);
@@ -1119,6 +1135,7 @@ export function createPlateAnimation({ onTime } = {}) {
       renderer.setViewport(left, 0, width, height);
       renderer.setScissor(left, 0, width, height);
       pathMaterial.resolution.set(width, height);
+      if (originAxes) originAxes.visible = settings.showOriginAxes && view.mode === "fixed";
       renderer.render(scene, view.camera);
     }
     updateTimeReadout();
@@ -1248,6 +1265,10 @@ export function createPlateAnimation({ onTime } = {}) {
     settings.lineWidth = Number(lineWidthRange.input.value);
     syncLineWidthText();
     applyPathStyle();
+  });
+
+  originAxesInput.addEventListener("change", () => {
+    settings.showOriginAxes = originAxesInput.checked;
   });
 
   gridInput.addEventListener("change", () => {

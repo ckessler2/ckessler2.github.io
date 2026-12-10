@@ -7,7 +7,7 @@ function getPlotSize(target, labelWidth, compact) {
   const width = Math.max(Math.floor(containerWidth - labelWidth - 16), 220);
   // In a box with a set height, fill it (leaving room for the t label and the legend).
   // Compact (a strip under the 3D view): no t label, the legend floats over the plot.
-  if (compact) return { width, height: Math.max(80, target.clientHeight || 120) };
+  if (compact) return { width, height: Math.max(80, (target.clientHeight || 140) - 22) };
   const height = target.clientHeight
     ? Math.max(160, target.clientHeight - 72)
     : Math.max(220, Math.min(340, Math.round(width * 0.75)));
@@ -50,7 +50,7 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
   );
   const xTicks = buildTicks(xAxis);
   const yTicks = compact ? [yAxis.min, 0, yAxis.max].filter((v, i, a) => a.indexOf(v) === i && v >= yAxis.min && v <= yAxis.max) : buildTicks(yAxis);
-  const theme = getPlotTheme({
+  const theme = getPlotTheme(target, {
     vx: "--plot-state-1",
     vy: "--plot-state-2",
     omega: "--plot-state-3",
@@ -65,7 +65,8 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
   yLabel.className = "plot-math-y-axis math-label";
   yLabel.style.position = "relative";
   yLabel.style.zIndex = "2";
-  // No y label: the legend below names each line.
+  // Full size: no y label, the legend below names each line. The strip has room only beside the plot.
+  if (compact) renderMath("v_{x'},\\,v_{y'},\\,\\omega,\\,\\theta", yLabel);
 
   const plotHost = document.createElement("div");
   plotHost.className = "plot-uplot-host";
@@ -86,8 +87,7 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
     createLegendItem({ color: theme.theta, tex: "\\theta" }),
   );
 
-  if (compact) wrapper.append(yLabel, plotHost, legend);
-  else wrapper.append(yLabel, plotHost, xLabel, legend);
+  wrapper.append(yLabel, plotHost, xLabel, legend);
   target.append(wrapper);
   const { width, height } = getPlotSize(target, yLabel.getBoundingClientRect().width, compact);
 

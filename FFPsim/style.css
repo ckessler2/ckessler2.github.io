@@ -268,8 +268,9 @@ body[data-theme="dark"] {
 
 /* The timewise plot: a strip under the 3D view, with its legend over the plot's top right */
 .q-animation > .plot-section.anim-strip {
-  flex: 0 0 140px;
-  padding: 18px 8px 0 0;
+  flex: 0 0 160px;
+  padding: 18px 8px 2px 0;
+  color: var(--plot-text);
   border-top: 2px solid var(--border);
   background: var(--plot-bg);
 }
@@ -282,6 +283,25 @@ body[data-theme="dark"] {
 
 .anim-strip .plot-math-wrap {
   position: relative;
+}
+
+/* The strip's y title is turned on its side, beside the plot */
+.anim-strip .plot-math-y-axis {
+  display: flex;
+  justify-content: center;
+  width: 1.4em;
+  font-size: var(--size-small);
+}
+
+.anim-strip .plot-math-y-axis > .katex {
+  display: inline-block;
+  transform: rotate(-90deg);
+  white-space: nowrap;
+}
+
+.anim-strip .plot-math-x-axis {
+  margin-top: 0;
+  font-size: var(--size-small);
 }
 
 .anim-strip .plot-math-legend {
