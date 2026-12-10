@@ -144,6 +144,16 @@ body[data-theme="dark"] {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
+/* Solver, Δt and t_end on one row */
+.field-grid.solver-row {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px var(--space-3);
+}
+
+.solver-row .field {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 /* Four quadrants, as in NASA's FoilSim: a compact frame of four boxed panels of one size.
    Top: 3D animation, settings. Bottom: more settings, graphs. On narrow screens they stack. */
 .simulator {
@@ -479,8 +489,13 @@ body[data-theme="dark"] {
 
 /* Phones: one field per row, so long values fit */
 @media (max-width: 520px) {
-  .field-grid {
+  .field-grid,
+  .field-grid.solver-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .solver-row .field {
+    grid-template-columns: 3em minmax(0, 1fr);
   }
 }
 

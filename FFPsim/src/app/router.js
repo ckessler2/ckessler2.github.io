@@ -34,7 +34,7 @@ function link(text, href, className = "inline-link") {
   return a;
 }
 
-/** Sans serif and Dark mode, as in vehicle_web_gui's header. */
+/** Sans serif and Dark mode, as in vehicle_web_gui's header, and FoilSim style (foilsim.css). */
 function displayToggles(appState, state, render) {
   const toggle = (text, checked, onChange) => {
     const label = document.createElement("label");
@@ -54,6 +54,7 @@ function displayToggles(appState, state, render) {
   box.append(
     toggle("Sans serif", appState.useSansSerif, (v) => state.setUseSansSerif(v)),
     toggle("Dark mode", appState.useDarkMode, (v) => state.setUseDarkMode(v)),
+    toggle("FoilSim style", appState.useFoilSimStyle, (v) => state.setUseFoilSimStyle(v)),
   );
   return box;
 }
@@ -83,6 +84,7 @@ export function createRouter(root, state) {
     const appState = state.getState();
     document.body.dataset.fontMode = appState.useSansSerif ? "sans" : "serif";
     document.body.dataset.theme = appState.useDarkMode ? "dark" : "light";
+    document.body.dataset.style = appState.useFoilSimStyle ? "foilsim" : "default";
     document.title = TITLES[activeRoute];
     root.replaceChildren();
 

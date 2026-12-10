@@ -113,11 +113,12 @@ function readThemeColors() {
   const styles = getComputedStyle(document.body);
   const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
   return {
-    background: read("--plot-bg", "#ffffff"),
+    // --anim-* are set only by the FoilSim style (foilsim.css), which draws the 3D view on black.
+    background: read("--anim-bg", "") || read("--plot-bg", "#ffffff"),
     plate: read("--plot-state-2", "#ff7f11"),
-    path: read("--plot-axis", "#17212b"), // the dashed path: near black, near white in dark mode
-    edges: read("--plot-axis", "#17212b"),
-    grid: read("--border", "#d8dee8"),
+    path: read("--anim-path", "") || read("--plot-axis", "#17212b"), // the dashed path: near black, near white in dark mode
+    edges: read("--anim-edges", "") || read("--plot-axis", "#17212b"),
+    grid: read("--anim-grid", "") || read("--border", "#d8dee8"),
     marker: read("--plot-marker", "#d93a3a"),
   };
 }

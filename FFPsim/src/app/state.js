@@ -17,6 +17,9 @@ export function createAppState(initialState) {
     setUseSansSerif(useSansSerif) {
       currentState = { ...currentState, useSansSerif: Boolean(useSansSerif) };
     },
+    setUseFoilSimStyle(useFoilSimStyle) {
+      currentState = { ...currentState, useFoilSimStyle: Boolean(useFoilSimStyle) };
+    },
     setUseDarkMode(useDarkMode) {
       currentState = { ...currentState, useDarkMode: Boolean(useDarkMode) };
     },

@@ -1,0 +1,151 @@
+/* FoilSim style: an optional second look, as close as we can get to NASA's FoilSim III
+   (grey frame, grey boxed panels, black animation, white graphs, serif text, blue labels,
+   orange-red buttons). Switched on by the header's "FoilSim style" box (body[data-style]).
+   Layout comes from style.css; this file only changes colours, borders and type.
+   FoilSim has no dark mode, so this style is always light. */
+
+body[data-style="foilsim"] {
+  --bg: #ffffff;
+  --surface: #d3d3d3;
+  --surface-2: #d3d3d3;
+  --border: #808080;
+  --border-strong: #808080;
+  --text: #000000;
+  --muted: #000000;
+  --accent: #0000ff;
+  --accent-strong: #e2531f;
+  --on-accent: #000000;
+  --shadow: none;
+  --radius: 0;
+  --font: "Times New Roman", Times, serif;
+  --fs-blue: #0000ff;
+  --fs-red: #e2531f;
+  --panel-alt: #d3d3d3;
+  --plot-paper: #ffffff;
+  --plot-bg: #ffffff;
+  --plot-text: #000000;
+  --plot-axis: #000000;
+  --plot-trajectory: #4472b4;
+  --plot-state-1: #4472b4;
+  --plot-state-2: #e2531f;
+  --plot-state-3: #2e8b2e;
+  --plot-state-4: #9b30c0;
+  --plot-marker: #e2531f;
+  /* The 3D view is black, like FoilSim's wind tunnel */
+  --anim-bg: #000000;
+  --anim-path: #7fe0ee;
+  --anim-edges: #ffffff;
+  --anim-grid: #444444;
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--font);
+  font-size: 16px;
+}
+
+/* The frame: thick dark grey border around a light grey area */
+body[data-style="foilsim"] .quadrants {
+  border: 10px solid #808080;
+  padding: 24px;
+  gap: 10px;
+  background: #d3d3d3;
+}
+
+/* Panels: grey, with FoilSim's two-pixel grey border */
+body[data-style="foilsim"] .quadrant {
+  border: 2px solid #808080;
+  background: #d3d3d3;
+}
+
+body[data-style="foilsim"] .q-animation {
+  background: #000000;
+}
+
+body[data-style="foilsim"] .q-graphs {
+  background: #ffffff;
+}
+
+body[data-style="foilsim"] .quadrant-title {
+  border: 1px solid #808080;
+  background: #ffffff;
+  color: var(--fs-red);
+  font-weight: 400;
+}
+
+/* Labels in FoilSim's blue */
+body[data-style="foilsim"] .quadrant .field > label,
+body[data-style="foilsim"] .quadrant .field > .field-label {
+  color: var(--fs-blue);
+}
+
+/* Inputs: plain white boxes with a thin dark border and small sans-serif text */
+body[data-style="foilsim"] .field input:not([type="range"]):not([type="checkbox"]),
+body[data-style="foilsim"] .field select {
+  border: 1px solid #767676;
+  border-radius: 0;
+  background: #ffffff;
+  color: #000000;
+  font: 13px Arial, Helvetica, sans-serif;
+}
+
+body[data-style="foilsim"] .field input[type="range"] {
+  accent-color: var(--fs-blue);
+}
+
+/* Buttons: flat colour blocks with a raised grey edge */
+body[data-style="foilsim"] .run-button,
+body[data-style="foilsim"] .secondary-button,
+body[data-style="foilsim"] .anim-toolbar button {
+  min-height: 30px;
+  border: 2px outset #a0a0a0;
+  border-radius: 0;
+  font: 15px "Times New Roman", Times, serif;
+  font-weight: 400;
+}
+
+body[data-style="foilsim"] .run-button,
+body[data-style="foilsim"] .anim-toolbar button {
+  background: var(--fs-red);
+  color: #000000;
+}
+
+body[data-style="foilsim"] .secondary-button {
+  background: #d3d3d3;
+  color: #000000;
+}
+
+body[data-style="foilsim"] .run-button:active,
+body[data-style="foilsim"] .secondary-button:active {
+  border-style: inset;
+}
+
+body[data-style="foilsim"] .anim-toolbar .status {
+  color: #ffffff;
+}
+
+body[data-style="foilsim"] .menu-panel {
+  border: 2px solid #808080;
+  background: #d3d3d3;
+}
+
+body[data-style="foilsim"] .menu-item:hover,
+body[data-style="foilsim"] .menu-item:focus-visible {
+  background: #ffffff;
+}
+
+/* Header and tabs: blue links, red current tab, no rounded corners */
+body[data-style="foilsim"] .subtab,
+body[data-style="foilsim"] .site-footer a {
+  color: var(--fs-blue);
+}
+
+body[data-style="foilsim"] .subtab.is-active {
+  color: var(--fs-red);
+  border-color: var(--fs-red);
+}
+
+@media (max-width: 640px) {
+  body[data-style="foilsim"] .quadrants {
+    border-width: 6px;
+    padding: 8px;
+  }
+}

@@ -78,7 +78,6 @@ export function renderQuiescentPage({ state }) {
     label: "Solver",
     value: values.solverMethod,
     type: "select",
-    wide: true,
     options: solverOptions,
   });
   inputMap.solverMethod = solverMethod.input;
@@ -94,7 +93,10 @@ export function renderQuiescentPage({ state }) {
   syncAdaptive();
 
   const solver = fieldGroup("", solverFields);
-  solver.querySelector(".field-grid").prepend(solverMethod.wrapper);
+  // Solver, Δt and t_end share one row.
+  const solverRow = solver.querySelector(".field-grid");
+  solverRow.classList.add("solver-row");
+  solverRow.prepend(solverMethod.wrapper);
 
   // ---------- Four quadrants, as in NASA's FoilSim ----------
   // Top: the 3D animation and the main settings. Bottom: more settings and the graphs.

@@ -9,6 +9,7 @@ const state = createAppState({
   quiescentResult: null,
   useSansSerif: true,
   useDarkMode: false,
+  useFoilSimStyle: false,
 });
 
 const router = createRouter(appRoot, state);
