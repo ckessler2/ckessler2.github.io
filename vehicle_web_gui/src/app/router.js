@@ -74,7 +74,7 @@ function footer() {
   };
   node.append(
     "By Colin Kessler (",
-    link("Homepage", "https://ckessler2.github.io/"),
+    link("Homepage", "https://colinkessler.space/"),
     ") · ",
     link("Source", `${REPO}/tree/main/vehicle_web_gui`),
   );

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ckessler2.github.io/sitemap.xml
+Sitemap: https://colinkessler.space/sitemap.xml

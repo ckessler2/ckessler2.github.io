@@ -248,7 +248,7 @@ try:
 
     check("wrong origin rejected", request("/status", origin="https://evil.example")[0] == 403)
     check("missing origin rejected", request("/status", origin=None)[0] == 403)
-    check("the public site's origin is refused", request("/status", origin="https://ckessler2.github.io")[0] == 403)
+    check("the public site's origin is refused", request("/status", origin="https://colinkessler.space")[0] == 403)
     check("CORS preflights refused", raw_status(f"OPTIONS /verify HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nOrigin: https://evil.example\r\n\r\n") == 403)
     check("the served page's own requests accepted", request("/status", origin=None, extra={"Sec-Fetch-Site": "same-origin"})[0] == 200)
     check("same-origin still needs the token",

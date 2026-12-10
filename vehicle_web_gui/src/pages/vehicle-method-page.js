@@ -9,7 +9,7 @@ import { START_COMMAND, buildCommand, cliCommand } from "../vehicle/runner-clien
 // sections. The roadmap and open questions live in README.md.
 
 const decision = (text) => callout([el("strong", "", "Decision: "), text], "decision");
-const QUICK_START = "https://ckessler2.github.io/vehicle_web_gui/#/verify";
+const QUICK_START = "https://colinkessler.space/vehicle_web_gui/#/verify";
 const MARABOU = "https://github.com/NeuralNetworkVerification/Marabou";
 const VEHICLE = "https://vehicle-lang.github.io/tutorial/";
 const VEHICLE_GUI = "https://pypi.org/project/vehicle-gui/";

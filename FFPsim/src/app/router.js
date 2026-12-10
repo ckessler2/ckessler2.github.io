@@ -63,7 +63,7 @@ function footer() {
   node.className = "site-footer";
   node.append(
     "By Colin Kessler (",
-    link("Homepage", "https://ckessler2.github.io/"),
+    link("Homepage", "https://colinkessler.space/"),
     ") · ",
     link("Source", `${REPO}/tree/main/FFPsim`),
   );
