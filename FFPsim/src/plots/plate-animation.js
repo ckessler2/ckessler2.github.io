@@ -62,7 +62,7 @@ const VIEW_NAMES = { follow: "Follow", fixed: "Fixed" };
 // These initial values are the defaults on page load.
 // Colours set to null mean "use the theme colour".
 const settings = {
-  viewMode: "both", // "follow" | "fixed" | "both"
+  viewMode: "follow", // "follow" | "fixed" | "both" (the trajectory plot already shows the whole path)
   speed: 5, // one of SPEED_OPTIONS
   projection: "orthographic", // "perspective" | "orthographic"
   cameras: structuredClone(DEFAULT_CAMERAS),
@@ -355,12 +355,14 @@ export function createPlateAnimation({ onTime } = {}) {
   message.className = "section-note";
 
   // ---- Settings overlay ----------------------------------------------------------
+  // It sits above the floating Play/Settings bar and box title, and has its own close button.
   const settingsPanel = document.createElement("div");
+  settingsPanel.className = "anim-settings";
   Object.assign(settingsPanel.style, {
     position: "absolute",
     top: "8px",
     right: "8px",
-    zIndex: "3",
+    zIndex: "10",
     width: "min(360px, calc(100% - 16px))",
     maxHeight: "calc(100% - 16px)",
     overflowY: "auto",
@@ -437,7 +439,19 @@ export function createPlateAnimation({ onTime } = {}) {
   const originAxesInput = createCheckbox("anim-origin-axes", settings.showOriginAxes);
   const backgroundPicker = createColorPicker("anim-background");
 
+  const settingsHeader = document.createElement("div");
+  settingsHeader.className = "anim-settings-header";
+  const settingsTitle = document.createElement("strong");
+  settingsTitle.textContent = "Animation settings";
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "anim-settings-close";
+  closeButton.textContent = "×";
+  closeButton.setAttribute("aria-label", "Close animation settings");
+  settingsHeader.append(settingsTitle, closeButton);
+
   settingsPanel.append(
+    settingsHeader,
     createSettingHeading("Playback"),
     createSettingRow("View", viewModeInput),
     createSettingRow("Speed", speedInput),
@@ -1213,6 +1227,11 @@ export function createPlateAnimation({ onTime } = {}) {
   settingsButton.addEventListener("click", () => {
     settings.panelOpen = !settings.panelOpen;
     syncSettingsPanel();
+  });
+  closeButton.addEventListener("click", () => {
+    settings.panelOpen = false;
+    syncSettingsPanel();
+    settingsButton.focus();
   });
 
   timeSlider.addEventListener("input", () => {

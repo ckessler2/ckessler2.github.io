@@ -17,7 +17,7 @@ vehicle_web_gui no longer mentions Estimate (owner, 2026-12-04); Estimate still 
 (Simulator | About | Source code; reworked 2026-12-10, owner: one toolbar (Validation cases ▾, Export
 results ▾, Debugging ▾); the owner's original names kept; TeX labels typeset with KaTeX (replaced
 MathJax); four quadrants like NASA's FoilSim (owner): a compact frame (max 1120 px, grey fill) of boxed panels
-in two columns that end level (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10), Timewise plot box (168 px), more settings; right: settings
+in two columns that end level (owner, 2026-12-10: boxes fit their content, no longer equal quadrants), the one exception to "no boxes" (owner, 2026-12-10): left: 3D animation (480 px, owner 2026-12-10; view defaults to Follow plate, as the trajectory plot shows the whole path; its Settings panel sits above everything with a × close button), Timewise plot box (168 px), more settings; right: settings
 (nondimensional parameters, then after a gap the initial values, labelled v(0), θ(0) …; each with a slider, on its own line on phones; ranges chosen by Claude in
 `defaults.js`; e_x ≥ 0 (owner: slider 0–0.5, below 0 is refused); dragging re-runs live, at most every 80 ms) (more settings = aerodynamic
 coefficients, solver; Solver, Δt and t_end on one row), then the Trajectory plot filling the rest of the right column

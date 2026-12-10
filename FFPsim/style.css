@@ -253,6 +253,31 @@ body[data-theme="dark"] {
   }
 }
 
+/* The animation's settings panel: a header that stays at the top while it scrolls, with a close button */
+.anim-settings-header {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -12px -12px 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.anim-settings-close {
+  min-width: 28px;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
 /* The trajectory fills the graphs panel */
 .q-graphs {
   overflow: hidden;
