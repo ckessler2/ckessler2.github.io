@@ -135,16 +135,17 @@ p {
   margin: 0 0 var(--space-4);
 }
 
+/* Links are coloured, not underlined; the underline appears on hover and keyboard focus. */
 a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
 
-a:hover {
-  color: var(--accent);
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
 }
 
 :focus-visible {

@@ -205,10 +205,14 @@ body[data-theme="dark"] .vcl-num { color: #7ee787; }
   padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
-  text-decoration: underline;
+  color: var(--accent);
+  text-decoration: none;
   text-underline-offset: 2px;
   cursor: pointer;
+}
+
+.vw-link-button:hover:not(:disabled) {
+  text-decoration: underline;
 }
 
 .vw-link-button:disabled {

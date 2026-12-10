@@ -590,3 +590,4 @@ Newest entry at the bottom. Entries before 2026-11-30 were reconstructed from gi
 
 - Sidebar logos up to 200 px wide (were the full 280 px column); header logos 112 px (88 on phones), were 136/104. Screenshot retaken. Checked: npm test 19, smoke 63, pages at 1280/375 without scroll or errors.
 - Owner asked about coloured links instead of underlines: options given, nothing changed yet.
+- Links sitewide: blue (`--accent`), no underline, underline on hover and focus (owner chose option A of three). vwg's link-style buttons (Stop) match. Checked: npm test 19, smoke 63, all views at 1280 (light, dark) and 375.
