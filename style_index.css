@@ -141,3 +141,36 @@
     row-gap: 40px;
   }
 }
+
+/* Background photo (owner, 2026-12-10): one for light mode, one for dark mode. It fills the first
+   screen and fades into the page colour, so the text below sits on plain colour. */
+.home-body {
+  --home-photo: url("figures/background-light.jpg");
+  position: relative;
+}
+
+@media (prefers-color-scheme: dark) {
+  .home-body:not([data-theme="light"]) {
+    --home-photo: url("figures/background-dark.jpg");
+  }
+}
+
+.home-body[data-theme="dark"] {
+  --home-photo: url("figures/background-dark.jpg");
+}
+
+.home-body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: max(100vh, 640px);
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--surface) 25%, transparent) 0%,
+      color-mix(in srgb, var(--surface) 55%, transparent) 45%,
+      var(--surface) 100%
+    ),
+    var(--home-photo) center 40% / cover no-repeat;
+}

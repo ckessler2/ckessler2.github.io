@@ -178,8 +178,9 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
     height,
     pxAlign: false,
     legend: { show: false },
-    // Drag a box to zoom in x and y; Reset view returns to the whole path.
-    cursor: { drag: { x: true, y: true, uni: 20 } },
+    // Drag a box to zoom in x and y; the zoom is widened to a square so x and y keep one scale
+    // (owner, 2026-12-10). Reset view returns to the whole path.
+    cursor: { drag: { x: true, y: true, uni: 20, setScale: false } },
     scales: {
       x: { min: xAxis.min, max: xAxis.max },
       y: { min: yAxis.min, max: yAxis.max },
@@ -226,6 +227,24 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
     ],
     series,
     hooks: {
+      setSelect: [
+        (u) => {
+          const { left, top, width: w, height: h } = u.select;
+          if (w < 4 && h < 4) return;
+          const x0 = u.posToVal(left, "x");
+          const x1 = u.posToVal(left + w, "x");
+          const y0 = u.posToVal(top + h, "y");
+          const y1 = u.posToVal(top, "y");
+          const half = Math.max(x1 - x0, y1 - y0) / 2;
+          const xc = (x0 + x1) / 2;
+          const yc = (y0 + y1) / 2;
+          u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
+          u.batch(() => {
+            u.setScale("x", { min: xc - half, max: xc + half });
+            u.setScale("y", { min: yc - half, max: yc + half });
+          });
+        },
+      ],
       setCursor: [
         (u) => {
           const idx = findNearestTrajectoryIndex(u);
