@@ -72,10 +72,10 @@ const settings = {
   lineStyle: "dashed", // "solid" | "dashed" | "hidden"
   plateColor: null,
   plateOpacity: 0.5,
-  lineColor: "#000000",
+  lineColor: null,
   lineWidth: 1, // CSS px
   showGrid: false,
-  background: "#ffffff",
+  background: null,
   panelOpen: false,
 };
 
@@ -113,7 +113,7 @@ function readThemeColors() {
   return {
     background: read("--plot-bg", "#ffffff"),
     plate: read("--plot-state-2", "#ff7f11"),
-    path: read("--plot-trajectory", "#0f5b78"),
+    path: read("--plot-axis", "#17212b"), // the dashed path: near black, near white in dark mode
     edges: read("--plot-axis", "#17212b"),
     grid: read("--border", "#d8dee8"),
     marker: read("--plot-marker", "#d93a3a"),
