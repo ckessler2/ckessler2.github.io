@@ -1,4 +1,4 @@
-import { createField } from "../components/field.js";
+import { createField, fieldValue, setNumber } from "../components/field.js";
 import { createMenu } from "../components/menu.js";
 import { createPlotSection } from "../components/plot-section.js";
 import { readConfigFromForm } from "../simulation/config.js";
@@ -16,6 +16,7 @@ import {
 import { runQuiescentSimulation } from "../simulation/run-quiescent.js";
 import { renderTrajectoryPlot } from "../plots/trajectory-plot.js";
 import { renderStatePlot } from "../plots/state-plot.js";
+import { renderAeroPlot } from "../plots/aero-plot.js";
 import { createPlateAnimation } from "../plots/plate-animation.js";
 
 // The simulator: a toolbar over four quadrants (3D animation, settings, more settings,
@@ -103,8 +104,9 @@ export function renderQuiescentPage({ state }) {
 
   const trajectory = createPlotSection();
   const states = createPlotSection();
+  const aero = createPlotSection();
   const animation = createPlateAnimation({
-    onTime: (time) => [trajectory.plot, states.plot].forEach((plot) => plot._setTime?.(time)),
+    onTime: (time) => [trajectory.plot, states.plot, aero.plot].forEach((plot) => plot._setTime?.(time)),
   });
   const seek = (time) => animation.seek(time);
 
@@ -119,9 +121,8 @@ export function renderQuiescentPage({ state }) {
   const solverGroup = el("div", "param-group");
   solverGroup.append(solver, adaptive);
 
-  // Two columns of boxes, each box as tall as its content needs. Left: the 3D animation, the
-  // timewise plot (a short strip, so it plays along with the animation) and more settings.
-  // Right: the main settings, then the trajectory plot filling the rest.
+  // Two columns of boxes, each box as tall as its content needs. The trajectory plot fills
+  // what is left at the bottom right.
   states.panel.classList.add("anim-strip");
 
   // Drag across a plot to zoom in; "Reset view" (top right, on hover) draws it afresh.
@@ -139,16 +140,12 @@ export function renderQuiescentPage({ state }) {
     return node;
   };
   const quadrants = el("div", "quadrants");
+  // Left: the 3D view and the two plots linked to it. Right: every input, then the trajectory.
   quadrants.append(
     column(
       quadrant("q-animation", "3D animation", animation.panel),
       withReset(quadrant("q-timewise", "Timewise plot", states.panel)),
-      quadrant(
-        "q-more",
-        "Aerodynamic coefficients · Solver settings",
-        fieldGroup("", aeroCoefficientFields),
-        solverGroup,
-      ),
+      quadrant("q-aero", "Lift, drag and centre of pressure against angle of attack", aero.panel),
     ),
     column(
       quadrant(
@@ -156,6 +153,12 @@ export function renderQuiescentPage({ state }) {
         "Nondimensional parameters · Initial values",
         fieldGroup("", modelFields),
         fieldGroup("", initialConditionFields),
+      ),
+      quadrant(
+        "q-more",
+        "Aerodynamic coefficients · Solver settings",
+        fieldGroup("", aeroCoefficientFields),
+        solverGroup,
       ),
       withReset(quadrant("q-graphs", "Trajectory plot", trajectory.panel)),
     ),
@@ -172,6 +175,7 @@ export function renderQuiescentPage({ state }) {
     }
     renderTrajectoryPlot(trajectory.plot, result, { onSeek: seek });
     renderStatePlot(states.plot, result, { onSeek: seek, compact: true });
+    renderAeroPlot(aero.plot, result, state.getState().config);
   }
 
   let lastWidth = 0;
@@ -226,7 +230,8 @@ export function renderQuiescentPage({ state }) {
   function applyValues(next) {
     for (const [name, input] of Object.entries(inputMap)) {
       if (name in next) {
-        input.value = String(next[name]);
+        if (input.type === "number") setNumber(input, next[name]);
+        else input.value = String(next[name]);
         input.dispatchEvent(new Event("input")); // moves its slider
       }
     }
@@ -261,7 +266,7 @@ export function renderQuiescentPage({ state }) {
     lastRun = performance.now();
     try {
       const formValues = Object.fromEntries(
-        Object.entries(inputMap).map(([name, input]) => [name, input.value]),
+        Object.entries(inputMap).map(([name, input]) => [name, fieldValue(input)]),
       );
       const nextConfig = readConfigFromForm(formValues);
       const result = runQuiescentSimulation(nextConfig);
@@ -270,11 +275,13 @@ export function renderQuiescentPage({ state }) {
       showResult(result);
       slowFailure = false;
       reset.hidden = true;
+      status.classList.remove("is-error");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown simulation error.";
       slowFailure = message.includes("runtime limit") || message.includes("diverged");
       reset.hidden = false;
       status.textContent = message;
+      status.classList.add("is-error");
     }
   }
 

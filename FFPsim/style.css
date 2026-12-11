@@ -15,10 +15,11 @@ body {
   --plot-text: #17212b;
   --plot-axis: #17212b;
   --plot-trajectory: #0f5b78;
-  --plot-state-1: #0f5b78;
-  --plot-state-2: #ff7f11;
-  --plot-state-3: #2e7d32;
-  --plot-state-4: #9c27b0;
+  /* Okabe–Ito colours, safe for colour-blind readers; the lines also differ by dash */
+  --plot-state-1: #0072b2;
+  --plot-state-2: #d55e00;
+  --plot-state-3: #009e73;
+  --plot-state-4: #cc79a7;
   --plot-marker: #d93a3a;
 }
 
@@ -29,10 +30,10 @@ body[data-theme="dark"] {
   --plot-text: #f3f5f7;
   --plot-axis: #f3f5f7;
   --plot-trajectory: #5ec8ff;
-  --plot-state-1: #5ec8ff;
-  --plot-state-2: #ffb347;
-  --plot-state-3: #6dff8b;
-  --plot-state-4: #d78cff;
+  --plot-state-1: #56b4e9;
+  --plot-state-2: #e69f00;
+  --plot-state-3: #2bc79a;
+  --plot-state-4: #e08fbf;
   --plot-marker: #ff6b6b;
 }
 
@@ -408,6 +409,10 @@ body[data-theme="dark"] {
   height: 235px;
 }
 
+.q-col > .q-aero {
+  height: 300px;
+}
+
 .q-col > .q-graphs {
   flex: 1 1 auto;
   min-height: 300px;
@@ -657,8 +662,8 @@ body[data-theme="dark"] {
 
 .plot-math-swatch {
   display: inline-block;
-  width: 16px;
-  height: 2px;
+  width: 22px;
+  height: 4px;
 }
 
 .plot-math-label {
@@ -698,6 +703,10 @@ body[data-theme="dark"] {
 
   .q-graphs {
     order: 5;
+  }
+
+  .q-col > .q-aero {
+    order: 6;
   }
 
   .q-graphs {
@@ -850,4 +859,105 @@ body {
   background: var(--ffp-red);
   border-color: var(--ffp-red);
   color: #000000;
+}
+
+/* Lift, drag and centre of pressure against α: three stacked plots in a dark-on-plot box */
+.q-aero {
+  overflow: hidden;
+  padding: 6px 8px 4px 0;
+  background: var(--plot-bg);
+  color: var(--plot-text);
+}
+
+.q-aero > .plot-section {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.q-aero .plot {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.q-aero .plot .u-over {
+  cursor: default;
+}
+
+.aero-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.aero-label {
+  justify-content: flex-end;
+  padding-right: 2px;
+}
+
+.aero-x-label {
+  display: block;
+  margin-top: 0;
+}
+
+/* A failed run's message, next to the Reset button */
+body {
+  --ffp-error: #b00020; /* 7.3:1 on white, 4.9:1 on FoilSim grey */
+}
+
+body[data-theme="dark"] {
+  --ffp-error: #ff8a96;
+}
+
+.status.is-error {
+  color: var(--ffp-error);
+  font-weight: 600;
+}
+
+/* Keyboard focus: a clear ring on every control */
+.quadrants :focus-visible,
+.site-header :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Touch screens: bigger slider handles, easier to grab */
+@media (pointer: coarse) {
+  .field input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 32px;
+    background: transparent;
+  }
+
+  .field input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+
+  .field input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ffp-red);
+  }
+
+  .field input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+
+  .field input[type="range"]::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ffp-red);
+  }
 }

@@ -14,13 +14,25 @@ function getPlotSize(target, labelWidth, compact) {
   return { width, height };
 }
 
-function createLegendItem({ color, tex }) {
+// Each line has its own dash as well as its colour, so they differ without colour too.
+const DASHES = { vx: [], vy: [7, 4], omega: [2, 3], theta: [9, 3, 2, 3] };
+
+function createLegendItem({ color, tex, dash = [] }) {
   const item = document.createElement("div");
   item.className = "plot-math-legend-item";
 
-  const swatch = document.createElement("span");
-  swatch.className = "plot-math-swatch";
-  swatch.style.background = color;
+  const swatch = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  swatch.setAttribute("class", "plot-math-swatch");
+  swatch.setAttribute("viewBox", "0 0 22 4");
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  line.setAttribute("x1", "0");
+  line.setAttribute("x2", "22");
+  line.setAttribute("y1", "2");
+  line.setAttribute("y2", "2");
+  line.setAttribute("stroke", color);
+  line.setAttribute("stroke-width", "2");
+  if (dash.length) line.setAttribute("stroke-dasharray", dash.join(" "));
+  swatch.append(line);
 
   const label = document.createElement("span");
   label.className = "plot-math-label math-label";
@@ -81,10 +93,10 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
   const legend = document.createElement("div");
   legend.className = "plot-math-legend";
   legend.append(
-    createLegendItem({ color: theme.vx, tex: "v_{x'}" }),
-    createLegendItem({ color: theme.vy, tex: "v_{y'}" }),
-    createLegendItem({ color: theme.omega, tex: "\\omega" }),
-    createLegendItem({ color: theme.theta, tex: "\\theta" }),
+    createLegendItem({ color: theme.vx, tex: "v_{x'}", dash: DASHES.vx }),
+    createLegendItem({ color: theme.vy, tex: "v_{y'}", dash: DASHES.vy }),
+    createLegendItem({ color: theme.omega, tex: "\\omega", dash: DASHES.omega }),
+    createLegendItem({ color: theme.theta, tex: "\\theta", dash: DASHES.theta }),
   );
 
   wrapper.append(yLabel, plotHost, xLabel, legend);
@@ -139,10 +151,10 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
     ],
     series: [
       { label: "t", stroke: theme.axis },
-      { label: "vx", stroke: theme.vx, width: 2 },
-      { label: "vy", stroke: theme.vy, width: 2 },
-      { label: "omega", stroke: theme.omega, width: 2 },
-      { label: "theta", stroke: theme.theta, width: 2 },
+      { label: "vx", stroke: theme.vx, width: 2, dash: DASHES.vx },
+      { label: "vy", stroke: theme.vy, width: 2, dash: DASHES.vy },
+      { label: "omega", stroke: theme.omega, width: 2, dash: DASHES.omega },
+      { label: "theta", stroke: theme.theta, width: 2, dash: DASHES.theta },
     ],
     hooks: {
       draw: [

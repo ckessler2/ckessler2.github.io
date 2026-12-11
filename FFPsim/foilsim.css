@@ -76,16 +76,17 @@ body[data-style="foilsim"] .q-animation {
 
 /* The timewise and trajectory plots are black too, in light and dark mode */
 body[data-style="foilsim"] .q-timewise,
+body[data-style="foilsim"] .q-aero,
 body[data-style="foilsim"] .q-graphs {
   --plot-paper: #000000;
   --plot-bg: #000000;
   --plot-text: #ffffff;
   --plot-axis: #ffffff;
   --plot-trajectory: #6fa8ff;
-  --plot-state-1: #6fa8ff;
-  --plot-state-2: #ff2a45;
-  --plot-state-3: #3cb043;
-  --plot-state-4: #c060e0;
+  --plot-state-1: #56b4e9;
+  --plot-state-2: #e69f00;
+  --plot-state-3: #2bc79a;
+  --plot-state-4: #e08fbf;
   --text: #ffffff;
   --muted: #d0d0d0;
   background: #000000;
@@ -195,4 +196,14 @@ body[data-style="foilsim"] .site-header > .header-brand .page-image {
     padding: 6px 8px;
     border-width: 6px;
   }
+}
+/* A failed run's message: dark red on the light grey panel, light red on the dark one */
+body[data-style="foilsim"][data-theme="dark"] {
+  --ffp-error: #ff8a96;
+}
+
+/* Keyboard focus in FoilSim's blue */
+body[data-style="foilsim"] .quadrants :focus-visible,
+body[data-style="foilsim"] .site-header :focus-visible {
+  outline-color: var(--fs-blue);
 }

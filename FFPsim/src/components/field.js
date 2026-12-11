@@ -1,5 +1,37 @@
 import { renderMath } from "../app/math.js";
 
+// Long values (0.437607764772948) show as 6 significant figures; the exact value is kept and
+// used until the box is edited, and shows on hover.
+const short = (value) => {
+  const number = Number(value);
+  return value === "" || !Number.isFinite(number) ? String(value) : String(Number(number.toPrecision(6)));
+};
+
+export function setNumber(input, value) {
+  const shown = short(value);
+  input.value = shown;
+  if (shown !== String(value)) {
+    input.dataset.exact = String(value);
+    input.dataset.shown = shown;
+    input.title = String(value);
+  } else {
+    clearExact(input);
+  }
+}
+
+function clearExact(input) {
+  delete input.dataset.exact;
+  delete input.dataset.shown;
+  input.removeAttribute("title");
+}
+
+/** The box's value: the exact one while the shortened value is untouched. */
+export function fieldValue(input) {
+  return input.dataset.exact !== undefined && input.value === input.dataset.shown
+    ? input.dataset.exact
+    : input.value;
+}
+
 /** A label and an input on one row (site.css .field). The label is TeX (`labelTex`) or plain text. */
 export function createField({ name, label, labelTex, range, min, value, type = "number", wide = false, options = [] }) {
   const wrapper = document.createElement("div");
@@ -25,7 +57,8 @@ export function createField({ name, label, labelTex, range, min, value, type = "
     input.type = type;
     if (type === "number") input.step = "any";
     if (min !== undefined) input.min = String(min);
-    input.value = String(value);
+    if (type === "number") setNumber(input, value);
+    else input.value = String(value);
   }
   input.id = `field-${name}`;
   input.name = name;
@@ -43,7 +76,8 @@ export function createField({ name, label, labelTex, range, min, value, type = "
     slider.value = String(value);
     slider.setAttribute("aria-label", name);
     slider.addEventListener("input", () => {
-      input.value = slider.value;
+      clearExact(input);
+      input.value = short(slider.value);
       input.dispatchEvent(new Event("input"));
     });
     input.addEventListener("input", () => {

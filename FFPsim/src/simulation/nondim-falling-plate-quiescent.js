@@ -1,4 +1,4 @@
-function evaluateLiEtAlAerodynamics(alpha, coefficients) {
+export function evaluateLiEtAlAerodynamics(alpha, coefficients) {
   // Unpack the quasi-steady fit parameters from Li et al.:
   // lift, drag, and center-of-pressure terms used across all angle regimes.
   const [C_L1, C_L2, C_D0, C_D1, C_D_pi_2, C_0_CP, C_1_CP, C_2_CP] = coefficients;
