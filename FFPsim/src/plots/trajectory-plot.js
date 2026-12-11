@@ -1,40 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { addTimeMarker, valueAtTime, buildTicks, niceTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
-
-function computeAxisBoundsStep5(values) {
-  const extent = finiteExtent(values);
-  if (!extent) {
-    return { min: -5, max: 5, step: 5 };
-  }
-
-  const { min: rawMin, max: rawMax } = extent;
-  let min = 5 * Math.floor(rawMin / 5);
-  let max = 5 * Math.ceil(rawMax / 5);
-
-  if (min === max) {
-    min -= 5;
-    max += 5;
-  }
-
-  return { min, max, step: 5 };
-}
-
-function computeYAxisBoundsStep5(values) {
-  const extent = finiteExtent(values);
-  if (!extent) {
-    return { min: -5, max: 0, step: 5 };
-  }
-
-  const { min: rawMin, max: rawMax } = extent;
-  const min = 5 * Math.floor(rawMin / 5);
-  let max = rawMax === 0 ? 0 : 5 * Math.ceil(rawMax / 5);
-
-  if (min === max) {
-    max += 5;
-  }
-
-  return { min, max, step: 5 };
-}
+import { addTimeMarker, valueAtTime, niceTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
 
 // labelWidth: the y label and its gap, measured once the label is on the page.
 function getPlotSize(target, labelWidth) {
@@ -52,25 +17,39 @@ function getPlotSize(target, labelWidth) {
   return { width, height, leftAxis, rightAxis };
 }
 
-function enforceEqualAspect(xAxis, yAxis) {
-  const xCenter = (xAxis.min + xAxis.max) / 2;
-  const yCenter = (yAxis.min + yAxis.max) / 2;
-  const xSpan = xAxis.max - xAxis.min;
-  const ySpan = yAxis.max - yAxis.min;
-
-  // Enforce identical data spans on x and y so one unit in x equals one unit in y.
-  const targetSpan = 5 * Math.ceil(Math.max(xSpan, ySpan) / 5);
-  const halfSpan = targetSpan / 2;
-
-  const xMin = 5 * Math.floor((xCenter - halfSpan) / 5);
-  const xMax = xMin + targetSpan;
-  const yMin = 5 * Math.floor((yCenter - halfSpan) / 5);
-  const yMax = yMin + targetSpan;
-
-  return {
-    x: { min: xMin, max: xMax, step: 5 },
-    y: { min: yMin, max: yMax, step: 5 },
-  };
+// Equal x and y spans (one unit in x is one unit in y), with both axes ending on a tick
+// (owner, 2026-12-11): a round step (1, 2 or 5 × 10ⁿ) giving at most 7 intervals, each axis
+// rounded out to multiples of it, and the shorter one widened by whole steps on both sides.
+function equalAspectAxes(xValues, yValues) {
+  const xe = finiteExtent(xValues) ?? { min: -5, max: 5 };
+  const ye = finiteExtent(yValues) ?? { min: -5, max: 0 };
+  const span = Math.max(xe.max - xe.min, ye.max - ye.min, 1e-9);
+  let power = 10 ** Math.floor(Math.log10(span / 7));
+  for (;;) {
+    for (const m of [1, 2, 5]) {
+      const step = m * power;
+      const lo = (v) => step * Math.floor(v / step + 1e-9);
+      const hi = (v) => step * Math.ceil(v / step - 1e-9);
+      const nx = Math.max(1, Math.round((hi(xe.max) - lo(xe.min)) / step));
+      const ny = Math.max(1, Math.round((hi(ye.max) - lo(ye.min)) / step));
+      const n = Math.max(nx, ny);
+      if (n > 7) continue;
+      const widen = (min, count) => {
+        const extra = n - count;
+        const start = min - Math.floor(extra / 2) * step;
+        return Array.from({ length: n + 1 }, (_, i) => Number((start + i * step).toPrecision(12)));
+      };
+      const xTicks = widen(lo(xe.min), nx);
+      const yTicks = widen(lo(ye.min), ny);
+      return {
+        x: { min: xTicks[0], max: xTicks[n] },
+        y: { min: yTicks[0], max: yTicks[n] },
+        xTicks,
+        yTicks,
+      };
+    }
+    power *= 10;
+  }
 }
 
 function findNearestTrajectoryIndex(u) {
@@ -130,13 +109,11 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
   target.replaceChildren();
   target._setTime = null;
 
-  const rawXAxis = computeAxisBoundsStep5(result.states.x);
-  const rawYAxis = computeYAxisBoundsStep5(result.states.y);
-  const equalAxes = enforceEqualAspect(rawXAxis, rawYAxis);
-  const xAxis = equalAxes.x;
-  const yAxis = equalAxes.y;
-  const xTicks = buildTicks(xAxis);
-  const yTicks = buildTicks(yAxis);
+  const axes = equalAspectAxes(result.states.x, result.states.y);
+  const xAxis = axes.x;
+  const yAxis = axes.y;
+  const xTicks = axes.xTicks;
+  const yTicks = axes.yTicks;
   const theme = getPlotTheme(target, { trajectory: "--plot-trajectory" });
   const axisColor = theme.axis;
 

@@ -28,7 +28,7 @@ const GRAPHS = {
     legend: [
       { parts: [["C"], ["L", "sub"]], dash: [] },
       { parts: [["C"], ["D", "sub"]], dash: [7, 4] },
-      { parts: [["l"], ["CP", "sub"], ["/l"]], dash: [2, 3] },
+      { parts: [["ℓ"], ["CP", "sub"], ["/ℓ"]], dash: [2, 3] },
     ],
     xLabel: [["α"]],
     zeroLine: true,

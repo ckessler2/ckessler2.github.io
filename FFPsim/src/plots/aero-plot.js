@@ -9,7 +9,7 @@ import { createLegendItem } from "./state-plot.js";
 const CURVES = [
   { key: "C_Lalpha", tex: "C_{\\mathrm{L}}", dash: [] },
   { key: "C_Dalpha", tex: "C_{\\mathrm{D}}", dash: [7, 4] },
-  { key: "epsilon_alpha", tex: "l_{\\mathrm{CP}}/l", dash: [2, 3] },
+  { key: "epsilon_alpha", tex: "\\ell_{\\mathrm{CP}}/\\ell", dash: [2, 3] },
 ];
 
 const X_TICKS = [-Math.PI, -Math.PI / 2, 0, Math.PI / 2, Math.PI];

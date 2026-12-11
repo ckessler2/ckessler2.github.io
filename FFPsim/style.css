@@ -1012,3 +1012,13 @@ body[data-theme="dark"] {
     overflow: visible;
   }
 }
+
+/* The plate's outline in the site look: sienna, so it stands out from the dark path line
+   (owner, 2026-12-11). FoilSim style keeps white edges (foilsim.css). */
+body[data-style="default"] {
+  --anim-edges: #a0461d;
+}
+
+body[data-style="default"][data-theme="dark"] {
+  --anim-edges: #f2a65a;
+}
