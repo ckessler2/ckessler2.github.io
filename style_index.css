@@ -34,6 +34,12 @@
 .tool-image {
   width: 70px;
   height: 70px;
+  /* Boxed like the logos in the tools' headers (owner, 2026-12-11) */
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  object-fit: contain;
 }
 
 /* Publications and talks: picture, title, details */

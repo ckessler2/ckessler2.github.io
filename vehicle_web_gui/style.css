@@ -331,10 +331,11 @@ body[data-theme="dark"] .segmented > .is-active {
   color: #fff;
 }
 
-/* Header as FFPsim's: a 67 px logo, then the tabs in the bar (owner, 2026-12-10) */
+/* Header: the logo is as tall as the whole header (owner, 2026-12-11): at least 76 px, and as
+   tall as the tabs and checkboxes when they wrap (the router sets --logo-size to their height) */
 .site-header > .header-brand .page-image {
-  width: 76px;
-  height: 76px;
+  width: max(76px, var(--logo-size, 0px));
+  height: max(76px, var(--logo-size, 0px));
 }
 
 .site-header:has(> .header-brand) {
@@ -376,8 +377,8 @@ body[data-theme="dark"] .segmented > .is-active {
 
 @media (max-width: 640px) {
   .site-header > .header-brand .page-image {
-    width: 60px;
-    height: 60px;
+    width: max(60px, var(--logo-size, 0px));
+    height: max(60px, var(--logo-size, 0px));
   }
 }
 

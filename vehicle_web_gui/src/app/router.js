@@ -87,6 +87,11 @@ function footer() {
 }
 
 export function createRouter(root, state) {
+  // The logo is as tall as the header, however the tabs and checkboxes wrap (owner, 2026-12-11):
+  // CSS sizes it from the bar's height, kept in --logo-size.
+  const barSize = new ResizeObserver(([entry]) =>
+    entry.target.parentElement.style.setProperty("--logo-size", `${entry.target.offsetHeight}px`));
+
   function render() {
     const activeRoute = resolveRoute();
     const appState = state.getState();
@@ -119,6 +124,8 @@ export function createRouter(root, state) {
     const tabs = renderTabs(Object.entries(routes).map(([key, route]) => [key, route.label]), activeRoute);
     bar.append(tabs, el("span", "header-spacer"), displayToggles(appState, state, render));
     header.append(brand, bar);
+    barSize.disconnect();
+    barSize.observe(bar);
 
     const pageRoot = document.createElement("main");
     pageRoot.className = "page-stack";
