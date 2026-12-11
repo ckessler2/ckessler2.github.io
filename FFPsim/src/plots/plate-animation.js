@@ -65,7 +65,7 @@ const VIEW_NAMES = { follow: "Follow", fixed: "Fixed" };
 // Colours set to null mean "use the theme colour".
 const settings = {
   viewMode: "follow", // "follow" | "fixed" | "both" (the trajectory plot already shows the whole path)
-  speed: 5, // one of SPEED_OPTIONS
+  speed: 2, // one of SPEED_OPTIONS (2×, owner 2026-12-11)
   projection: "orthographic", // "perspective" | "orthographic"
   cameras: structuredClone(DEFAULT_CAMERAS),
   lockSideOn2D: true, // on by default (owner, 2026-12-11)
