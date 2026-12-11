@@ -120,13 +120,19 @@ export function buildTicks(bounds) {
   return ticks;
 }
 
+// The frame around the plot area, as thick as uPlot's ticks (owner, 2026-12-11).
+export function tickWidth(u) {
+  return u.axes.find((axis) => axis.ticks?.show !== false)?.ticks?.width ?? 2; // CSS px
+}
+
 export function drawAxisLimitBox(u, color) {
   const { left, top, width, height } = u.bbox;
+  const lineWidth = tickWidth(u) * (u.ctx.canvas.width / u.width || 1); // in device pixels
   u.ctx.save();
   u.ctx.strokeStyle = color;
-  u.ctx.lineWidth = 1;
+  u.ctx.lineWidth = lineWidth;
   u.ctx.setLineDash([]); // not the last dashed series's pattern
-  u.ctx.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
+  u.ctx.strokeRect(left + lineWidth / 2, top + lineWidth / 2, width - lineWidth, height - lineWidth);
   u.ctx.restore();
 }
 

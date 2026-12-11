@@ -29,7 +29,7 @@ const CDN = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
 //            whole path fitted when fixed)
 const DEFAULT_CAMERAS = {
   // Side-on (zenith 90), as the 2D lock is on by default (owner, 2026-12-11)
-  follow: { azimuth: 0, zenith: 90, zoom: 0.2 },
+  follow: { azimuth: 0, zenith: 90, zoom: 1 }, // plate 5× larger than at 0.2 (owner, 2026-12-11)
   fixed: { azimuth: 0, zenith: 90, zoom: 1.1 },
 };
 const FOLLOW_BASE_DISTANCE = 5.4; // chords
@@ -48,7 +48,7 @@ const ACCEL_ARROW_SCALE = 3.2;
 const MIN_ARROW_LENGTH = 0.2;
 const MAX_ARROW_LENGTH = 2.6;
 const COM_ICON_SIZE = 0.16;
-const PLATE_EDGE_WIDTH = 2; // CSS px, the plate's outline (was 1)
+const PLATE_EDGE_WIDTH = 1.25; // CSS px, the plate's outline (1, then 2; 2 was too thick, owner 2026-12-11)
 const SIDE_ON_AZIMUTH = 0;
 const SIDE_ON_ZENITH = 90;
 

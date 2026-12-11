@@ -4,6 +4,7 @@ import { createPlotSection } from "../components/plot-section.js";
 import { readConfigFromForm } from "../simulation/config.js";
 import { exportQuiescentResultCsv } from "../export/export-quiescent-csv.js";
 import { exportQuiescentTrajectorySvg } from "../export/export-xy-svg.js";
+import { exportGraphs } from "../export/export-graphs.js";
 import {
   adaptiveSolverFields,
   aeroCoefficientFields,
@@ -212,6 +213,11 @@ export function renderQuiescentPage({ state }) {
     },
   ]);
 
+  const graphPlots = () => ({
+    timewise: states.plot._uplot,
+    aero: aero.plot._uplot,
+    trajectory: trajectory.plot._uplot,
+  });
   const exportMenu = createMenu("Export result ▾", [
     {
       text: "Export .csv",
@@ -222,6 +228,9 @@ export function renderQuiescentPage({ state }) {
       onClick: () =>
         exportQuiescentTrajectorySvg(state.getState().quiescentResult, "ffpsim-trajectory.svg"),
     },
+    // The three graphs as one picture, as they are shown (zoom included), without the time markers.
+    { text: "Export graphs .svg", onClick: () => exportGraphs(graphPlots(), "svg") },
+    { text: "Export graphs .png", onClick: () => exportGraphs(graphPlots(), "png") },
   ]);
 
   const status = el("span", "status", "No run yet.");
