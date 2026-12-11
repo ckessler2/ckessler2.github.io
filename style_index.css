@@ -150,7 +150,10 @@
    screen and fades into the page colour, so the text below sits on plain colour. */
 .home-body {
   --home-photo: url("figures/background-light.jpg");
-  --home-grain: none;
+  /* Grain in both modes (owner, 2026-12-11): in light mode the same grain inverted, with
+     "multiply", darkens as much as "screen" lightens the dark photo. */
+  --home-grain: url("figures/grain-light.png");
+  --home-grain-blend: multiply;
   position: relative;
 }
 
@@ -158,12 +161,14 @@
   .home-body:not([data-theme="light"]) {
     --home-photo: url("figures/background-dark.jpg");
     --home-grain: url("figures/grain.png");
+    --home-grain-blend: screen;
   }
 }
 
 .home-body[data-theme="dark"] {
   --home-photo: url("figures/background-dark.jpg");
   --home-grain: url("figures/grain.png");
+  --home-grain-blend: screen;
 }
 
 .home-body::before {
@@ -183,6 +188,6 @@
     var(--home-photo) center 40% / cover no-repeat;
   /* Dark mode: the owner's photo as uploaded, with a grain layer drawn on top with "screen"
      (adds noise everywhere, never darkens, so stars stay bright; owner, 2026-12-11).
-     The grain is made by figures/tools/grain.py. */
-  background-blend-mode: normal, screen, normal;
+     The grain is made by figures/tools/grain.py (256 11 9 4); grain-light.png is it inverted. */
+  background-blend-mode: normal, var(--home-grain-blend), normal;
 }
