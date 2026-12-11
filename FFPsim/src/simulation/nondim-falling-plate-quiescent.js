@@ -38,18 +38,19 @@ export function evaluateLiEtAlAerodynamics(alpha, coefficients) {
   }
 
   const C_Dalpha1 =
-    Falpha1 * (C_D0 + C_D1 * Math.sin(Math.PI - Math.abs(alpha)) ** 2) +
+    Falpha1 * (C_D0 + C_D1 * Math.sin((Math.PI - Math.abs(alpha)) ** 2)) +
     (1 - Falpha1) * C_D_pi_2 * Math.sin(Math.PI - Math.abs(alpha)) ** 2;
   const C_Dalpha2 =
-    Falpha2 * (C_D0 + C_D1 * Math.sin(Math.abs(alpha)) ** 2) +
+    Falpha2 * (C_D0 + C_D1 * Math.sin(Math.abs(alpha) ** 2)) +
     (1 - Falpha2) * C_D_pi_2 * Math.sin(Math.abs(alpha)) ** 2;
   const C_Dalpha3 =
-    Falpha3 * (C_D0 + C_D1 * Math.sin(alpha) ** 2) +
+    Falpha3 * (C_D0 + C_D1 * Math.sin(alpha ** 2)) +
     (1 - Falpha3) * C_D_pi_2 * Math.sin(alpha) ** 2;
   const C_Dalpha4 =
-    Falpha4 * (C_D0 + C_D1 * Math.sin(Math.PI - alpha) ** 2) +
+    Falpha4 * (C_D0 + C_D1 * Math.sin((Math.PI - alpha) ** 2)) +
     (1 - Falpha4) * C_D_pi_2 * Math.sin(Math.PI - alpha) ** 2;
 
+  // C_D1 multiplies sin(α²), not sin²(α), as in the paper's code (nondimfreelyfallingplate2.m).
   let C_Dalpha;
   // Choose drag expression for the active alpha quadrant.
   if (-Math.PI <= alpha && alpha < -Math.PI / 2) {
@@ -91,6 +92,16 @@ export function evaluateLiEtAlAerodynamics(alpha, coefficients) {
   return { C_Lalpha, C_Dalpha, epsilon_alpha };
 }
 
+// The paper's code (nondimfreelyfallingplate2.m) takes the angle of attack with the CoM offset
+// l_CM = e_x·l, where l = 0.07 m is the chord in metres, not 1. Its published trajectories depend on
+// this (owner, 2026-12-11): with plain e_x the model single-bounds where the paper's double-bounds.
+// The forces and moments below use e_x itself, as in the paper's code.
+export const L_CM_CHORD = 0.07;
+
+export function angleOfAttack(v_xp, v_yp, omega, e_x) {
+  return Math.atan2(v_yp - omega * e_x * L_CM_CHORD, v_xp);
+}
+
 export function nondimFreelyFallingPlate(_t, state, config) {
   // State is [v_xp, v_yp, omega, theta, x, y]; x/y are kinematic outputs only.
   // Pull model and aerodynamic parameters once per RHS evaluation.
@@ -99,9 +110,7 @@ export function nondimFreelyFallingPlate(_t, state, config) {
   const { coefficients, e_x } = config.aero;
   const C_R = coefficients[8];
   const C_D_pi_2 = coefficients[4];
-  // Nondimensional angle-of-attack relation from the reduced equations.
-  // Lengths are scaled by the plate length, so the CoM offset is e_x itself.
-  const alpha = Math.atan2(v_yp - omega * e_x, v_xp);
+  const alpha = angleOfAttack(v_xp, v_yp, omega, e_x);
 
   // Evaluate aerodynamic coefficients and center-of-pressure offset
   // for the current instantaneous angle of attack.

@@ -194,8 +194,17 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 - contacting the Vehicle team (owner will do it);
 - FFPsim: matching Andersen et al. 2005 better (future work, owner 2026-12-11): the torque model is the gap (needs the companion paper, JFM 541, 91–104); the tumbling plate is left out until then;
 - the Equations tab's text (owner);
-- FFPsim: matching the upcoming paper's Alsomitra trajectories. Defaults now I 0.0274 and e_x 0.1659 (owner, 2026-12-11; was 0.013986 and 0): double bounding at 0.1659 and 0.1716 as in the paper, and m′ 0.4376 with γ 0.2205 give the paper's steady-glide band (0.1895–0.1965). Mass alone doesn't explain the old mismatch (0.30 vs 0.36 g changes I by 1.2×; the missing π·s was 1.96×), but it moves the glide band through γ. Waits on the owner: the paper's scripts (DataShare doi:10.7488/ds/8109) or its m′, γ, I; the regimes either side of Fig. 11's 0.1631; Fig. 9's amplitude and period values;
+- FFPsim's 0.07 in α and sin(α²) in the drag: kept to match the paper, though not physically consistent; whether to correct them is the owner's call (see Settled);
 - the other design questions in `LOG.md`.
+
+**Settled (FFPsim model, 2026-12-11, owner):** FFPsim runs the paper's equations, those in its DataShare
+code (doi:10.7488/ds/8109, `Data/nondimfreelyfallingplate2.m`):
+- α = atan2(v_y′ − ω·0.07·e_x, v_x′), with l_CM = e_x·l in metres (`L_CM_CHORD`), and C_D1·sin(α²) in the drag;
+- a 2026-11-10 "physics fix" had changed both, and that is why FFPsim single-bounded where the paper double-bounds;
+- defaults as in the paper's code: m 0.36 g, l 70 mm, a 33.8 mm, b 0.5 mm, s 0.1745 m, ρf 1.225, so m′ 0.437608, γ 0.2205, I 0.013986; e_x 0.1659;
+- check: from the paper's start (rest, θ −0.5298) at e_x 0.1719, cycles match the archive's `0.1789.csv` (period 6.14 vs 6.13, Δx 8.12 vs 8.10, Δy −3.62, peak θ 0.229); its file name is wrong, it is 0.1719;
+- the paper ran ode45 with default tolerances (relative 1e-3);
+- the archive lacks `Alsomitra_nondim5.m`, which `Run_1_trajectory.m` calls.
 
 **Backlog:** see `STATE.md`, which also has the security model, CI details, example timings and
 hard-won facts.

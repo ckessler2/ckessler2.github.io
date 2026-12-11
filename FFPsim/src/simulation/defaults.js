@@ -3,9 +3,9 @@ export function createDefaultConfig() {
     model: {
       m_prime: 0.437607764772948,
       gamma: 0.220499600429808,
-      // 0.0274: the ellipse's inertia per unit span, m_s(a² + b²)/(π ρf ℓ⁴ s). The earlier 0.013986 lacked
-      // the π·s and gave single bounding where the paper's runs double-bound (owner, 2026-12-11).
-      inertia: 0.0274,
+      // As in the paper's code: m = 0.36 g, l = 70 mm, ellipse a = 33.8 mm, b = 0.5 mm, span 0.1745 m,
+      // ρf = 1.225 (m′ = 4m/(πρf l² s), γ = ρf/(ρs − ρf) with ρs = m/(πab), I = m(a² + b²)/(ρf l⁴)).
+      inertia: 0.013986294826135,
     },
     initialConditions: {
       v_xp0: 2.2,

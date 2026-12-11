@@ -1,5 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { evaluateLiEtAlAerodynamics } from "../simulation/nondim-falling-plate-quiescent.js";
+import { angleOfAttack as modelAngleOfAttack, evaluateLiEtAlAerodynamics } from "../simulation/nondim-falling-plate-quiescent.js";
 import { drawAxisLimitBox, finiteExtent, getPlotTheme, niceTicks } from "./plot-utils.js";
 import { createLegendItem } from "./state-plot.js";
 
@@ -18,7 +18,7 @@ const X_LABELS = ["−π", "−π/2", "0", "π/2", "π"];
 /** The plate's angle of attack at each sample, as the model computes it. */
 export function angleOfAttack(result, e_x = 0) {
   const { v_xp, v_yp, omega } = result.states;
-  return v_xp.map((vx, i) => Math.atan2(v_yp[i] - omega[i] * e_x, vx));
+  return v_xp.map((vx, i) => modelAngleOfAttack(vx, v_yp[i], omega[i], e_x));
 }
 
 // α at a time: interpolated between samples, except across the ±π wrap.
