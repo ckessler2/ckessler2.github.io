@@ -194,7 +194,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 - contacting the Vehicle team (owner will do it);
 - FFPsim: matching Andersen et al. 2005 better (future work, owner 2026-12-11): the torque model is the gap (needs the companion paper, JFM 541, 91–104); the tumbling plate is left out until then;
 - the Equations tab's text (owner);
-- FFPsim: matching the upcoming paper's Alsomitra trajectories (double bounding at e_x 0.1659 and 0.1716; FFPsim gives single bounding). Found 2026-12-11: m′ 0.4376 and γ 0.2205 reproduce the paper's steady-glide band (0.1895–0.1965), so they stay; the default I (0.013986) is missing a factor π·s, and I ≥ 0.024 (π·s fix: 0.0274) double-bounds at both e_x. Waits on the owner: confirm I (or the paper's m, a, b, ℓ, span) and which regimes Fig. 11's boundaries (0.1631, 0.1895, 0.1965) separate; nothing changed in the code yet;
+- FFPsim: matching the upcoming paper's Alsomitra trajectories. Defaults now I 0.0274 and e_x 0.1659 (owner, 2026-12-11; was 0.013986 and 0): double bounding at 0.1659 and 0.1716 as in the paper, and m′ 0.4376 with γ 0.2205 give the paper's steady-glide band (0.1895–0.1965). Mass alone doesn't explain the old mismatch (0.30 vs 0.36 g changes I by 1.2×; the missing π·s was 1.96×), but it moves the glide band through γ. Waits on the owner: the paper's scripts (DataShare doi:10.7488/ds/8109) or its m′, γ, I; the regimes either side of Fig. 11's 0.1631; Fig. 9's amplitude and period values;
 - the other design questions in `LOG.md`.
 
 **Backlog:** see `STATE.md`, which also has the security model, CI details, example timings and

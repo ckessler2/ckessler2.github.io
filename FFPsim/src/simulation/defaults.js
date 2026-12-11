@@ -3,7 +3,9 @@ export function createDefaultConfig() {
     model: {
       m_prime: 0.437607764772948,
       gamma: 0.220499600429808,
-      inertia:0.013986294826135,
+      // 0.0274: the ellipse's inertia per unit span, m_s(a² + b²)/(π ρf ℓ⁴ s). The earlier 0.013986 lacked
+      // the π·s and gave single bounding where the paper's runs double-bound (owner, 2026-12-11).
+      inertia: 0.0274,
     },
     initialConditions: {
       v_xp0: 2.2,
@@ -18,7 +20,7 @@ export function createDefaultConfig() {
       coefficients: [5.182184521,	0.807506507,	0.105977518,	4.936811621,	1.499580107,	0.238565281,	2.852890077,	0.368933365,	1.730018894],
       
       
-      e_x: 0.0,
+      e_x: 0.1659, // the paper's fitted value for one diaspore (owner, 2026-12-11)
     },
     solver: {
       dt: 0.1,
