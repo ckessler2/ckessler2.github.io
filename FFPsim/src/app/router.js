@@ -2,12 +2,17 @@ import { renderNav } from "../components/nav.js";
 import { renderSourcePage } from "../pages/source-page.js";
 import { renderQuiescentPage } from "../pages/quiescent-page.js";
 import { renderAboutPage } from "../pages/about-page.js";
+import { renderEquationsPage } from "../pages/equations-page.js";
 
 // Tabs, in the order shown; the simulator is the default page.
 const routes = {
   quiescent: {
     label: "Simulator",
     render: renderQuiescentPage,
+  },
+  equations: {
+    label: "Equations",
+    render: renderEquationsPage,
   },
   about: {
     label: "About",
@@ -22,6 +27,7 @@ const routes = {
 const REPO = "https://github.com/ckessler2/ckessler2.github.io";
 const TITLES = {
   quiescent: "FFPsim: a simulator for two-dimensional falling plates",
+  equations: "FFPsim equations: the falling plate model",
   about: "About FFPsim: the falling plate model and its sources",
   source: "FFPsim source code: the falling plate model in MATLAB",
 };

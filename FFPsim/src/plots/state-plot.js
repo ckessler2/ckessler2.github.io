@@ -42,6 +42,13 @@ export function createLegendItem({ color, tex, dash = [] }) {
   return item;
 }
 
+// θ wrapped into (−π, π], so a tumbling plate keeps the plot's scale (owner, 2026-12-11). The
+// sample after each wrap is left out (null), so no line jumps across the plot.
+function wrappedTheta(theta) {
+  const wrapped = theta.map((value) => value - 2 * Math.PI * Math.round(value / (2 * Math.PI)));
+  return wrapped.map((value, i) => (i > 0 && Math.abs(value - wrapped[i - 1]) > Math.PI ? null : value));
+}
+
 export function renderStatePlot(target, result, { onSeek, compact = false } = {}) {
   const uPlotLib = window.uPlot;
   if (!uPlotLib) {
@@ -53,12 +60,13 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
   target.replaceChildren();
   target._setTime = null;
 
+  const theta = wrappedTheta(result.states.theta);
   const xAxis = computeAxisBounds(result.t);
   const yAxis = computeAxisBounds(
     result.states.v_xp,
     result.states.v_yp,
     result.states.omega,
-    result.states.theta,
+    theta.map((v) => v ?? NaN),
   );
   const xTicks = buildTicks(xAxis);
   const yTicks = compact ? [yAxis.min, 0, yAxis.max].filter((v, i, a) => a.indexOf(v) === i && v >= yAxis.min && v <= yAxis.max) : buildTicks(yAxis);
@@ -176,7 +184,7 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
     result.states.v_xp,
     result.states.v_yp,
     result.states.omega,
-    result.states.theta,
+    theta,
   ];
 
   const u = new uPlotLib(opts, data, plotHost);

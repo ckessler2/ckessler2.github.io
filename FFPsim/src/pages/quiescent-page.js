@@ -135,6 +135,11 @@ export function renderQuiescentPage({ state }) {
     return box;
   }
 
+  const sliders = (group) => {
+    group.classList.add("param-sliders");
+    return group;
+  };
+
   const column = (...boxes) => {
     const node = el("div", "q-col");
     node.append(...boxes);
@@ -149,15 +154,13 @@ export function renderQuiescentPage({ state }) {
       quadrant("q-aero", "Lift, drag and centre of pressure against angle of attack", aero.panel),
     ),
     column(
+      // All inputs in one box (owner, 2026-12-11): parameters and initial values with sliders,
+      // then the aerodynamic coefficients and the solver.
       quadrant(
         "q-settings",
-        "Nondimensional parameters · Initial values",
-        fieldGroup("", modelFields),
-        fieldGroup("", initialConditionFields),
-      ),
-      quadrant(
-        "q-more",
-        "Aerodynamic coefficients · Solver settings",
+        "Parameters · Initial values · Aerodynamic coefficients · Solver",
+        sliders(fieldGroup("", modelFields)),
+        sliders(fieldGroup("", initialConditionFields)),
         fieldGroup("", aeroCoefficientFields),
         solverGroup,
       ),

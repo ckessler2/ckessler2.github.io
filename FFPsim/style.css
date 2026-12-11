@@ -542,12 +542,12 @@ body[data-theme="dark"] {
 }
 
 /* Settings: one row per value, with a slider between the label and the number */
-.q-settings .field-grid {
+.q-settings .param-sliders .field-grid {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 4px;
 }
 
-.q-settings .field input {
+.q-settings .param-sliders .field input {
   min-height: 26px;
   padding: 2px 8px;
 }
@@ -736,10 +736,6 @@ body[data-theme="dark"] {
 
   .q-settings {
     order: 3;
-  }
-
-  .q-more {
-    order: 4;
   }
 
   .q-graphs {
@@ -995,4 +991,16 @@ body[data-theme="dark"] {
     border-radius: 50%;
     background: var(--ffp-red);
   }
+}
+
+/* The header ends where the simulator's frame ends, so the checkboxes line up with its right edge
+   (owner, 2026-12-11) */
+.site-header {
+  max-width: 1120px;
+}
+
+/* Equations: each heading with its text */
+.about section {
+  display: grid;
+  gap: var(--space-2);
 }
