@@ -28,8 +28,9 @@ const CDN = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
 //   zoom:    1 = the base framing (5.4 chords away when following,
 //            whole path fitted when fixed)
 const DEFAULT_CAMERAS = {
-  follow: { azimuth: 0, zenith: 65, zoom: 0.2 },
-  fixed: { azimuth: 0, zenith: 65, zoom: 1.1 },
+  // Side-on (zenith 90), as the 2D lock is on by default (owner, 2026-12-11)
+  follow: { azimuth: 0, zenith: 90, zoom: 0.2 },
+  fixed: { azimuth: 0, zenith: 90, zoom: 1.1 },
 };
 const FOLLOW_BASE_DISTANCE = 5.4; // chords
 
@@ -47,6 +48,7 @@ const ACCEL_ARROW_SCALE = 3.2;
 const MIN_ARROW_LENGTH = 0.2;
 const MAX_ARROW_LENGTH = 2.6;
 const COM_ICON_SIZE = 0.16;
+const PLATE_EDGE_WIDTH = 2; // CSS px, the plate's outline (was 1)
 const SIDE_ON_AZIMUTH = 0;
 const SIDE_ON_ZENITH = 90;
 
@@ -66,7 +68,7 @@ const settings = {
   speed: 5, // one of SPEED_OPTIONS
   projection: "orthographic", // "perspective" | "orthographic"
   cameras: structuredClone(DEFAULT_CAMERAS),
-  lockSideOn2D: false,
+  lockSideOn2D: true, // on by default (owner, 2026-12-11)
   showCameraInfo: false,
   showComMarker: true,
   showForceArrow: false,
@@ -91,13 +93,17 @@ function loadThree() {
     import(`${CDN}/examples/jsm/lines/Line2.js/+esm`),
     import(`${CDN}/examples/jsm/lines/LineMaterial.js/+esm`),
     import(`${CDN}/examples/jsm/lines/LineGeometry.js/+esm`),
+    import(`${CDN}/examples/jsm/lines/LineSegments2.js/+esm`),
+    import(`${CDN}/examples/jsm/lines/LineSegmentsGeometry.js/+esm`),
   ])
-    .then(([THREE, orbit, line2, lineMaterial, lineGeometry]) => ({
+    .then(([THREE, orbit, line2, lineMaterial, lineGeometry, lineSegments2, lineSegmentsGeometry]) => ({
       THREE,
       OrbitControls: orbit.OrbitControls,
       Line2: line2.Line2,
       LineMaterial: lineMaterial.LineMaterial,
       LineGeometry: lineGeometry.LineGeometry,
+      LineSegments2: lineSegments2.LineSegments2,
+      LineSegmentsGeometry: lineSegmentsGeometry.LineSegmentsGeometry,
     }))
     .catch((error) => {
       libPromise = null; // allow a retry on the next open
@@ -507,6 +513,7 @@ export function createPlateAnimation({ onTime } = {}) {
   let plateSurfaceMaterial = null;
   let comMarker = null;
   let comMarkerTexture = null;
+  let edgeMaterial = null;
   let pathLine = null;
   let pathMaterial = null;
   let grid = null;
@@ -814,12 +821,13 @@ export function createPlateAnimation({ onTime } = {}) {
 
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = "#ffffff";
+    // Inverted (owner, 2026-12-11): black disc, white quarters and rim.
+    ctx.fillStyle = "#000000";
     ctx.beginPath();
     ctx.arc(center, center, radius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#000000";
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.moveTo(center, center);
     ctx.arc(center, center, radius, -Math.PI / 2, 0);
@@ -832,7 +840,7 @@ export function createPlateAnimation({ onTime } = {}) {
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = "#000000";
+    ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = Math.round(size * 0.04);
     ctx.beginPath();
     ctx.arc(center, center, radius, 0, Math.PI * 2);
@@ -859,10 +867,12 @@ export function createPlateAnimation({ onTime } = {}) {
       new THREE.BoxGeometry(PLATE_CHORD, PLATE_THICKNESS, PLATE_SPAN),
       plateSurfaceMaterial,
     );
+    // The outline is 2 px (owner, 2026-12-11): plain WebGL lines are always 1 px, so wide-line segments.
+    edgeMaterial = new lib.LineMaterial({ worldUnits: false, color: colors.edges, linewidth: PLATE_EDGE_WIDTH });
     plateMesh.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(plateMesh.geometry),
-        new THREE.LineBasicMaterial({ color: colors.edges }),
+      new lib.LineSegments2(
+        new lib.LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(plateMesh.geometry)),
+        edgeMaterial,
       ),
     );
     plateGroup.add(plateMesh);
@@ -1198,6 +1208,7 @@ export function createPlateAnimation({ onTime } = {}) {
       renderer.setScissor(left, 0, width, height);
       pathMaterial.resolution.set(width, height);
       axisMaterial?.resolution.set(width, height);
+      edgeMaterial?.resolution.set(width, height);
       if (originAxes) originAxes.visible = settings.showOriginAxes && view.mode === "fixed";
       renderer.render(scene, view.camera);
     }
