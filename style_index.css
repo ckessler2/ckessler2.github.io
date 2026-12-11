@@ -122,97 +122,25 @@
   }
 }
 
-/* Over the photo the text needs solid ground (owner, 2026-12-11): the header is a solid bar
-   across the whole width, and the other sections are boxes, with the photo showing between them. */
+/* Minimal: no boxes or lines on this page; white space separates the sections. */
 
 .home {
-  padding-top: 0;
-  gap: var(--space-5);
-}
-
-.home-header {
-  padding: var(--space-5) 0;
-  background: var(--surface);
-  /* Full-width bar without changing the layout: the background is extended sideways and up. */
-  box-shadow: 0 0 0 100vmax var(--surface);
-  clip-path: inset(-100vmax -100vmax 0 -100vmax);
-}
-
-.home-bio,
-.home-tools,
-.home-pubs {
-  padding: var(--space-5);
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  padding-top: var(--space-6);
+  row-gap: 56px;
 }
 
 @media (min-width: 900px) {
   .home {
-    column-gap: var(--space-5);
+    column-gap: 64px;
   }
-  .home-header {
-    margin-bottom: var(--space-5);
+  .home > .home-tools {
+    padding: 0;
   }
 }
 
 @media (max-width: 520px) {
   .home {
-    gap: var(--space-4);
+    padding-top: var(--space-5);
+    row-gap: 40px;
   }
-  .home-header {
-    padding: var(--space-4) 0;
-  }
-  .home-bio,
-  .home-tools,
-  .home-pubs {
-    padding: var(--space-4);
-  }
-}
-
-/* Background photo (owner, 2026-12-10): one for light mode, one for dark mode. It fills the first
-   screen, unveiled now that the text sits in boxes, and fades into the page colour. */
-.home-body {
-  background: var(--bg);
-  --home-photo: url("figures/background-light.jpg");
-  /* Grain in both modes (owner, 2026-12-11): in light mode the same grain inverted, with
-     "multiply", darkens as much as "screen" lightens the dark photo. */
-  --home-grain: url("figures/grain-light.png");
-  --home-grain-blend: multiply;
-  position: relative;
-}
-
-@media (prefers-color-scheme: dark) {
-  .home-body:not([data-theme="light"]) {
-    --home-photo: url("figures/background-dark.jpg");
-    --home-grain: url("figures/grain.png");
-    --home-grain-blend: screen;
-  }
-}
-
-.home-body[data-theme="dark"] {
-  --home-photo: url("figures/background-dark.jpg");
-  --home-grain: url("figures/grain.png");
-  --home-grain-blend: screen;
-}
-
-.home-body::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
-  height: max(100vh, 640px);
-  background:
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      transparent 50%,
-      var(--bg) 100%
-    ),
-    var(--home-grain) 0 0 / 256px 256px repeat,
-    var(--home-photo) center 40% / cover no-repeat;
-  /* Dark mode: the owner's photo as uploaded, with a grain layer drawn on top with "screen"
-     (adds noise everywhere, never darkens, so stars stay bright; owner, 2026-12-11).
-     The grain is made by figures/tools/grain.py (256 11 9 4); grain-light.png is it inverted. */
-  background-blend-mode: normal, var(--home-grain-blend), normal;
 }
