@@ -7,6 +7,14 @@ function link(text, href) {
   return a;
 }
 
+function download(text, href) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.textContent = text;
+  a.download = href.split("/").pop();
+  return a;
+}
+
 function paragraph(...parts) {
   const p = document.createElement("p");
   p.append(...parts);
@@ -29,6 +37,11 @@ export function renderAboutPage() {
       "Introduced by ",
       link("Li et al, 2022", "https://doi.org/10.1017/jfm.2022.89"),
       ", these equations predict 2D quasi-steady aerodynamic forces on free-falling thin plates with differing centre of mass (CoM) locations, and can predict fluttering, tumbling, bounding, gliding and diving. This client-side JavaScript app solves the equations in nondimensional form.",
+    ),
+    paragraph(
+      "The same model as one MATLAB (or GNU Octave) file, with notes on each parameter: ",
+      download("Download MATLAB", "matlab/ffpsim_2d.m"),
+      ".",
     ),
     paragraph(
       "Validation cases: Alsomitra (the default), and the fluttering plate (β = 1/14) of ",

@@ -24,6 +24,9 @@ function out = ffpsim_2d(varargin)
 % (net of buoyancy), added mass of the plate, and quasi-steady lift, drag,
 % rotational lift and rotational damping, with a centre-of-pressure position
 % that depends on the angle of attack alpha.
+% Axes and signs are those of Li et al.'s figure 7: x' points from the plate's
+% centre towards the CoM (the leading edge), theta is anticlockwise from the lab
+% x axis, and alpha < 0 when the centre's velocity points below the x' axis.
 %
 % NONDIMENSIONALISATION (all variables in this file are nondimensional)
 %   length  l                         (chord)
