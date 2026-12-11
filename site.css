@@ -453,7 +453,8 @@ input[type="number"]::-webkit-inner-spin-button {
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  /* Plain white in every look and in dark mode (owner, 2026-12-11) */
+  background: #fff;
   object-fit: contain;
 }
 
