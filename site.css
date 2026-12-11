@@ -321,6 +321,7 @@ input[type="number"]::-webkit-inner-spin-button {
 .subtab {
   padding: 8px 10px;
   color: var(--muted);
+  font-weight: 700; /* bold tabs (owner, 2026-12-11) */
   text-decoration: none;
   border-bottom: 2px solid transparent;
   white-space: nowrap;

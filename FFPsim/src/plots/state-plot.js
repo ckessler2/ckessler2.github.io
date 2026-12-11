@@ -17,7 +17,7 @@ function getPlotSize(target, labelWidth, compact) {
 // Each line has its own dash as well as its colour, so they differ without colour too.
 const DASHES = { vx: [], vy: [7, 4], omega: [2, 3], theta: [9, 3, 2, 3] };
 
-function createLegendItem({ color, tex, dash = [] }) {
+export function createLegendItem({ color, tex, dash = [] }) {
   const item = document.createElement("div");
   item.className = "plot-math-legend-item";
 

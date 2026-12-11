@@ -125,6 +125,7 @@ export function drawAxisLimitBox(u, color) {
   u.ctx.save();
   u.ctx.strokeStyle = color;
   u.ctx.lineWidth = 1;
+  u.ctx.setLineDash([]); // not the last dashed series's pattern
   u.ctx.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
   u.ctx.restore();
 }

@@ -7,7 +7,6 @@ const appRoot = document.getElementById("app");
 const state = createAppState({
   config: createDefaultConfig(),
   quiescentResult: null,
-  useSansSerif: true,
   useDarkMode: false,
   useFoilSimStyle: true,
 });

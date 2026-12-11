@@ -861,7 +861,7 @@ body {
   color: #000000;
 }
 
-/* Lift, drag and centre of pressure against α: three stacked plots in a dark-on-plot box */
+/* Lift, drag and centre of pressure against α, on one set of axes */
 .q-aero {
   overflow: hidden;
   padding: 6px 8px 4px 0;
@@ -886,18 +886,18 @@ body {
   cursor: default;
 }
 
-.aero-row {
-  display: flex;
-  align-items: flex-start;
-}
-
-.aero-label {
-  justify-content: flex-end;
-  padding-right: 2px;
-}
-
-.aero-x-label {
+.aero-plot {
   display: block;
+}
+
+.aero-plot .aero-legend {
+  justify-content: center;
+  margin: 0 0 4px;
+}
+
+.aero-plot .plot-math-x-axis {
+  display: flex;
+  justify-content: center;
   margin-top: 0;
 }
 

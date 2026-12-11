@@ -1,14 +1,15 @@
 import { renderMath } from "../app/math.js";
 import { evaluateLiEtAlAerodynamics } from "../simulation/nondim-falling-plate-quiescent.js";
-import { drawAxisLimitBox, getPlotTheme } from "./plot-utils.js";
+import { drawAxisLimitBox, finiteExtent, getPlotTheme, niceTicks } from "./plot-utils.js";
+import { createLegendItem } from "./state-plot.js";
 
-// The model's lift, drag and centre-of-pressure curves against the angle of attack α, as three
-// stacked plots, with a line at the plate's α at the animation's time.
+// The model's lift, drag and centre-of-pressure curves against the angle of attack α, on one
+// set of axes, with a line at the plate's α at the animation's time.
 
 const CURVES = [
-  { key: "C_Lalpha", tex: "C_{\\mathrm{L}}" },
-  { key: "C_Dalpha", tex: "C_{\\mathrm{D}}" },
-  { key: "epsilon_alpha", tex: "l_{\\mathrm{CP}}/l" },
+  { key: "C_Lalpha", tex: "C_{\\mathrm{L}}", dash: [] },
+  { key: "C_Dalpha", tex: "C_{\\mathrm{D}}", dash: [7, 4] },
+  { key: "epsilon_alpha", tex: "l_{\\mathrm{CP}}/l", dash: [2, 3] },
 ];
 
 const X_TICKS = [-Math.PI, -Math.PI / 2, 0, Math.PI / 2, Math.PI];
@@ -38,25 +39,13 @@ function alphaAtTime(t, alpha, time) {
   return alpha[lo] + f * (alpha[hi] - alpha[lo]);
 }
 
-// Bounds rounded out to one decimal; ticks at the ends and at 0.
-function yBounds(values, roomForZero) {
-  let min = Math.min(0, ...values);
-  let max = Math.max(...values);
-  min = Math.floor(min * 10) / 10;
-  max = Math.ceil(max * 10) / 10;
-  if (max <= min) max = min + 1;
-  // 0 gets a label only where the panel is tall enough for three; the faint 0 line stays.
-  const ticks = (roomForZero ? [min, 0, max] : [min, max]).filter((v, i, a) => a.indexOf(v) === i);
-  return { min, max, ticks };
-}
-
 export function renderAeroPlot(target, result, config) {
   const uPlotLib = window.uPlot;
   if (!uPlotLib) {
     target.textContent = "uPlot not loaded.";
     return;
   }
-  for (const u of target._uplots ?? []) u.destroy();
+  target._uplot?.destroy();
   target.replaceChildren();
   target._setTime = null;
 
@@ -64,133 +53,121 @@ export function renderAeroPlot(target, result, config) {
   const samples = 721;
   const alphas = Array.from({ length: samples }, (_, i) => -Math.PI + (2 * Math.PI * i) / (samples - 1));
   const rows = alphas.map((a) => evaluateLiEtAlAerodynamics(a, coefficients));
+  const series = CURVES.map((curve) => rows.map((row) => row[curve.key]));
   const alpha = angleOfAttack(result, config.aero.e_x);
 
-  const theme = getPlotTheme(target, { line: "--plot-trajectory" });
+  const theme = getPlotTheme(target, { c1: "--plot-state-1", c2: "--plot-state-2", c3: "--plot-state-3" });
+  const colors = [theme.c1, theme.c2, theme.c3];
   const font = `${theme.fontSize}px ${theme.fontFamily}`;
 
+  // One y axis for all three (owner, 2026-12-11), rounded out to a half.
+  const extent = finiteExtent(...series);
+  const yMin = Math.floor(Math.min(0, extent?.min ?? -1) * 2) / 2;
+  const yMax = Math.ceil(Math.max(0, extent?.max ?? 1) * 2) / 2;
+  const yTicks = niceTicks(yMin, yMax, 5);
+
   const wrap = document.createElement("div");
-  wrap.className = "aero-plot";
+  wrap.className = "plot-math-wrap aero-plot";
+  const legend = document.createElement("div");
+  legend.className = "plot-math-legend aero-legend";
+  legend.append(...CURVES.map((curve, i) => createLegendItem({ color: colors[i], tex: curve.tex, dash: curve.dash })));
+  const host = document.createElement("div");
+  host.className = "plot-uplot-host";
+  host.style.background = theme.plotBg;
+  host.style.color = theme.text;
+  const xLabel = document.createElement("div");
+  xLabel.className = "plot-math-x-axis math-label";
+  renderMath("\\alpha", xLabel);
+  wrap.append(legend, host, xLabel);
   target.append(wrap);
 
-  const xAxisSize = 34;
-  const labelWidth = 52;
-  const width = Math.max(220, Math.floor((target.clientWidth || 300) - labelWidth - 8));
-  const total = Math.max(180, (target.clientHeight || 270) - 22);
-  const panelHeight = Math.floor((total - xAxisSize) / CURVES.length);
+  const width = Math.max(220, Math.floor((target.clientWidth || 300) - 8));
+  const height = Math.max(160, (target.clientHeight || 300) - legend.offsetHeight - xLabel.offsetHeight - 6);
 
-  const plots = CURVES.map((curve, index) => {
-    const last = index === CURVES.length - 1;
-    const values = rows.map((row) => row[curve.key]);
-    const y = yBounds(values, panelHeight >= 84);
-
-    const row = document.createElement("div");
-    row.className = "aero-row";
-    const label = document.createElement("div");
-    label.className = "aero-label math-label";
-    label.style.width = `${labelWidth}px`;
-    label.style.height = `${panelHeight}px`;
-    renderMath(curve.tex, label);
-    const host = document.createElement("div");
-    host.className = "plot-uplot-host";
-    host.style.background = theme.plotBg;
-    host.style.color = theme.text;
-    row.append(label, host);
-    wrap.append(row);
-
-    const u = new uPlotLib(
-      {
-        width,
-        height: panelHeight + (last ? xAxisSize : 0),
-        pxAlign: false,
-        // The same right padding on all three, so their plot areas line up (the last one's π label needs it).
-        padding: [10, 12, last ? 0 : 10, 0],
-        legend: { show: false },
-        cursor: { show: false, drag: { x: false, y: false } },
-        scales: {
-          x: { time: false, min: -Math.PI, max: Math.PI },
-          y: { min: y.min, max: y.max },
+  const u = new uPlotLib(
+    {
+      width,
+      height,
+      pxAlign: false,
+      padding: [10, 14, 0, 0],
+      legend: { show: false },
+      cursor: { show: false, drag: { x: false, y: false } },
+      scales: {
+        x: { time: false, min: -Math.PI, max: Math.PI },
+        y: { min: yMin, max: yMax },
+      },
+      axes: [
+        {
+          side: 2,
+          size: 34,
+          stroke: theme.axis,
+          grid: { show: false },
+          ticks: { stroke: theme.axis },
+          font,
+          splits: () => X_TICKS,
+          values: () => X_LABELS,
         },
-        axes: [
-          {
-            side: 2,
-            show: last,
-            size: xAxisSize,
-            stroke: theme.axis,
-            grid: { show: false },
-            ticks: { stroke: theme.axis },
-            font,
-            splits: () => X_TICKS,
-            values: () => X_LABELS,
-          },
-          {
-            side: 3,
-            size: 44,
-            stroke: theme.axis,
-            grid: { show: false },
-            ticks: { stroke: theme.axis },
-            font,
-            splits: () => y.ticks,
-            values: (_u, splits) => splits.map((v) => `${v}`),
+        {
+          side: 3,
+          size: 48,
+          stroke: theme.axis,
+          grid: { show: false },
+          ticks: { stroke: theme.axis },
+          font,
+          splits: () => yTicks,
+          values: (_u, splits) => splits.map((v) => `${v}`),
+        },
+      ],
+      series: [{}, ...CURVES.map((curve, i) => ({ stroke: colors[i], width: 2, dash: curve.dash }))],
+      hooks: {
+        draw: [
+          (plot) => {
+            drawAxisLimitBox(plot, theme.axis);
+            // A faint line at 0, so the sign of each curve reads at a glance.
+            const { ctx, bbox } = plot;
+            const yz = plot.valToPos(0, "y", true);
+            ctx.save();
+            ctx.strokeStyle = theme.axis;
+            ctx.globalAlpha = 0.3;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(bbox.left, yz);
+            ctx.lineTo(bbox.left + bbox.width, yz);
+            ctx.stroke();
+            ctx.restore();
           },
         ],
-        series: [{}, { stroke: theme.line, width: 2 }],
-        hooks: {
-          draw: [
-            (plot) => {
-              drawAxisLimitBox(plot, theme.axis);
-              // A faint line at 0, so the sign of each curve reads at a glance.
-              if (y.min < 0 && y.max > 0) {
-                const { ctx, bbox } = plot;
-                const yz = plot.valToPos(0, "y", true);
-                ctx.save();
-                ctx.strokeStyle = theme.axis;
-                ctx.globalAlpha = 0.3;
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(bbox.left, yz);
-                ctx.lineTo(bbox.left + bbox.width, yz);
-                ctx.stroke();
-                ctx.restore();
-              }
-            },
-          ],
-        },
       },
-      [alphas, values],
-      host,
-    );
+    },
+    [alphas, ...series],
+    host,
+  );
+  xLabel.style.marginLeft = `${u.bbox.left / devicePixelRatio}px`;
 
-    const line = document.createElement("div");
-    line.className = "plot-time-line";
+  const line = document.createElement("div");
+  line.className = "plot-time-line";
+  const dots = CURVES.map(() => {
     const dot = document.createElement("div");
     dot.className = "plot-time-dot";
-    line.hidden = dot.hidden = true;
-    u.over.append(line, dot);
-    return { u, line, dot };
+    return dot;
   });
+  u.over.append(line, ...dots);
 
-  const caption = document.createElement("div");
-  caption.className = "plot-math-x-axis math-label aero-x-label";
-  caption.style.marginLeft = `${labelWidth + 44}px`;
-  renderMath("\\alpha", caption);
-  wrap.append(caption);
-
-  target._uplots = plots.map((p) => p.u);
+  target._uplot = u;
   target._setTime = (time) => {
     target._time = time;
     const a = alphaAtTime(result.t, alpha, time);
-    for (const [index, { u, line, dot }] of plots.entries()) {
-      const show = Number.isFinite(a);
-      line.hidden = dot.hidden = !show;
-      if (!show) continue;
-      const x = u.valToPos(a, "x");
-      const value = evaluateLiEtAlAerodynamics(a, coefficients)[CURVES[index].key];
-      line.style.left = `${x}px`;
-      dot.style.left = `${x}px`;
-      dot.style.top = `${u.valToPos(value, "y")}px`;
-    }
+    const show = Number.isFinite(a);
+    for (const node of [line, ...dots]) node.hidden = !show;
+    if (!show) return;
+    const x = u.valToPos(a, "x");
+    const values = evaluateLiEtAlAerodynamics(a, coefficients);
+    line.style.left = `${x}px`;
+    CURVES.forEach((curve, i) => {
+      dots[i].style.left = `${x}px`;
+      dots[i].style.top = `${u.valToPos(values[curve.key], "y")}px`;
+    });
   };
-  if (Number.isFinite(target._time)) target._setTime(target._time);
-  else target._setTime(result.t[0]);
+  target._setTime(Number.isFinite(target._time) ? target._time : result.t[0]);
 }

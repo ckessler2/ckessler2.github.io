@@ -14,9 +14,6 @@ export function createAppState(initialState) {
     setQuiescentResult(result) {
       currentState = { ...currentState, quiescentResult: result ?? null };
     },
-    setUseSansSerif(useSansSerif) {
-      currentState = { ...currentState, useSansSerif: Boolean(useSansSerif) };
-    },
     setUseFoilSimStyle(useFoilSimStyle) {
       currentState = { ...currentState, useFoilSimStyle: Boolean(useFoilSimStyle) };
     },
