@@ -175,3 +175,24 @@ body[data-style="foilsim"] .subtab.is-active {
     padding: 8px;
   }
 }
+
+/* The header as a FoilSim panel: the frame's grey border, lined up with the simulator below
+   (owner, 2026-12-11). The logo sits on a field-coloured tile. */
+body[data-style="foilsim"] .site-header {
+  max-width: 1120px;
+  padding: 8px 16px;
+  border: 10px solid var(--fs-frame);
+  background: var(--fs-panel);
+}
+
+body[data-style="foilsim"] .site-header > .header-brand .page-image {
+  border: 2px solid var(--fs-frame);
+  background: var(--fs-field-bg);
+}
+
+@media (max-width: 640px) {
+  body[data-style="foilsim"] .site-header {
+    padding: 6px 8px;
+    border-width: 6px;
+  }
+}

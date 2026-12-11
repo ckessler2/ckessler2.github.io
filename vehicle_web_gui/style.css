@@ -333,8 +333,8 @@ body[data-theme="dark"] .segmented > .is-active {
 
 /* Header as FFPsim's: a 67 px logo, then the tabs in the bar (owner, 2026-12-10) */
 .site-header > .header-brand .page-image {
-  width: 67px;
-  height: 67px;
+  width: 76px;
+  height: 76px;
 }
 
 .site-header:has(> .header-brand) {
@@ -376,8 +376,8 @@ body[data-theme="dark"] .segmented > .is-active {
 
 @media (max-width: 640px) {
   .site-header > .header-brand .page-image {
-    width: 53px;
-    height: 53px;
+    width: 60px;
+    height: 60px;
   }
 }
 

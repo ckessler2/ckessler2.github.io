@@ -147,8 +147,8 @@ body[data-theme="dark"] {
 
 /* Header: the logo is 40% smaller than other tools' (owner), and the tabs sit in the bar */
 .site-header > .header-brand .page-image {
-  width: 67px;
-  height: 67px;
+  width: 76px;
+  height: 76px;
 }
 
 .site-header:has(> .header-brand) {
@@ -190,8 +190,8 @@ body[data-theme="dark"] {
 
 @media (max-width: 640px) {
   .site-header > .header-brand .page-image {
-    width: 53px;
-    height: 53px;
+    width: 60px;
+    height: 60px;
   }
 }
 
@@ -272,6 +272,9 @@ body[data-theme="dark"] {
   top: 0;
   left: 8px;
   transform: translateY(-50%);
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   padding: 2px 8px;
   border-radius: var(--radius);
@@ -828,4 +831,23 @@ body[data-theme="dark"] .code-number {
 .about h2,
 .about p {
   margin: 0;
+}
+
+/* The same red as FoilSim style for the action button, sliders and time markers, in the site look
+   too (owner, 2026-12-11). Black text on it: 5.8:1. */
+body {
+  --ffp-red: #ff2a45;
+  --plot-marker: var(--ffp-red);
+}
+
+.field input[type="range"],
+.anim-time,
+.anim-settings input[type="range"] {
+  accent-color: var(--ffp-red);
+}
+
+.run-button {
+  background: var(--ffp-red);
+  border-color: var(--ffp-red);
+  color: #000000;
 }

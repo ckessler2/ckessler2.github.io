@@ -448,6 +448,12 @@ input[type="number"]::-webkit-inner-spin-button {
 .site-header > .header-brand .page-image {
   width: 112px;
   height: 112px;
+  /* The logo sits in a small box (owner, 2026-12-11) */
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  object-fit: contain;
 }
 
 .profile-text h1 {
