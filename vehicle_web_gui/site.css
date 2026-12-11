@@ -451,8 +451,9 @@ input[type="number"]::-webkit-inner-spin-button {
   height: 112px;
   /* The logo sits in a small box (owner, 2026-12-11) */
   padding: 6px;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  /* No border (owner, 2026-12-11); plain white in every look and in dark mode (owner, 2026-12-11) */
+  /* Border back (owner, 2026-12-11); plain white in every look and in dark mode (owner, 2026-12-11) */
   background: #fff;
   object-fit: contain;
 }
