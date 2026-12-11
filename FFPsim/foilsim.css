@@ -177,8 +177,7 @@ body[data-style="foilsim"] .subtab.is-active {
   }
 }
 
-/* The logo sits on a white tile (no header panel: tried 2026-12-11, owner preferred none) */
+/* The logo sits on a white tile, no border (no header panel: tried 2026-12-11, owner preferred none) */
 body[data-style="foilsim"] .site-header > .header-brand .page-image {
-  border: 2px solid var(--fs-frame);
   background: #fff;
 }
