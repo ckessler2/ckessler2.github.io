@@ -177,33 +177,8 @@ body[data-style="foilsim"] .subtab.is-active {
   }
 }
 
-/* The header as a FoilSim panel: the frame's grey border, lined up with the simulator below
-   (owner, 2026-12-11). The logo sits on a field-coloured tile. */
-body[data-style="foilsim"] .site-header {
-  max-width: 1120px;
-  padding: 8px 16px;
-  border: 10px solid var(--fs-frame);
-  background: var(--fs-panel);
-}
-
+/* The logo sits on a field-coloured tile (no header panel: tried 2026-12-11, owner preferred none) */
 body[data-style="foilsim"] .site-header > .header-brand .page-image {
   border: 2px solid var(--fs-frame);
   background: var(--fs-field-bg);
-}
-
-@media (max-width: 640px) {
-  body[data-style="foilsim"] .site-header {
-    padding: 6px 8px;
-    border-width: 6px;
-  }
-}
-/* A failed run's message: dark red on the light grey panel, light red on the dark one */
-body[data-style="foilsim"][data-theme="dark"] {
-  --ffp-error: #ff8a96;
-}
-
-/* Keyboard focus in FoilSim's blue */
-body[data-style="foilsim"] .quadrants :focus-visible,
-body[data-style="foilsim"] .site-header :focus-visible {
-  outline-color: var(--fs-blue);
 }

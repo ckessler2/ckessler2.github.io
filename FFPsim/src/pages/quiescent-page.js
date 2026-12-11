@@ -7,6 +7,7 @@ import { exportQuiescentTrajectorySvg } from "../export/export-xy-svg.js";
 import {
   adaptiveSolverFields,
   aeroCoefficientFields,
+  createAndersenConfig,
   createDefaultConfig,
   initialConditionFields,
   modelFields,
@@ -196,10 +197,15 @@ export function renderQuiescentPage({ state }) {
   reset.hidden = true;
   reset.addEventListener("click", resetToDefault);
 
+  const loadCase = (config) => {
+    applyValues(flattenConfig(config));
+    execute();
+  };
   const cases = createMenu("Validation cases ▾", [
+    { text: "Alsomitra (default)", onClick: resetToDefault },
     {
-      text: "Alsomitra (default)",
-      onClick: resetToDefault,
+      text: "Andersen et al. 2005: fluttering plate (β = 1/14)",
+      onClick: () => loadCase(createAndersenConfig("flutter")),
     },
   ]);
 
@@ -221,9 +227,12 @@ export function renderQuiescentPage({ state }) {
   finalState.textContent = "Run the simulation to see its final state.";
 
   const toolbar = el("div", "toolbar ffp-toolbar");
-  const statusGroup = el("span", "status-group");
-  statusGroup.append(status, details);
-  toolbar.append(cases, exportMenu, reset, statusGroup);
+  // Two groups, so on phones Export and Debugging can move below everything (owner, 2026-12-11).
+  const toolbarStart = el("div", "toolbar-start");
+  toolbarStart.append(cases, reset, status); // the status stays by Reset, for a failed run's message
+  const toolbarEnd = el("div", "toolbar-end");
+  toolbarEnd.append(exportMenu, details);
+  toolbar.append(toolbarStart, toolbarEnd);
 
   // ---------- Running ----------
 

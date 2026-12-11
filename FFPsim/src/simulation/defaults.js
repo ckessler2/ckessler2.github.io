@@ -80,3 +80,39 @@ export const solverOptions = [
   { value: "rk4", label: "RK4" }, // fixed step
   { value: "rk45", label: "RK45" }, // adaptive, like MATLAB's ode45
 ];
+
+// Validation cases from Andersen, Pesavento & Wang (2005), "Unsteady aerodynamics of fluttering and
+// tumbling plates", J. Fluid Mech. 541, 65–90: aluminium plates (ρs = 2.7 g/cm³) in water.
+// No centre-of-mass offset, so e_x = 0 (and γ, which only multiplies e_x, has no effect).
+// Scales: mass m22 = πρf l²/4 (the plate's added mass), length l, force (ρs − ρf) h l g, so
+//   m' = m/m22 = 4ρsβ/(πρf),  I = I*/8 (I* from the paper's table 1, rectangular cross-section),
+//   velocity U = √(4(ρs/ρf − 1)hg/π),  time l/U.
+// Coefficients from the paper's table 4, put in Li et al.'s form:
+//   lift C_T sin 2α:  C_L1 = 2 C_T (attached, small α), C_L2 = C_T;
+//   drag C_D(0) cos²α + C_D(π/2) sin²α:  C_D0 = C_D(0), C_D1 = C_D(π/2) − C_D(0), C_Dπ/2 = C_D(π/2);
+//   C_R as in the paper;
+//   centre of pressure: least-squares fit of Li's form to the arm that gives the paper's
+//   ideal-fluid torque (m11 − m22) v_x' v_y' with l_τ = 0 (the paper leaves l_τ open).
+// Released from rest at 10° (the paper gives no release angle for this plate).
+// The tumbling plate (β = 1/5, figure 2c) was tried the same way (m' = 0.6876, I = 0.0596,
+// C_D(0) = 0.28, C_R = 1.4, released at 60°): it tumbles, but irregularly and with far less
+// sideways drift than measured, so it is not offered as a validation case.
+const ANDERSEN_CASES = {
+  // h = 0.081 cm, β = 1/14, I* = 0.16, Re = 1147; figure 2(a). Measured: ⟨|v_x|⟩ = 19.8 cm/s
+  // (1.51 here), ⟨v_y⟩ = −9.0 cm/s (−0.69), ⟨|ω|⟩ = 6.8 rad/s (0.59); period 0.64 s (7.4 here).
+  flutter: {
+    model: { m_prime: 0.245558, inertia: 0.0205733 },
+    coefficients: [2, 1, 0.08, 1.92, 2, 0.97, 9.5, 1.09, 1.1],
+    theta0: 0.174533,
+  },
+};
+
+export function createAndersenConfig(kind) {
+  const config = createDefaultConfig();
+  const plate = ANDERSEN_CASES[kind];
+  config.model = { ...config.model, ...plate.model };
+  config.aero.coefficients = [...plate.coefficients];
+  config.aero.e_x = 0;
+  config.initialConditions = { v_xp0: 0, v_yp0: 0, omega0: 0, theta0: plate.theta0, x0: 0, y0: 0 };
+  return config;
+}

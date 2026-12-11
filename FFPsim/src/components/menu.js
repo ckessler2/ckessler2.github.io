@@ -26,8 +26,10 @@ export function createMenu(label, content, { align = "left" } = {}) {
   // Open towards the side with room, so the panel never leaves the screen.
   menu.addEventListener("toggle", () => {
     if (!menu.open) return;
-    panel.classList.remove("menu-flip");
-    if (panel.getBoundingClientRect().right > document.documentElement.clientWidth) panel.classList.add("menu-flip");
+    panel.classList.remove("menu-flip", "menu-unflip");
+    const rect = panel.getBoundingClientRect();
+    if (rect.right > document.documentElement.clientWidth) panel.classList.add("menu-flip");
+    else if (rect.left < 0) panel.classList.add("menu-unflip");
   });
   return menu;
 }
