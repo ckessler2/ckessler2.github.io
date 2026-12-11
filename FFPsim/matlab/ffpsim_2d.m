@@ -24,6 +24,9 @@ function out = ffpsim_2d(varargin)
 % (net of buoyancy), added mass of the plate, and quasi-steady lift, drag,
 % rotational lift and rotational damping, with a centre-of-pressure position
 % that depends on the angle of attack alpha.
+% Sign of alpha (Li et al.'s convention): alpha is the angle from x' to the
+% velocity, so a plate flying nose-up relative to its path has alpha < 0.
+% The usual aerofoil angle of attack is -alpha.
 % Axes and signs are those of Li et al.'s figure 7: x' points from the plate's
 % centre towards the CoM (the leading edge), theta is anticlockwise from the lab
 % x axis, and alpha < 0 when the centre's velocity points below the x' axis.
@@ -54,10 +57,12 @@ function out = ffpsim_2d(varargin)
 %   p.e_x      CoM offset from the chord's midpoint, towards the leading edge,
 %              as a fraction of l. The main control parameter: as e_x grows the
 %              plate goes from fluttering/tumbling to bounding, gliding and
-%              diving. Alsomitra defaults: double-bounding for e_x about
-%              0.158-0.172, steady glide near 0.19, steep dive from about 0.1965
-%              (the paper's code notes 0.1631 as the fluttering-to-bounding and
-%              0.1895 as the bounding-to-gliding boundary).
+%              diving. Alsomitra defaults (counting bounds by theta peaks,
+%              t = 400-600): single bounds up to about 0.174 (0.1659 included),
+%              double bounds (alternating long and short) about 0.1745-0.178,
+%              single again to about 0.19, steep dive near 0.193. The paper's
+%              code notes 0.1631 (fluttering to bounding), 0.1895 (bounding to
+%              gliding) and 0.1965 (gliding to diving).
 %   p.coeffs   9 aerodynamic coefficients of Li et al.'s model, in this order:
 %              [C_L1 C_L2 C_D0 C_D1 C_Dpi2 C_CP0 C_CP1 C_CP2 C_R]
 %              C_L1, C_L2: lift at small alpha (attached flow) and large alpha

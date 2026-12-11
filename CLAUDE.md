@@ -200,7 +200,8 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 **Settled (FFPsim model, 2026-12-11, owner):** FFPsim runs the paper's equations, those in its DataShare
 code (doi:10.7488/ds/8109, `Data/nondimfreelyfallingplate2.m`):
 - α = atan2(v_y′ − ω·0.07·e_x, v_x′), with l_CM = e_x·l in metres (`L_CM_CHORD`), and C_D1·sin(α²) in the drag;
-- a 2026-11-10 "physics fix" had changed both, and that is why FFPsim single-bounded where the paper double-bounds;
+- a 2026-11-10 "physics fix" had changed both;
+- FFPsim and the archive's own equations single-bound at 0.1659 and 0.1716 (also from plot_fig_8.m's start state and tolerances); this model double-bounds only at about 0.1745–0.178. The paper's figure 8 double bound is not reproduced; it may come from `nondimfreelyfallingplate3.m` (called by `Data/Data_Processed/Alsomitra_nondim5.m`, not in the archive) or MATLAB's ode45 at default tolerances (untested; Octave here). Open: owner to run plot_fig_8.m in MATLAB or ask the authors (2026-12-11). Earlier "double-bounds" claims came from counting ω peaks, which counted the two ω peaks within each single bound;
 - defaults as in the paper's code: m 0.36 g, l 70 mm, a 33.8 mm, b 0.5 mm, s 0.1745 m, ρf 1.225, so m′ 0.437608, γ 0.2205, I 0.013986; e_x 0.1659;
 - check: from the paper's start (rest, θ −0.5298) at e_x 0.1719, cycles match the archive's `0.1789.csv` (period 6.14 vs 6.13, Δx 8.12 vs 8.10, Δy −3.62, peak θ 0.229); its file name is wrong, it is 0.1719;
 - the paper ran ode45 with default tolerances (relative 1e-3);
