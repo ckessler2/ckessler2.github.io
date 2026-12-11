@@ -194,7 +194,7 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 - contacting the Vehicle team (owner will do it);
 - FFPsim: matching Andersen et al. 2005 better (future work, owner 2026-12-11): the torque model is the gap (needs the companion paper, JFM 541, 91–104); the tumbling plate is left out until then;
 - the Equations tab's text (owner);
-- FFPsim: matching the upcoming paper's Alsomitra trajectories (double bounding at e_x 0.1659 and 0.1716; FFPsim gives single bounding). Lead (2026-12-11): the default I (0.013986) came from a formula missing π·s; with I ≈ 0.027 FFPsim double-bounds at both. γ has the same missing s, but fixing it ruins the glide ratio. Waits on the owner's dimensional values (m, l, a, b, s, ρf) and nondimensionalisation; nothing changed in the code yet;
+- FFPsim: matching the upcoming paper's Alsomitra trajectories (double bounding at e_x 0.1659 and 0.1716; FFPsim gives single bounding). Found 2026-12-11: m′ 0.4376 and γ 0.2205 reproduce the paper's steady-glide band (0.1895–0.1965), so they stay; the default I (0.013986) is missing a factor π·s, and I ≥ 0.024 (π·s fix: 0.0274) double-bounds at both e_x. Waits on the owner: confirm I (or the paper's m, a, b, ℓ, span) and which regimes Fig. 11's boundaries (0.1631, 0.1895, 0.1965) separate; nothing changed in the code yet;
 - the other design questions in `LOG.md`.
 
 **Backlog:** see `STATE.md`, which also has the security model, CI details, example timings and
