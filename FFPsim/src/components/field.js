@@ -1,6 +1,6 @@
 import { renderMath } from "../app/math.js";
 
-// Long values (0.437607764772948) show as 6 significant figures; the exact value is kept and
+// Long values (0.385945736987253) show as 6 significant figures; the exact value is kept and
 // used until the box is edited, and shows on hover.
 const short = (value) => {
   const number = Number(value);

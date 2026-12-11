@@ -1,11 +1,15 @@
 export function createDefaultConfig() {
   return {
     model: {
-      m_prime: 0.437607764772948,
-      gamma: 0.220499600429808,
-      // As in the paper's code: m = 0.36 g, l = 70 mm, ellipse a = 33.8 mm, b = 0.5 mm, span 0.1745 m,
-      // ρf = 1.225 (m′ = 4m/(πρf l² s), γ = ρf/(ρs − ρf) with ρs = m/(πab), I = m(a² + b²)/(ρf l⁴)).
-      inertia: 0.013986294826135,
+      m_prime: 0.385945736987253,
+      gamma: 0.25714001399622,
+      // From the means of the paper's four diaspores (as in the archive's Alsomitra_nondim5.m):
+      // m = 0.3175 g, ellipse a = 33.75 mm, span s = 174.5 mm; with l = 70 mm, b = 0.5 mm, ρf = 1.225 and the
+      // paper code's formulas m′ = 4m/(πρf l² s), γ = ρf/(ρs − ρf) with ρs = m/(πab), I = m(a² + b²)/(ρf l⁴).
+      // The archive's equations file uses m = 0.36 g ("Fixed 18/6/25"), but the coefficients below were
+      // optimised with 0.3175 g: only that mass reproduces the paper's figure 8 trajectories and the
+      // measured glide slopes (owner, 2026-12-11).
+      inertia: 0.0122986755093541,
     },
     initialConditions: {
       v_xp0: 2.2,

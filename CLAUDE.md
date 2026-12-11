@@ -201,12 +201,11 @@ Most work so far is on **vehicle_web_gui** (`vehicle_web_gui/`, see its README):
 code (doi:10.7488/ds/8109, `Data/nondimfreelyfallingplate2.m`):
 - α = atan2(v_y′ − ω·0.07·e_x, v_x′), with l_CM = e_x·l in metres (`L_CM_CHORD`), and C_D1·sin(α²) in the drag;
 - a 2026-11-10 "physics fix" had changed both;
-- FFPsim and the archive's own equations single-bound at 0.1659 and 0.1716 (also from plot_fig_8.m's start state and tolerances); this model double-bounds only at about 0.1745–0.178. The paper's figure 8 double bound is not reproduced; it may come from `nondimfreelyfallingplate3.m` (called by `Data/Data_Processed/Alsomitra_nondim5.m`, not in the archive) or MATLAB's ode45 at default tolerances (untested; Octave here). Open: owner to run plot_fig_8.m in MATLAB or ask the authors (2026-12-11). Earlier "double-bounds" claims came from counting ω peaks, which counted the two ω peaks within each single bound;
-- defaults as in the paper's code: m 0.36 g, l 70 mm, a 33.8 mm, b 0.5 mm, s 0.1745 m, ρf 1.225, so m′ 0.437608, γ 0.2205, I 0.013986; e_x 0.1659;
-- check: from the paper's start (rest, θ −0.5298) at e_x 0.1719, cycles match the archive's `0.1789.csv` (period 6.14 vs 6.13, Δx 8.12 vs 8.10, Δy −3.62, peak θ 0.229); its file name is wrong, it is 0.1719;
-- the paper ran ode45 with default tolerances (relative 1e-3);
-- the archive lacks `Alsomitra_nondim5.m`, which `Run_1_trajectory.m` calls.
-- MATLAB/Octave copy for other projects: `FFPsim/matlab/ffpsim_2d.m` (one file; header explains each parameter, the scales, how to refit a new geometry, and the quirks above); matches FFPsim to 4e-7; `ffpsim_2d('check')` tests it against the archive's run (2026-12-11).
+- defaults (owner, 2026-12-11): m′ 0.385946, γ 0.257140, I 0.012299, from the means of the four diaspores in the archive's `Data/Data_Processed/Alsomitra_nondim5.m` (m 0.3175 g, a 33.75 mm, s 174.5 mm) with l 70 mm, b 0.5 mm, ρf 1.225 and the code's formulas; e_x 0.1659;
+- why not the archive's m 0.36 g ("Fixed 18/6/25" in `Data/nondimfreelyfallingplate2.m`): the coefficients were optimised with 0.3175 g. Only 0.3175 g reproduces the paper's figure 8 for all four seeds (shape, any start point; 0.1719/0.1582/0.1716/0.1659 within 2.5/6.8/5.8/7.5 mm RMS over 2 m, also with FFPsim's own defaults, RK4 Δt 0.1) and the measured glide slopes (−0.338/−0.504/−0.329/−0.474 against −0.336/−0.455/−0.331/−0.449; 0.36 g gives −0.44 to −0.60). 0.36 g matches the regime boundaries noted in the code (0.1631, 0.1895, 0.1965), so those were computed after the change; with 0.3175 g: flutter below ~0.153, double bounds ~0.165–0.17, glide ~0.185–0.19, dive by 0.195;
+- digitised figures and fitting scripts were in the session scratchpad only (not kept); free fit of m′, γ, I gave 0.369, 0.253, 0.0103 (γ pinned to ±1%);
+- the paper ran ode45 with default tolerances (relative 1e-3); the archive's `0.1789.csv` is a 0.36 g run at e_x 0.1719;
+- MATLAB/Octave copy for other projects: `FFPsim/matlab/ffpsim_2d.m` (one file; header explains each parameter, the scales, how to refit a new geometry, and the quirks above); matches FFPsim to 1e-7; `ffpsim_2d('check')` checks the 0.1659 double bound and the 0.1719 glide slope (2026-12-11).
 
 **Backlog:** see `STATE.md`, which also has the security model, CI details, example timings and
 hard-won facts.

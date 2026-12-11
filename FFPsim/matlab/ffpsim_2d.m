@@ -13,7 +13,7 @@ function out = ffpsim_2d(varargin)
 %   p   = ffpsim_2d('params')    default parameter struct, to edit
 %   p   = ffpsim_2d('geometry', g)  nondimensional parameters from a dimensional
 %                                geometry g (fields below), on top of the defaults
-%   ffpsim_2d('check')           reproduce one of the paper's runs; prints PASS/FAIL
+%   ffpsim_2d('check')           check against the paper's results; prints PASS/FAIL
 %
 % MODEL
 % A thin plate of chord l falls in still fluid. It moves in the vertical x-y
@@ -45,24 +45,25 @@ function out = ffpsim_2d(varargin)
 % PARAMETERS (struct p)
 %   p.m_prime  m' = m/m22 = 4m/(pi*rho_f*l^2*s). Plate mass over its added
 %              mass. Large m' (heavy plate) means little effect from the fluid's
-%              inertia; Alsomitra: 0.4376.
+%              inertia; Alsomitra: 0.3859.
 %   p.gamma    gamma = rho_f/(rho_s - rho_f). Sets the buoyancy torque: buoyancy
 %              acts at the plate's centre, the weight at the centre of mass,
-%              so the pair gives a torque gamma*e_x*cos(theta). Small in air.
-%              Alsomitra (paper): 0.2205.
+%              so the pair gives a torque gamma*e_x*cos(theta). Small in air
+%              if rho_s is a true density (see quirk c). Alsomitra: 0.2571.
 %   p.I        Moment of inertia of the plate about its centre of mass, over
 %              m22*l^2. The equations add the plate's added inertia (1/32) and
 %              e_x^2 (added mass, offset from the CoM) to it.
-%              Alsomitra (paper): 0.013986.
+%              Alsomitra: 0.012299.
 %   p.e_x      CoM offset from the chord's midpoint, towards the leading edge,
 %              as a fraction of l. The main control parameter: as e_x grows the
 %              plate goes from fluttering/tumbling to bounding, gliding and
-%              diving. Alsomitra defaults (counting bounds by theta peaks,
-%              t = 400-600): single bounds up to about 0.174 (0.1659 included),
-%              double bounds (alternating long and short) about 0.1745-0.178,
-%              single again to about 0.19, steep dive near 0.193. The paper's
-%              code notes 0.1631 (fluttering to bounding), 0.1895 (bounding to
-%              gliding) and 0.1965 (gliding to diving).
+%              diving. Alsomitra defaults, from the default start, after
+%              t = 400 (bounds counted by theta peaks): fluttering (v_x'
+%              reverses) below about 0.153, single bounds to about 0.16,
+%              double bounds (long and short alternating) about 0.165-0.17,
+%              single bounds about 0.175-0.18, steady glide about 0.185-0.19,
+%              steep dive by 0.195. The paper's four seeds: 0.1719, 0.1582,
+%              0.1716, 0.1659.
 %   p.coeffs   9 aerodynamic coefficients of Li et al.'s model, in this order:
 %              [C_L1 C_L2 C_D0 C_D1 C_Dpi2 C_CP0 C_CP1 C_CP2 C_R]
 %              C_L1, C_L2: lift at small alpha (attached flow) and large alpha
@@ -70,21 +71,31 @@ function out = ffpsim_2d(varargin)
 %              of the plate broadside on (alpha = pi/2), also used for the
 %              rotational damping; C_CP0, C_CP1, C_CP2: centre-of-pressure
 %              position; C_R: rotational lift. The defaults were fitted by the
-%              paper (optimisation against Alsomitra flight experiments); they
-%              describe the shape and Reynolds number, not the mass.
+%              paper (optimisation against Alsomitra flight experiments:
+%              glide slope, period and amplitude) together with m', gamma and
+%              I below, so they only hold as a set: changing the mass without
+%              refitting them breaks the match (see HOW ... CALCULATED).
 %   p.lcm_alpha_factor  see "KNOWN QUIRKS" below; 0.07 to match the paper.
 %   p.y0       initial state [v_x' v_y' omega theta x y].
 %   p.t_end    end time; p.dt output spacing (the solver chooses its own steps).
 %   p.RelTol, p.AbsTol  ode45 tolerances.
 %
 % HOW THE ALSOMITRA VALUES WERE CALCULATED (paper's code)
-%   m = 0.36 g, l = 70 mm, s = 174.5 mm, rho_f = 1.225 kg/m^3 (air), and an
-%   elliptical cross-section with semi-axes a = 33.8 mm, b = 0.5 mm:
-%     m'    = 4m/(pi*rho_f*l^2*s)               = 0.437608
+%   Means of the paper's four diaspores (listed in the archive's
+%   Data/Data_Processed/Alsomitra_nondim5.m): mass m = 0.3175 g, span
+%   s = 174.5 mm, ellipse semi-axis a = 33.75 mm (half the mean chord); with
+%   l = 70 mm, b = 0.5 mm and rho_f = 1.225 kg/m^3 (air):
+%     m'    = 4m/(pi*rho_f*l^2*s)               = 0.385946
 %     rho_s = m/(pi*a*b)                        (no span: kg/m^2, see quirks)
-%     gamma = rho_f/(rho_s - rho_f)             = 0.220500
-%     I     = m*(a^2 + b^2)/(rho_f*l^4)         = 0.013986
+%     gamma = rho_f/(rho_s - rho_f)             = 0.257140
+%     I     = m*(a^2 + b^2)/(rho_f*l^4)         = 0.012299
 %     e_x   fitted per seed; 0.1659 is one diaspore's value.
+%   The archive's equations file (Data/nondimfreelyfallingplate2.m) has
+%   m = 0.36 g ("Fixed 18/6/25"), which gives m' 0.4376, gamma 0.2205,
+%   I 0.013986. The coefficients were optimised with 0.3175 g: only that
+%   mass reproduces the paper's trajectory figure for all four seeds (to
+%   2.5-7.5 mm RMS over 2 m) and the measured glide slopes (e.g. -0.338
+%   against -0.336 at e_x 0.1719, where 0.36 g gives -0.444).
 %
 % FITTING A DIFFERENT GEOMETRY OR USE CASE
 %   1. Measure m, l, s, the thickness profile and the CoM position.
@@ -107,13 +118,13 @@ function out = ffpsim_2d(varargin)
 % KNOWN QUIRKS (kept on purpose so results match the paper)
 %   a) Angle of attack: alpha = atan2(v_y' - omega*e_x*0.07, v_x'). The 0.07
 %      is l in metres, left in a nondimensional formula. Physically it
-%      should be 1 (p.lcm_alpha_factor = 1); with 1 the Alsomitra case
-%      single-bounds where the paper double-bounds. The force terms use
+%      should be 1 (p.lcm_alpha_factor = 1), but the paper's results need
+%      0.07 (the coefficients were fitted with it). The force terms use
 %      v_y' - omega*e_x (no 0.07).
 %   b) Drag at small alpha uses C_D1*sin(alpha^2), as in the paper's MATLAB
 %      code (its Python figure code uses sin(alpha)^2).
 %   c) The paper's rho_s and I omit the span s (and I a factor pi):
-%      consistent values would be gamma = 0.0326 and I = 0.0255.
+%      consistent values would be gamma = 0.0370 and I = 0.0224.
 %      Changing any of a)-c) changes the dynamics, so the coefficients
 %      would need refitting.
 %   d) The paper ran ode45 with default tolerances (RelTol 1e-3); this
@@ -150,9 +161,9 @@ end
 % ---------------------------------------------------------------------------
 function p = default_params()
 % Alsomitra macrocarpa, as in the paper's code and FFPsim's defaults.
-p.m_prime = 0.437607764772948;
-p.gamma   = 0.220499600429808;
-p.I       = 0.013986294826135;
+p.m_prime = 0.385945736987253;   % from m = 0.3175 g (see header)
+p.gamma   = 0.25714001399622;
+p.I       = 0.0122986755093541;
 p.e_x     = 0.1659;
 p.coeffs  = [5.182184521 0.807506507 0.105977518 4.936811621 1.499580107 ...
              0.238565281 2.852890077 0.368933365 1.730018894];
@@ -306,40 +317,29 @@ end
 
 % ---------------------------------------------------------------------------
 function ok = self_check()
-% The paper's run in Data/Run_1_trajectory.m (saved as Data/0.1789.csv,
-% though it used e_x = 0.1719): released at rest at theta = -0.5298.
-% Its cycles after the transient: period 6.13, dx 8.10, dy -3.62,
-% peak theta 0.229 (nondimensional), from that CSV. Checked to 2%.
-p = default_params();
-p.e_x = 0.1719;
-p.y0 = [0 0 0 -0.529807192393236 0 0];
-p.t_end = 60;
-out = solve(p);
-s = cycle_stats(out);
-ref = [6.13 8.10 -3.62 0.229];
-got = [s.period s.dx s.dy s.theta_max];
-names = {'period', 'dx per cycle', 'dy per cycle', 'peak theta'};
+% Checks against the paper. (1) e_x 0.1659 double-bounds: after the start,
+% theta peaks alternate between two heights, as in the paper's trajectory
+% figure (about 0.17 and 0.26 here). (2) e_x 0.1719 settles to the measured
+% glide slope -0.3363 (Run_1_trajectory.m, p1), within 2%.
 ok = true;
-for k = 1:4
-    good = abs(got(k) - ref(k)) <= 0.02 * abs(ref(k));
-    ok = ok && good;
-    fprintf('%-13s %8.3f  (paper %7.3f)  %s\n', names{k}, got(k), ref(k), ...
-            pass_text(good));
-end
+p = default_params(); p.t_end = 200; p.dt = 0.01;
+o = solve(p);
+th = o.theta(o.t > 100);
+i = find(th(2:end-1) > th(1:end-2) & th(2:end-1) >= th(3:end)) + 1;
+pk = th(i);
+lo = mean(pk(1:2:end)); hi = mean(pk(2:2:end));
+if lo > hi, [lo, hi] = deal(hi, lo); end
+good = (hi - lo) > 0.05 && std(pk(1:2:end)) < 0.005 && std(pk(2:2:end)) < 0.005;
+fprintf('e_x 0.1659: theta peaks alternate %.3f / %.3f (double bound)  %s\n', lo, hi, pass_text(good));
+ok = ok && good;
+p.e_x = 0.1719; p.t_end = 400;
+o = solve(p);
+k = o.t > 100;
+slope = (o.y(end) - o.y(find(k, 1))) / (o.x(end) - o.x(find(k, 1)));
+good = abs(slope + 0.3363) <= 0.02 * 0.3363;
+fprintf('e_x 0.1719: glide slope %.4f (measured -0.3363)  %s\n', slope, pass_text(good));
+ok = ok && good;
 fprintf('Self-check: %s\n', pass_text(ok));
-end
-
-function s = cycle_stats(out)
-% Cycles from the highest omega peaks after t = 20 (one per double-bound).
-keep = out.t > 20;
-t = out.t(keep); w = out.omega(keep);
-i = find(w(2:end-1) > w(1:end-2) & w(2:end-1) >= w(3:end)) + 1;
-big = i(w(i) > 0.5 * max(w(i)) + 0.5 * min(w(i)));
-tt = t(big);
-xs = interp1(out.t, out.x, tt); ys = interp1(out.t, out.y, tt);
-s.period = mean(diff(tt));
-s.dx = mean(diff(xs)); s.dy = mean(diff(ys));
-s.theta_max = max(out.theta(out.t > 20));
 end
 
 function txt = pass_text(ok)
