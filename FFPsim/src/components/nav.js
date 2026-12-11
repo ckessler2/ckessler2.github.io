@@ -9,6 +9,7 @@ export function renderNav(routes, activeRoute) {
     link.className = routeKey === activeRoute ? "subtab is-active" : "subtab";
     if (routeKey === activeRoute) link.setAttribute("aria-current", "page");
     link.textContent = route.label;
+    link.dataset.route = routeKey;
     nav.append(link);
   }
 

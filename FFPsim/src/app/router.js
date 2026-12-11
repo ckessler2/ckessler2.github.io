@@ -120,7 +120,11 @@ export function createRouter(root, state) {
     pageRoot.className = "page-stack";
     pageRoot.append(routes[activeRoute].render({ state }));
 
-    shell.append(header, pageRoot, footer());
+    // Phones: the Source code tab sits at the bottom instead (owner, 2026-12-11; CSS shows one or the other).
+    const bottomTabs = renderNav({ source: routes.source }, activeRoute);
+    bottomTabs.classList.add("bottom-tabs");
+
+    shell.append(header, pageRoot, bottomTabs, footer());
     root.append(shell);
   }
 

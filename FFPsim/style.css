@@ -1022,3 +1022,19 @@ body[data-style="default"] {
 body[data-style="default"][data-theme="dark"] {
   --anim-edges: #f2a65a;
 }
+
+/* Source code: a tab in the header on wide screens, at the bottom of the page on phones */
+.bottom-tabs {
+  display: none;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .header-bar .subtab[data-route="source"] {
+    display: none;
+  }
+
+  .bottom-tabs {
+    display: flex;
+  }
+}
