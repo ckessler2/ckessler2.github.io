@@ -48,7 +48,7 @@ const ACCEL_ARROW_SCALE = 3.2;
 const MIN_ARROW_LENGTH = 0.2;
 const MAX_ARROW_LENGTH = 2.6;
 const COM_ICON_SIZE = 0.16;
-const PLATE_EDGE_WIDTH = 1.25; // CSS px, the plate's outline (1, then 2; 2 was too thick, owner 2026-12-11)
+const PLATE_EDGE_WIDTH = 1.5; // CSS px, the plate's outline (1, 2, 1.25, then +20%, owner 2026-12-11)
 const SIDE_ON_AZIMUTH = 0;
 const SIDE_ON_ZENITH = 90;
 
