@@ -16,3 +16,4 @@ exclude:
   - Estimate/tests
   - Estimate/package.json
   - Estimate/package-lock.json
+  - figures/tools

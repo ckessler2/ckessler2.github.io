@@ -150,17 +150,20 @@
    screen and fades into the page colour, so the text below sits on plain colour. */
 .home-body {
   --home-photo: url("figures/background-light.jpg");
+  --home-grain: none;
   position: relative;
 }
 
 @media (prefers-color-scheme: dark) {
   .home-body:not([data-theme="light"]) {
     --home-photo: url("figures/background-dark.jpg");
+    --home-grain: url("figures/grain.png");
   }
 }
 
 .home-body[data-theme="dark"] {
   --home-photo: url("figures/background-dark.jpg");
+  --home-grain: url("figures/grain.png");
 }
 
 .home-body::before {
@@ -176,5 +179,11 @@
       color-mix(in srgb, var(--surface) 30%, transparent) 50%,
       var(--surface) 100%
     ),
+    var(--home-grain) 0 0 / 256px 256px repeat,
     var(--home-photo) center 40% / cover no-repeat;
+  /* The dark photo is denoised (small file, no JPEG artefacts) and the grain is drawn on top
+     with "screen": it adds noise everywhere and keeps the stars bright, at the cost of lifting
+     the blacks a little (owner, 2026-12-11). "lighten" only showed grain on the black
+     mountains, not in the sky. Made by figures/tools/denoise.py and grain.py. */
+  background-blend-mode: normal, screen, normal;
 }
