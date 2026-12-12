@@ -24,10 +24,7 @@ function paragraph(...parts) {
 export function renderAboutPage() {
   const page = document.createElement("section");
   page.className = "page-flow about";
-  const heading = document.createElement("h2");
-  heading.textContent = "What is this?";
   page.append(
-    heading,
     paragraph(
       "See ",
       link("Li and Ristroph, 2022", "https://www.siam.org/publications/siam-news/articles/the-unconventional-aerodynamics-of-paper-airplanes/"),
