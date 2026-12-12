@@ -1,6 +1,6 @@
 import { renderMath } from "../app/math.js";
 import { angleOfAttack as modelAngleOfAttack, evaluateLiEtAlAerodynamics } from "../simulation/nondim-falling-plate-quiescent.js";
-import { drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
+import { centerUnderPlot, drawAxisLimitBox, getPlotTheme, halfStepLimits } from "./plot-utils.js";
 import { createLegendItem } from "./state-plot.js";
 
 // The model's lift, drag and centre-of-pressure curves against the angle of attack α, on one
@@ -60,16 +60,9 @@ export function renderAeroPlot(target, result, config) {
   const colors = [theme.c1, theme.c2, theme.c3];
   const font = `${theme.fontSize}px ${theme.fontFamily}`;
 
-  // One y axis for all three (owner, 2026-12-11), rounded out to a half. When a curve comes
-  // within 0.05 of that half (C_D reaches 1.4996), the limit moves a quarter further, so the
-  // line stays inside the frame, and that end gets its own tick (owner, 2026-12-12).
-  const extent = finiteExtent(...series);
-  const dataMin = Math.min(0, extent?.min ?? -1);
-  const dataMax = Math.max(0, extent?.max ?? 1);
-  let yMin = Math.floor(dataMin * 2) / 2;
-  let yMax = Math.ceil(dataMax * 2) / 2;
-  if (dataMin < 0 && dataMin - yMin < 0.05) yMin -= 0.25;
-  if (dataMax > 0 && yMax - dataMax < 0.05) yMax += 0.25;
+  // One y axis for all three (owner, 2026-12-11): every half, plus the ends when a limit
+  // sits a quarter past one (owner, 2026-12-12).
+  const { min: yMin, max: yMax } = halfStepLimits(...series);
   const yTicks = [];
   for (let v = Math.ceil(yMin * 2) / 2; v <= yMax + 1e-9; v += 0.5) yTicks.push(v);
   if (yTicks[0] > yMin + 1e-9) yTicks.unshift(yMin);
@@ -84,13 +77,17 @@ export function renderAeroPlot(target, result, config) {
   host.className = "plot-uplot-host";
   host.style.background = theme.plotBg;
   host.style.color = theme.text;
+  // y title on its side, as in the Timewise plot (owner, 2026-12-12)
+  const yLabel = document.createElement("div");
+  yLabel.className = "plot-math-y-axis math-label";
+  renderMath(CURVES.map((curve) => curve.tex).join(",\\,"), yLabel);
   const xLabel = document.createElement("div");
   xLabel.className = "plot-math-x-axis math-label";
   renderMath("\\alpha", xLabel);
-  wrap.append(legend, host, xLabel);
+  wrap.append(legend, yLabel, host, xLabel);
   target.append(wrap);
 
-  const width = Math.max(220, Math.floor((target.clientWidth || 300) - 8));
+  const width = Math.max(200, Math.floor((target.clientWidth || 300) - yLabel.getBoundingClientRect().width - 16));
   const height = Math.max(160, (target.clientHeight || 300) - legend.offsetHeight - xLabel.offsetHeight - 6);
 
   const u = new uPlotLib(
@@ -152,7 +149,7 @@ export function renderAeroPlot(target, result, config) {
     [alphas, ...series],
     host,
   );
-  xLabel.style.marginLeft = `${u.bbox.left / devicePixelRatio}px`;
+  centerUnderPlot(xLabel, u);
 
   const line = document.createElement("div");
   line.className = "plot-time-line";

@@ -254,15 +254,12 @@ body[data-theme="dark"] {
   transition: opacity 0.15s;
 }
 
+/* Only while the pointer is over the plot, or the button has keyboard focus (owner, 2026-12-12):
+   a clicked button keeps focus, so plain :focus-within left it showing. On touch screens a tap
+   on the plot counts as hover. */
 .quadrant:hover > .plot-reset,
-.quadrant:focus-within > .plot-reset {
+.plot-reset:focus-visible {
   opacity: 1;
-}
-
-@media (hover: none) {
-  .plot-reset {
-    opacity: 1;
-  }
 }
 
 /* Solver, Δt and t_end on one row */
@@ -918,19 +915,26 @@ body {
   cursor: default;
 }
 
-.aero-plot {
-  display: block;
-}
-
 .aero-plot .aero-legend {
   justify-content: center;
   margin: 0 0 4px;
 }
 
 .aero-plot .plot-math-x-axis {
+  margin-top: 0;
+}
+
+/* The α plot's y title on its side, as the Timewise plot's */
+.aero-plot .plot-math-y-axis {
   display: flex;
   justify-content: center;
-  margin-top: 0;
+  width: 1.4em;
+}
+
+.aero-plot .plot-math-y-axis > .katex {
+  display: inline-block;
+  transform: rotate(-90deg);
+  white-space: nowrap;
 }
 
 /* A failed run's message, next to the Reset button */

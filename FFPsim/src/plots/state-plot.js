@@ -1,5 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { addTimeMarker, buildTicks, computeAxisBounds, drawAxisLimitBox, getPlotTheme } from "./plot-utils.js";
+import { addTimeMarker, buildTicks, centerUnderPlot, computeAxisBounds, drawAxisLimitBox, getPlotTheme, halfStepLimits } from "./plot-utils.js";
 
 // The plot fills the window beside its y label (measured once the label is on the page).
 function getPlotSize(target, labelWidth, compact) {
@@ -62,14 +62,16 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
 
   const theta = wrappedTheta(result.states.theta);
   const xAxis = computeAxisBounds(result.t);
-  const yAxis = computeAxisBounds(
+  // y limits as the α plot's: rounded out to a half, a quarter more when a line comes close
+  // (owner, 2026-12-12).
+  const yAxis = halfStepLimits(
     result.states.v_xp,
     result.states.v_yp,
     result.states.omega,
     theta.map((v) => v ?? NaN),
   );
   const xTicks = buildTicks(xAxis);
-  const yTicks = compact ? [yAxis.min, 0, yAxis.max].filter((v, i, a) => a.indexOf(v) === i && v >= yAxis.min && v <= yAxis.max) : buildTicks(yAxis);
+  const yTicks = compact ? [yAxis.min, 0, yAxis.max].filter((v, i, a) => a.indexOf(v) === i && v >= yAxis.min && v <= yAxis.max) : buildTicks({ ...yAxis, step: 1 });
   const theme = getPlotTheme(target, {
     vx: "--plot-state-1",
     vy: "--plot-state-2",
@@ -189,6 +191,7 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
 
   const u = new uPlotLib(opts, data, plotHost);
   target._uplot = u;
+  centerUnderPlot(xLabel, u);
 
   // Linked time: a vertical line at the animation's time; click to jump to a time.
   addTimeMarker(target, u, "plot-time-line", (plot, line, time) => {

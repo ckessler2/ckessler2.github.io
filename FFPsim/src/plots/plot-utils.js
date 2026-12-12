@@ -191,3 +191,35 @@ export function addTimeMarker(target, u, className, place) {
   };
   if (Number.isFinite(target._time)) target._setTime(target._time);
 }
+
+// y limits rounded out to a half. When the data comes within 0.05 of that half, the limit moves
+// a quarter further, so the line stays inside the frame (owner, 2026-12-12). 0 is always inside.
+export function halfStepLimits(...seriesList) {
+  const extent = finiteExtent(...seriesList);
+  const dataMin = Math.min(0, extent?.min ?? -1);
+  const dataMax = Math.max(0, extent?.max ?? 1);
+  let min = Math.floor(dataMin * 2) / 2;
+  let max = Math.ceil(dataMax * 2) / 2;
+  if (dataMin < 0 && dataMin - min < 0.05) min -= 0.25;
+  if (dataMax > 0 && max - dataMax < 0.05) max += 0.25;
+  if (max === min) max = min + 0.5;
+  return { min, max };
+}
+
+// The x title centred under the plot area, whatever the axes beside it take up. uPlot sizes
+// its plot area a moment after it is created, so this waits for that.
+export function centerUnderPlot(label, u, tries = 10) {
+  const area = u.over.getBoundingClientRect();
+  if (!area.width) {
+    if (tries > 0 && label.isConnected) requestAnimationFrame(() => centerUnderPlot(label, u, tries - 1));
+    return;
+  }
+  label.style.transform = "";
+  label.style.display = "flex";
+  label.style.justifyContent = "center";
+  label.style.justifySelf = "start";
+  label.style.width = `${area.width}px`;
+  label.style.marginLeft = "0";
+  const box = label.getBoundingClientRect();
+  label.style.transform = `translateX(${area.left - box.left}px)`;
+}

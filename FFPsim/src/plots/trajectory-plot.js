@@ -1,5 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { addTimeMarker, valueAtTime, niceTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
+import { addTimeMarker, centerUnderPlot, valueAtTime, niceTicks, drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
 
 // labelWidth: the y label and its gap, measured once the label is on the page.
 function getPlotSize(target, labelWidth) {
@@ -8,7 +8,7 @@ function getPlotSize(target, labelWidth) {
   const rightAxis = 16;
   const topAxis = 16;
   const bottomAxis = 40;
-  const belowPlot = 64; // the x label and the coordinate readout
+  const belowPlot = 64; // the x label and the plate's position
   // Square, as large as both the width and (when the box has a set height) the height allow.
   const fromHeight = target.clientHeight ? target.clientHeight - topAxis - bottomAxis - belowPlot : Infinity;
   const innerSize = Math.max(120, Math.min(380, containerWidth - leftAxis - rightAxis - labelWidth, fromHeight));
@@ -136,7 +136,7 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
 
   const coordReadout = document.createElement("div");
   coordReadout.className = "plot-coord-readout";
-  coordReadout.textContent = "x: -, y: -";
+  coordReadout.setAttribute("aria-live", "off");
 
   const data = [result.states.x, result.states.y];
   const series = [
@@ -146,9 +146,8 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
 
   wrapper.append(yLabel, plotHost, xLabel, coordReadout);
   target.append(wrapper);
-  const { width, height, leftAxis, rightAxis } = getPlotSize(target, yLabel.getBoundingClientRect().width + 10);
+  const { width, height } = getPlotSize(target, yLabel.getBoundingClientRect().width + 10);
   plotHost.style.width = `${width}px`;
-  xLabel.style.transform = `translateX(${(leftAxis - rightAxis) / 2}px)`;
 
   const opts = {
     width,
@@ -222,19 +221,6 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
           });
         },
       ],
-      setCursor: [
-        (u) => {
-          const idx = findNearestTrajectoryIndex(u);
-          if (idx == null || idx < 0) {
-            coordReadout.textContent = "x: -, y: -";
-            return;
-          }
-
-          const xValue = u.data[0][idx];
-          const yValue = u.data[1][idx];
-          coordReadout.textContent = `x: ${Number(xValue).toFixed(4)}, y: ${Number(yValue).toFixed(4)}`;
-        },
-      ],
       draw: [
         (u) => {
           drawAxisLimitBox(u, axisColor);
@@ -251,11 +237,19 @@ export function renderTrajectoryPlot(target, result, { onSeek } = {}) {
 
   const u = new uPlotLib(opts, data, plotHost);
   target._uplot = u;
+  centerUnderPlot(xLabel, u);
+  centerUnderPlot(coordReadout, u);
 
-  // Linked time: a dot at the plate's position; click the path to jump there.
+  // Linked time: a dot at the plate's position, whose x and y show below the plot (owner,
+  // 2026-12-12: the position at the animation's time, not the point under the mouse); click the
+  // path to jump there.
+  const format = (value) => (value < 0 ? "\u2212" : "") + Math.abs(value).toFixed(3);
   addTimeMarker(target, u, "plot-time-dot", (plot, dot, time) => {
-    dot.style.left = `${plot.valToPos(valueAtTime(result.t, result.states.x, time), "x")}px`;
-    dot.style.top = `${plot.valToPos(valueAtTime(result.t, result.states.y, time), "y")}px`;
+    const x = valueAtTime(result.t, result.states.x, time);
+    const y = valueAtTime(result.t, result.states.y, time);
+    dot.style.left = `${plot.valToPos(x, "x")}px`;
+    dot.style.top = `${plot.valToPos(y, "y")}px`;
+    coordReadout.textContent = `x = ${format(x)}, y = ${format(y)}`;
   });
   // A click (not the end of a zoom drag) on the path jumps there.
   let downAt = null;
