@@ -82,30 +82,7 @@ export function renderEquationsPage() {
     ),
     section(
       "Nondimensionalisation",
-      para(
-        "Lengths are scaled by $\\ell$, masses by $m_{22}$ and forces by $\\tilde m g$, so time is scaled by $T = \\sqrt{m_{22}\\ell/(\\tilde m g)}$ and velocity by $U = \\ell/T$. The forces above then carry a factor $2/\\pi$. Four parameters remain:",
-      ),
-      eq("m' = \\frac{m}{m_{22}}, \\qquad I = \\frac{\\hat I}{m_{22}\\ell^2}, \\qquad \\gamma = \\frac{\\rho_f}{\\rho_s - \\rho_f}, \\qquad e_x = \\frac{\\ell_{CM}}{\\ell}"),
-      para("and the equations the simulator solves are"),
-      eq("m'\\,\\dot v_{x'} = (m' + 1)\\,\\omega v_{y'} - e_x\\omega^2 + L_{T,x'} + L_{R,x'} + D_{x'} - \\sin\\theta"),
-      eq("(m' + 1)\\,\\dot v_{y'} = -m'\\omega v_{x'} + e_x\\dot\\omega + L_{T,y'} + L_{R,y'} + D_{y'} - \\cos\\theta"),
-      eq("\\begin{aligned}\\left(I + \\tfrac{1}{32} + e_x^2\\right)\\dot\\omega = {}& -\\frac{C_D^{\\pi/2}}{32\\pi}\\,\\omega|\\omega|\\,P(e_x) \\\\ & + (\\epsilon - e_x)\\left(L_{T,y'} + D_{y'}\\right) - \\gamma e_x\\cos\\theta\\end{aligned}"),
-      eq("\\boldsymbol L_T = \\tfrac{2}{\\pi} C_L |\\boldsymbol v^{CV}| \\big(v^{CV}_{y'}, -v_{x'}\\big), \\quad \\boldsymbol L_R = -\\tfrac{2}{\\pi} C_R\\,\\omega \\big(v^{CV}_{y'}, -v_{x'}\\big)"),
-      eq("\\boldsymbol D = -\\tfrac{2}{\\pi} C_D |\\boldsymbol v^{CV}| \\big(v_{x'}, v^{CV}_{y'}\\big)"),
-      para(
-        "with $\\boldsymbol v^{CV} = (v_{x'}, v_{y'} - \\omega e_x)$ and $\\epsilon = \\ell_{CP}/\\ell$. $m'$ is the plate's mass against the fluid it carries along; $I$ its own rotational inertia; $\\gamma$ sets the torque from buoyancy acting at the midpoint while the weight acts at the CoM; $e_x$, the CoM offset, decides the flight mode (fluttering, bounding, gliding or diving).",
-      ),
-    ),
-    section(
-      "Values for Alsomitra",
-      para(
-        "As in the paper's code, from the means of its four seeds: $m = 0.3175$ g, $s = 174.5$ mm, an elliptical cross-section with semi-axes $a = 33.75$ mm and $b = 0.5$ mm, $\\ell = 70$ mm and $\\rho_f = 1.225$ kg/m³, with $\\rho_s = m/(\\pi a b)$ and $\\hat I = m(a^2 + b^2)/4$:",
-      ),
-      eq("m' = \\frac{4m}{\\pi\\rho_f\\ell^2 s} = 0.3859, \\qquad \\gamma = \\frac{\\rho_f}{\\rho_s - \\rho_f} = 0.2571"),
-      eq("I = \\frac{m(a^2 + b^2)}{\\rho_f \\ell^4} = 0.01230"),
-      para(
-        "The aerodynamic coefficients were fitted by the paper to flight experiments, and $e_x$ for each seed. Two details of the paper's code are kept so its results are reproduced: the angle of attack uses $\\omega e_x \\cdot 0.07$ (the chord in metres) in place of $\\omega e_x$, and the drag uses $\\sin(\\alpha^2)$ rather than $\\sin^2\\alpha$. Its $\\rho_s$ and $I$ also leave out the span (and $I$ a factor $\\pi$), so they differ from the definitions above.",
-      ),
+      para("To be added once the paper it comes from is published."),
     ),
   );
   return page;

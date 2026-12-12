@@ -35,7 +35,7 @@ const DEFAULT_CAMERAS = {
 const FOLLOW_BASE_DISTANCE = 5.4; // chords
 
 const PLATE_CHORD = 1; // lengths are nondimensionalised by the plate length
-const PLATE_SPAN = 2;
+const PLATE_SPAN = 2.5; // Alsomitra: s/l = 174.5/70 (owner, 2026-12-12); visual only, the model is 2D
 const PLATE_THICKNESS = 0.003;
 const FIELD_OF_VIEW = 45;
 const SPEED_OPTIONS = [0.5, 1, 2, 5, 10];
