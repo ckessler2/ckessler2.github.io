@@ -1,6 +1,6 @@
 import { renderMath } from "../app/math.js";
 import { angleOfAttack as modelAngleOfAttack, evaluateLiEtAlAerodynamics } from "../simulation/nondim-falling-plate-quiescent.js";
-import { drawAxisLimitBox, finiteExtent, getPlotTheme, niceTicks } from "./plot-utils.js";
+import { drawAxisLimitBox, finiteExtent, getPlotTheme } from "./plot-utils.js";
 import { createLegendItem } from "./state-plot.js";
 
 // The model's lift, drag and centre-of-pressure curves against the angle of attack α, on one
@@ -60,11 +60,20 @@ export function renderAeroPlot(target, result, config) {
   const colors = [theme.c1, theme.c2, theme.c3];
   const font = `${theme.fontSize}px ${theme.fontFamily}`;
 
-  // One y axis for all three (owner, 2026-12-11), rounded out to a half.
+  // One y axis for all three (owner, 2026-12-11), rounded out to a half. When a curve comes
+  // within 0.05 of that half (C_D reaches 1.4996), the limit moves a quarter further, so the
+  // line stays inside the frame, and that end gets its own tick (owner, 2026-12-12).
   const extent = finiteExtent(...series);
-  const yMin = Math.floor(Math.min(0, extent?.min ?? -1) * 2) / 2;
-  const yMax = Math.ceil(Math.max(0, extent?.max ?? 1) * 2) / 2;
-  const yTicks = niceTicks(yMin, yMax, 5);
+  const dataMin = Math.min(0, extent?.min ?? -1);
+  const dataMax = Math.max(0, extent?.max ?? 1);
+  let yMin = Math.floor(dataMin * 2) / 2;
+  let yMax = Math.ceil(dataMax * 2) / 2;
+  if (dataMin < 0 && dataMin - yMin < 0.05) yMin -= 0.25;
+  if (dataMax > 0 && yMax - dataMax < 0.05) yMax += 0.25;
+  const yTicks = [];
+  for (let v = Math.ceil(yMin * 2) / 2; v <= yMax + 1e-9; v += 0.5) yTicks.push(v);
+  if (yTicks[0] > yMin + 1e-9) yTicks.unshift(yMin);
+  if (yTicks.at(-1) < yMax - 1e-9) yTicks.push(yMax);
 
   const wrap = document.createElement("div");
   wrap.className = "plot-math-wrap aero-plot";
