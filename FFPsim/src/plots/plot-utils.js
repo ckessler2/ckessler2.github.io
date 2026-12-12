@@ -206,6 +206,15 @@ export function halfStepLimits(...seriesList) {
   return { min, max };
 }
 
+// Ticks every half, plus each limit that falls between halves (a quarter past one).
+export function halfStepTicks({ min, max }) {
+  const ticks = [];
+  for (let v = Math.ceil(min * 2) / 2; v <= max + 1e-9; v += 0.5) ticks.push(v);
+  if (ticks[0] > min + 1e-9) ticks.unshift(min);
+  if (ticks.at(-1) < max - 1e-9) ticks.push(max);
+  return ticks;
+}
+
 // The x title centred under the plot area, whatever the axes beside it take up. uPlot sizes
 // its plot area a moment after it is created, so this waits for that.
 export function centerUnderPlot(label, u, tries = 10) {

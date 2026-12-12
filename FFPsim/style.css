@@ -254,11 +254,15 @@ body[data-theme="dark"] {
   transition: opacity 0.15s;
 }
 
-/* Only while the pointer is over the plot, or the button has keyboard focus (owner, 2026-12-12):
-   a clicked button keeps focus, so plain :focus-within left it showing. On touch screens a tap
-   on the plot counts as hover. */
-.quadrant:hover > .plot-reset,
+/* Only in the box last clicked (owner, 2026-12-12; .is-active, set in quiescent-page.js), or
+   while the button has keyboard focus. Hidden, not just transparent, so it takes no clicks. */
+.quadrant > .plot-reset {
+  visibility: hidden;
+}
+
+.quadrant.is-active > .plot-reset,
 .plot-reset:focus-visible {
+  visibility: visible;
   opacity: 1;
 }
 
@@ -778,6 +782,21 @@ body[data-theme="dark"] {
   .field-slider input[type="range"] {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+
+  /* Sliders only once the settings box is tapped (owner, 2026-12-12) */
+  .q-settings:not(.is-active) .field-slider input[type="range"] {
+    display: none;
+  }
+
+  /* Aerodynamic coefficients two per row (owner, 2026-12-12) */
+  .param-coefs .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+
+  .param-coefs .field-grid .field {
+    grid-template-columns: 2.4em minmax(0, 1fr);
   }
 }
 

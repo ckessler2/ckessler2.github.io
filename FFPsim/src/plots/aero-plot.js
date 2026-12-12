@@ -1,6 +1,6 @@
 import { renderMath } from "../app/math.js";
 import { angleOfAttack as modelAngleOfAttack, evaluateLiEtAlAerodynamics } from "../simulation/nondim-falling-plate-quiescent.js";
-import { centerUnderPlot, drawAxisLimitBox, getPlotTheme, halfStepLimits } from "./plot-utils.js";
+import { centerUnderPlot, drawAxisLimitBox, getPlotTheme, halfStepLimits, halfStepTicks } from "./plot-utils.js";
 import { createLegendItem } from "./state-plot.js";
 
 // The model's lift, drag and centre-of-pressure curves against the angle of attack α, on one
@@ -63,10 +63,7 @@ export function renderAeroPlot(target, result, config) {
   // One y axis for all three (owner, 2026-12-11): every half, plus the ends when a limit
   // sits a quarter past one (owner, 2026-12-12).
   const { min: yMin, max: yMax } = halfStepLimits(...series);
-  const yTicks = [];
-  for (let v = Math.ceil(yMin * 2) / 2; v <= yMax + 1e-9; v += 0.5) yTicks.push(v);
-  if (yTicks[0] > yMin + 1e-9) yTicks.unshift(yMin);
-  if (yTicks.at(-1) < yMax - 1e-9) yTicks.push(yMax);
+  const yTicks = halfStepTicks({ min: yMin, max: yMax });
 
   const wrap = document.createElement("div");
   wrap.className = "plot-math-wrap aero-plot";

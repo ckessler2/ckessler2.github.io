@@ -1,5 +1,5 @@
 import { renderMath } from "../app/math.js";
-import { addTimeMarker, buildTicks, centerUnderPlot, computeAxisBounds, drawAxisLimitBox, getPlotTheme, halfStepLimits } from "./plot-utils.js";
+import { addTimeMarker, buildTicks, centerUnderPlot, halfStepTicks, computeAxisBounds, drawAxisLimitBox, getPlotTheme, halfStepLimits } from "./plot-utils.js";
 
 // The plot fills the window beside its y label (measured once the label is on the page).
 function getPlotSize(target, labelWidth, compact) {
@@ -71,7 +71,7 @@ export function renderStatePlot(target, result, { onSeek, compact = false } = {}
     theta.map((v) => v ?? NaN),
   );
   const xTicks = buildTicks(xAxis);
-  const yTicks = compact ? [yAxis.min, 0, yAxis.max].filter((v, i, a) => a.indexOf(v) === i && v >= yAxis.min && v <= yAxis.max) : buildTicks({ ...yAxis, step: 1 });
+  const yTicks = halfStepTicks(yAxis); // every half, as the α plot (owner, 2026-12-12)
   const theme = getPlotTheme(target, {
     vx: "--plot-state-1",
     vy: "--plot-state-2",

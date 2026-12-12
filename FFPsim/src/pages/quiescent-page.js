@@ -53,6 +53,38 @@ function formatRuntimeMs(runtimeMs) {
   return Number.isFinite(runtimeMs) && runtimeMs > 0 ? Number(runtimeMs).toPrecision(3) : "0";
 }
 
+// The box last clicked or tabbed into is "active" (owner, 2026-12-12): only it shows its
+// Reset view button, and on phones only the settings box, once active, shows its sliders.
+// Clicking anywhere else makes it inactive again. One listener for the whole page.
+let activeBoxWatched = false;
+function watchActiveBox() {
+  if (activeBoxWatched) return;
+  activeBoxWatched = true;
+  const activate = (event) => {
+    const box = event.target instanceof Element ? event.target.closest(".quadrant") : null;
+    const anchor = event.target instanceof Element ? event.target : null;
+    const before = anchor?.getBoundingClientRect().top;
+    let changed = false;
+    for (const other of document.querySelectorAll(".quadrant.is-active")) {
+      if (other !== box) {
+        other.classList.remove("is-active");
+        changed = true;
+      }
+    }
+    if (box && !box.classList.contains("is-active")) {
+      box.classList.add("is-active");
+      changed = true;
+    }
+    // Showing or hiding the sliders moves things: keep what was tapped under the finger.
+    if (changed && anchor?.isConnected && before != null) {
+      const shift = anchor.getBoundingClientRect().top - before;
+      if (shift) window.scrollBy(0, shift);
+    }
+  };
+  document.addEventListener("pointerdown", activate, true);
+  document.addEventListener("focusin", activate, true);
+}
+
 export function renderQuiescentPage({ state }) {
   const config = state.getState().config ?? createDefaultConfig();
   const values = flattenConfig(config);
@@ -127,6 +159,8 @@ export function renderQuiescentPage({ state }) {
   // what is left at the bottom right.
   states.panel.classList.add("anim-strip");
 
+  watchActiveBox();
+
   // Drag across a plot to zoom in; "Reset view" (top right, on hover) draws it afresh.
   function withReset(box) {
     const reset = el("button", "plot-reset", "Reset view");
@@ -135,6 +169,12 @@ export function renderQuiescentPage({ state }) {
     box.append(reset);
     return box;
   }
+
+  // Two per row on phones too (owner, 2026-12-12), to save height
+  const coefficients = (group) => {
+    group.classList.add("param-coefs");
+    return group;
+  };
 
   const sliders = (group) => {
     group.classList.add("param-sliders");
@@ -162,7 +202,7 @@ export function renderQuiescentPage({ state }) {
         "Parameters · Initial values · Aerodynamic coefficients · Solver",
         sliders(fieldGroup("", modelFields)),
         sliders(fieldGroup("", initialConditionFields)),
-        fieldGroup("", aeroCoefficientFields),
+        coefficients(fieldGroup("", aeroCoefficientFields)),
         solverGroup,
       ),
       withReset(quadrant("q-graphs", "Trajectory plot", trajectory.panel)),
