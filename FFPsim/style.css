@@ -1039,3 +1039,15 @@ body[data-style="default"][data-theme="dark"] {
     display: flex;
   }
 }
+
+/* Equations tab: display equations scroll sideways on narrow screens rather than widen the page */
+.equations .equation {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Equations tab: wider than About, so most equations fit on one line */
+.about.equations {
+  max-width: 90ch;
+}
