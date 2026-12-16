@@ -29,7 +29,7 @@ const CDN = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}`;
 //            whole path fitted when fixed)
 const DEFAULT_CAMERAS = {
   // Side-on (zenith 90), as the 2D lock is on by default (owner, 2026-12-11)
-  follow: { azimuth: 0, zenith: 90, zoom: 1 }, // plate 5× larger than at 0.2 (owner, 2026-12-11)
+  follow: { azimuth: 0, zenith: 90, zoom: 0.2 }, // plate 5× larger than at 0.2 (owner, 2026-12-11)
   fixed: { azimuth: 0, zenith: 90, zoom: 1.1 },
 };
 const FOLLOW_BASE_DISTANCE = 5.4; // chords
