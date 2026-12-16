@@ -71,6 +71,13 @@ addEventListener("DOMContentLoaded", async () => {
       if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
       // Code colours (highlight.js; colours in style_index.css). Without it, plain code.
       if (window.hljs) out.querySelectorAll("pre code").forEach((code) => hljs.highlightElement(code));
+      // A Copy button on each code block, as on GitHub.
+      for (const pre of out.querySelectorAll("pre")) {
+         const button = Object.assign(document.createElement("button"), { type: "button", className: "copy-button", textContent: "Copy" });
+         button.onclick = () => navigator.clipboard.writeText((pre.querySelector("code") ?? pre).textContent.replace(/\n$/, ""))
+            .then(() => { button.textContent = "Copied"; setTimeout(() => (button.textContent = "Copy"), 1500); });
+         pre.append(button);
+      }
    } catch (error) {
       const link = Object.assign(document.createElement("a"), { href: page, textContent: "Open it on GitHub" });
       out.replaceChildren("Could not load the README. ", link, ".");

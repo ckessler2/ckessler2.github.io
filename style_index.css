@@ -184,10 +184,37 @@
 }
 
 .readme pre {
-  overflow-x: auto;
+  position: relative;
   padding: var(--space-3);
   border-radius: var(--radius);
   background: var(--surface-2);
+  padding-right: 4.75rem; /* room for the Copy button */
+  white-space: pre-wrap; /* long commands wrap on screen; copying keeps them one line */
+  overflow-wrap: anywhere;
+}
+
+.readme .copy-button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.readme pre:hover .copy-button,
+.readme .copy-button:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .readme .copy-button { opacity: 1; }
 }
 
 .readme {
