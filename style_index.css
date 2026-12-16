@@ -194,6 +194,20 @@
   min-width: 0; /* long code lines scroll inside their block */
 }
 
+.readme table {
+  display: block; /* wide tables scroll sideways on phones */
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.readme th,
+.readme td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
 .readme :not(pre) > code {
   overflow-wrap: anywhere; /* long file paths wrap on phones */
 }

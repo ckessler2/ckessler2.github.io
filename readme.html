@@ -59,7 +59,16 @@ addEventListener("DOMContentLoaded", async () => {
          fetch(url).then((r) => r.blob())
             .then((b) => { img.src = URL.createObjectURL(new Blob([b], { type: "image/svg+xml" })); });
       }
+      // Heading ids as GitHub makes them, so the README's #links work here too.
+      const seen = {};
+      for (const h of doc.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+         const slug = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+         const n = seen[slug] || 0;
+         h.id = n ? slug + "-" + n : slug;
+         seen[slug] = n + 1;
+      }
       out.replaceChildren(doc);
+      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
       // Code colours (highlight.js; colours in style_index.css). Without it, plain code.
       if (window.hljs) out.querySelectorAll("pre code").forEach((code) => hljs.highlightElement(code));
    } catch (error) {
