@@ -2,8 +2,9 @@
 
 ## About
 
-Colin Kessler's personal academic site, served by GitHub Pages at https://colinkessler.space/ (custom
-domain, `CNAME`, set by the owner 2026-12-10; https://ckessler2.github.io/ forwards there).
+Colin Kessler's personal academic site, served by GitHub Pages at https://ckessler2.github.io/ (the custom
+domain colinkessler.space is not used for now: CNAME deleted and every link points to github.io,
+owner 2026-12-16).
 Everything is static HTML, CSS and JavaScript with no build step; `README.md` lists the pages. The root
 `package.json` has no dependencies, only `dev`/`start` scripts running `serve.mjs` (a 35-line Node static server, `$PORT` or 8000;
 browsercode's in-browser Python could not run `http.server`)

@@ -69,7 +69,7 @@ function footer() {
   node.className = "site-footer";
   node.append(
     "FFPsim: Freely Falling Plate Simulator by Colin Kessler (",
-    link("Homepage", "https://colinkessler.space/"),
+    link("Homepage", "https://ckessler2.github.io/"),
     ") · ",
     link("Source", `${REPO}/tree/main/FFPsim`),
     " · ",

@@ -5,5 +5,5 @@
 ## Tools
 
 - [vehicle_web_gui](https://github.com/ckessler2/vehicle_web_gui): an open-source web interface for Vehicle and the Marabou verifier, running in Docker. Its README has the directions.
-- [FFPsim](https://colinkessler.space/FFPsim/): a simulator for two-dimensional quasi-steady falling plates.
-- [Dandidrone generator](https://colinkessler.space/dandidrone-generator/): filamentous structure outlines from parameters.
+- [FFPsim](https://ckessler2.github.io/FFPsim/): a simulator for two-dimensional quasi-steady falling plates.
+- [Dandidrone generator](https://ckessler2.github.io/dandidrone-generator/): filamentous structure outlines from parameters.

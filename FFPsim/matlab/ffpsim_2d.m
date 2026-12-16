@@ -1,7 +1,7 @@
 function out = ffpsim_2d(varargin)
 %FFPSIM_2D  2D quasi-steady model of a freely falling thin plate (glider seed).
 %
-% Same equations and defaults as FFPsim (https://colinkessler.space/FFPsim/)
+% Same equations and defaults as FFPsim (https://ckessler2.github.io/FFPsim/)
 % and as the code of the Alsomitra paper by Certini et al. (data and code:
 % Edinburgh DataShare, doi:10.7488/ds/8109, file Data/nondimfreelyfallingplate2.m).
 % The aerodynamic model is from Li et al. 2022, J. Fluid Mech. 937, A6
