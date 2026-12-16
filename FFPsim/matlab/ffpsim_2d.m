@@ -15,21 +15,51 @@ function out = ffpsim_2d(varargin)
 %                                geometry g (fields below), on top of the defaults
 %   ffpsim_2d('check')           check against the paper's results; prints PASS/FAIL
 %
-% MODEL
-% A thin plate of chord l falls in still fluid. It moves in the vertical x-y
-% plane (x horizontal, y up) and rotates by theta (pitch, positive nose up).
-% The state is [v_x', v_y', omega, theta, x, y]: v_x', v_y' are the velocity
-% components in the plate's frame (x' along the chord, y' normal to it),
-% omega = dtheta/dt, and x, y the position in the lab frame. Forces: weight
-% (net of buoyancy), added mass of the plate, and quasi-steady lift, drag,
-% rotational lift and rotational damping, with a centre-of-pressure position
-% that depends on the angle of attack alpha.
-% Sign of alpha (Li et al.'s convention): alpha is the angle from x' to the
-% velocity, so a plate flying nose-up relative to its path has alpha < 0.
-% The usual aerofoil angle of attack is -alpha.
-% Axes and signs are those of Li et al.'s figure 7: x' points from the plate's
-% centre towards the CoM (the leading edge), theta is anticlockwise from the lab
-% x axis, and alpha < 0 when the centre's velocity points below the x' axis.
+% MODEL (as FFPsim's Equations tab)
+% A thin plate of chord l and span s falls through still fluid in the vertical
+% plane. Its centre of mass (CoM) sits l_CM = e_x*l ahead of the chord's
+% midpoint, towards the leading edge. The lab frame (x, y) is fixed, with y up,
+% and (x, y) is the CoM's position; the body frame (x', y') turns with the
+% plate, x' pointing from the midpoint to the CoM. The pitch angle theta is
+% anticlockwise from x to x', and omega = dtheta/dt. (Li et al.'s figure 7.)
+% The state is [v_x', v_y', omega, theta, x, y], with (v_x', v_y') the CoM's
+% velocity in the body frame.
+% The forces depend on the velocity of the midpoint,
+%   v^CV = (v_x', v_y' - omega*l_CM),
+% and the angle of attack is measured from x' to it:
+%   alpha = atan2(v_y' - omega*l_CM, v_x')        (but see quirk a)
+% So alpha < 0 when the plate flies nose-up relative to its path (Li et al.'s
+% convention; the usual aerofoil angle of attack is -alpha).
+%
+% Dimensional equations (Li et al. 2022). Fluid density rho_f, gravity g,
+% plate mass m, added mass m22 = pi*rho_f*l^2*s/4 (none along the chord),
+% plate volume V, moment of inertia Ih about the CoM, and
+% mt*g = (m - rho_f*V)*g the weight net of buoyancy:
+%   m dv_x'/dt        = (m + m22) omega v_y' - m22 l_CM omega^2 + F_x' - mt g sin(theta)
+%   (m + m22) dv_y'/dt = -m omega v_x' + m22 l_CM domega/dt + F_y' - mt g cos(theta)
+%   (Ih + m22 l^2/32 + m22 l_CM^2) domega/dt = tau_R + (l_CP - l_CM)(L_T,y' + D_y')
+%                                            - rho_f V g l_CM cos(theta)
+%   dx/dt = v_x' cos(theta) - v_y' sin(theta),  dy/dt = v_x' sin(theta) + v_y' cos(theta)
+% The fluid force F = L_T + L_R + D is translational lift, rotational lift and
+% drag, each quasi-steady, with lift and drag acting at the centre of pressure,
+% l_CP ahead of the midpoint; C_R is the rotational lift coefficient:
+%   L_T =  1/2 rho_f s l   C_L(alpha) |v^CV| (v^CV_y', -v_x')
+%   L_R = -1/2 rho_f s l^2 C_R omega       (v^CV_y', -v_x')
+%   D   = -1/2 rho_f s l   C_D(alpha) |v^CV| (v_x', v^CV_y')
+% Rotation is damped by the drag on each part of the chord as it turns about
+% the CoM:
+%   tau_R = -1/128 rho_f s l^4 C_Dpi2 omega|omega| P(e_x)
+%   P(e_x) = [(1+2e_x)^4 + (1-2e_x)^4] +/- [(1+2e_x)^4 - (1-2e_x)^4]
+% taking + when 2e_x <= 1 and - otherwise (see quirk e). C_L, C_D and l_CP
+% come from Li et al.'s fit, blending attached flow at small |alpha| into
+% separated flow, with alpha0 = 14 deg and delta = 6 deg; the constants
+% C_L1 ... C_CP2 are p.coeffs. For |alpha| <= pi/2:
+%   F(alpha) = 1/2 [1 - tanh((|alpha| - alpha0)/delta)]
+%   C_L      = F C_L1 sin(alpha) + (1 - F) C_L2 sin(2 alpha)
+%   C_D      = F (C_D0 + C_D1 sin(alpha^2)) + (1 - F) C_Dpi2 sin(alpha)^2   (quirk b)
+%   l_CP/l   = F (C_CP0 - C_CP1 alpha^2) + (1 - F) C_CP2 (1 - |alpha|/(pi/2))
+% For |alpha| > pi/2 the flow comes from the trailing edge: the same forms are
+% used with pi - |alpha| in place of |alpha|, and the signs of C_L and l_CP flip.
 %
 % NONDIMENSIONALISATION (all variables in this file are nondimensional)
 %   length  l                         (chord)
@@ -129,6 +159,9 @@ function out = ffpsim_2d(varargin)
 %      would need refitting.
 %   d) The paper ran ode45 with default tolerances (RelTol 1e-3); this
 %      file uses tighter ones by default.
+%   e) Rotational damping: for 2e_x <= 1, P = 2(1+2e_x)^4, twice the
+%      (1+2e_x)^4 + (1-2e_x)^4 that integrating the drag along the chord
+%      gives (about 1.9 times the damping at e_x 0.166). As in the paper.
 %
 % OUTPUT (struct out)
 %   out.t, out.v_xp, out.v_yp, out.omega, out.theta, out.x, out.y, out.alpha
@@ -240,8 +273,8 @@ L_T = (2/pi) * C_L * speed;  L_Tx = L_T * vy_c;  L_Ty = -L_T * v_xp;   % lift
 L_R = -(2/pi) * C_R * omega; L_Rx = L_R * vy_c;  L_Ry = -L_R * v_xp;   % rotational lift
 D   = -(2/pi) * C_D * speed; D_x  = D * v_xp;    D_y  = D * vy_c;      % drag
 
-% Rotational damping: drag C_Dpi2 integrated along the chord, which turns
-% about the CoM (offset e_x), hence these fourth powers.
+% Rotational damping: drag C_Dpi2 along the chord, which turns about the CoM
+% (offset e_x), hence these fourth powers; P = ep +/- em (quirk e).
 ep = (2*e_x + 1)^4 + (2*e_x - 1)^4;
 em = (2*e_x + 1)^4 - (2*e_x - 1)^4;
 if 2*e_x <= 1, pm = ep + em; else, pm = ep - em; end
