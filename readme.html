@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>Colin Kessler · Software</title>
+   <link rel="stylesheet" href="/site.css">
+   <link rel="stylesheet" href="/style_index.css">
+   <script defer src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.js" integrity="sha384-q0Ed2cIgG59L08dbSZaVh5GSCi24H034ZHkNOQP6BLSNbmwkJR1wgtdzhmCWOcQy" crossorigin="anonymous"></script>
+   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js" integrity="sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc" crossorigin="anonymous"></script>
+</head>
+<body class="reading">
+<script>try { var t = localStorage.getItem("site-theme"); if (t) document.body.dataset.theme = t; } catch (e) {}</script>
+<!-- A project's README, fetched from GitHub when the page opens; nothing from the repo is
+     kept here. readme.html?repo=NAME shows github.com/ckessler2/NAME (owner fixed). -->
+<main class="page readme-page">
+   <header class="profile">
+      <a href="index.html"><img class="page-image" style="object-position: 50% 20%" src="photos/me_pp.jpg" alt="Colin Kessler"></a>
+      <div class="profile-text">
+         <h1><a href="index.html">Colin Kessler</a></h1>
+         <p class="muted">Software projects</p>
+      </div>
+      <nav class="profile-links" aria-label="Page links">
+         <a href="index.html">← Back</a>
+         <a id="repo-link" href="https://github.com/ckessler2">View on GitHub</a>
+         <label class="header-check theme-check"><input type="checkbox" id="theme-switch"> Dark mode</label>
+      </nav>
+   </header>
+   <article class="readme" id="readme"><p class="muted">Loading the README from GitHub…</p></article>
+</main>
+<script src="/theme.js"></script>
+<script>
+addEventListener("DOMContentLoaded", async () => {
+   const out = document.getElementById("readme");
+   const repo = new URLSearchParams(location.search).get("repo") || "";
+   const page = "https://github.com/ckessler2/" + repo;
+   const raw = "https://raw.githubusercontent.com/ckessler2/" + repo + "/HEAD/";
+   const local = (url) => !/^([a-z]+:|\/\/|#)/i.test(url); // a path inside the repo
+   try {
+      if (!/^[\w.-]+$/.test(repo)) throw new Error("no repo");
+      document.getElementById("repo-link").href = page;
+      document.title = repo + " · Colin Kessler";
+      const response = await fetch(raw + "README.md");
+      if (!response.ok) throw new Error(response.status);
+      // Sanitised into a detached fragment, so paths can be fixed before anything loads.
+      const doc = DOMPurify.sanitize(marked.parse(await response.text()), { RETURN_DOM_FRAGMENT: true });
+      for (const a of doc.querySelectorAll("a[href]")) {
+         if (local(a.getAttribute("href"))) a.href = new URL(a.getAttribute("href"), page + "/blob/HEAD/").href;
+      }
+      for (const img of doc.querySelectorAll("img[src]")) {
+         const src = img.getAttribute("src");
+         if (!local(src)) continue;
+         const url = new URL(src, raw).href;
+         if (!/\.svg$/i.test(src)) { img.src = url; continue; }
+         // GitHub serves SVG files as plain text, which <img> won't show: retype them.
+         img.removeAttribute("src");
+         fetch(url).then((r) => r.blob())
+            .then((b) => { img.src = URL.createObjectURL(new Blob([b], { type: "image/svg+xml" })); });
+      }
+      out.replaceChildren(doc);
+   } catch (error) {
+      const link = Object.assign(document.createElement("a"), { href: page, textContent: "Open it on GitHub" });
+      out.replaceChildren("Could not load the README. ", link, ".");
+   }
+});
+</script>
+</body>
+</html>
