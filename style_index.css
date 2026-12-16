@@ -197,3 +197,38 @@
 .readme :not(pre) > code {
   overflow-wrap: anywhere; /* long file paths wrap on phones */
 }
+
+/* Code colours in READMEs (highlight.js classes), light and dark */
+.readme {
+  --code-keyword: #a626a4;
+  --code-string: #50a14f;
+  --code-number: #986801;
+  --code-title: #4078f2;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme="light"]) .readme {
+    --code-keyword: #c678dd;
+    --code-string: #98c379;
+    --code-number: #d19a66;
+    --code-title: #61afef;
+  }
+}
+
+body[data-theme="dark"] .readme {
+  --code-keyword: #c678dd;
+  --code-string: #98c379;
+  --code-number: #d19a66;
+  --code-title: #61afef;
+}
+
+.readme .hljs-keyword,
+.readme .hljs-built_in,
+.readme .hljs-literal { color: var(--code-keyword); }
+.readme .hljs-string { color: var(--code-string); }
+.readme .hljs-number,
+.readme .hljs-attr,
+.readme .hljs-variable { color: var(--code-number); }
+.readme .hljs-title,
+.readme .hljs-function { color: var(--code-title); }
+.readme .hljs-comment { color: var(--muted); font-style: italic; }
