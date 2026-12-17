@@ -16,18 +16,11 @@
 <!-- A project's README, fetched from GitHub when the page opens; nothing from the repo is
      kept here. readme.html?repo=NAME shows github.com/ckessler2/NAME (owner fixed). -->
 <main class="page readme-page">
-   <header class="profile">
-      <a href="index.html"><img class="page-image" style="object-position: 50% 20%" src="photos/me_pp.jpg" alt="Colin Kessler"></a>
-      <div class="profile-text">
-         <h1><a href="index.html">Colin Kessler</a></h1>
-         <p class="muted">Software projects</p>
-      </div>
-      <nav class="profile-links" aria-label="Page links">
-         <a href="index.html">← Back</a>
-         <a id="repo-link" href="https://github.com/ckessler2">View on GitHub</a>
-         <label class="header-check theme-check"><input type="checkbox" id="theme-switch"> Dark mode</label>
-      </nav>
-   </header>
+   <nav class="readme-links" aria-label="Page links">
+      <a href="index.html">← Back</a>
+      <a id="repo-link" href="https://github.com/ckessler2">View on GitHub</a>
+      <label class="header-check theme-check"><input type="checkbox" id="theme-switch"> Dark mode</label>
+   </nav>
    <article class="readme" id="readme"><p class="muted">Loading the README from GitHub…</p></article>
 </main>
 <script src="/theme.js"></script>

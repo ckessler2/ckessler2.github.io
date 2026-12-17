@@ -46,3 +46,7 @@ Newest entry at the bottom. Older entries are in `archive/LOG-2026.md`.
 - readme.html (owner: long commands were hidden behind a sideways scroll, and no copy button): code blocks wrap long lines (`white-space: pre-wrap`; copying keeps the line whole) and get a Copy button like GitHub's (hover; always on touch screens; copies without the trailing newline). README files unchanged; GitHub still scrolls. Checked at 1280 and 375 px, light and dark, both READMEs: no sideways scroll, copy works, no errors.
 - Main page (owner): sidebar heading "Client-side web tools" → "Browser tools".
 - All pages (owner: colinkessler.space not used for now): every link, canonical URL, sitemap, robots.txt and llms.txt entry now points to https://ckessler2.github.io/ (the slides link is relative); same in the vehicle_web_gui repository (footer, README, smoke test origin).
+
+## 2026-12-17
+
+- readme.html (owner): photo, name and "Software projects" removed; only the row with ← Back, View on GitHub and Dark mode stays (`.readme-links`). Checked at 1280/375, light/dark, both READMEs.

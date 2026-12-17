@@ -165,9 +165,11 @@
 }
 
 /* readme.html: a project's README, fetched from GitHub */
-.profile h1 a {
-  color: inherit;
-  text-decoration: none;
+.readme-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
 }
 
 .readme h1 {
