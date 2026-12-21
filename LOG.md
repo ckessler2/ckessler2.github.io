@@ -50,3 +50,7 @@ Newest entry at the bottom. Older entries are in `archive/LOG-2026.md`.
 ## 2026-12-17
 
 - readme.html (owner): photo, name and "Software projects" removed; only the row with ← Back, View on GitHub and Dark mode stays (`.readme-links`). Checked at 1280/375, light/dark, both READMEs.
+
+## 2026-12-21
+
+- Dandidrone generator (owner): "Open filament ends" tick, off by default: no line across each filament's outer end, as one open line per gap in the preview, DXF and SVG (Solid outline disabled while ticked). Checked: 6 open lines ending on the outer circle, exports open, touching filaments noted, 1280/375 px, no errors.

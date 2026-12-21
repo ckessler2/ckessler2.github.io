@@ -48,6 +48,10 @@
   vector-effect: non-scaling-stroke;
 }
 
+.outline.open {
+  fill: none;
+}
+
 .status.error {
   color: #d93a3a;
 }

@@ -2,6 +2,7 @@ const diameterInput = document.getElementById("diameter");
 const widthInput = document.getElementById("width");
 const countInput = document.getElementById("count");
 const svgSolidInput = document.getElementById("svg-solid");
+const openEndsInput = document.getElementById("open-ends");
 const generateButton = document.getElementById("generate");
 const exportButton = document.getElementById("export");
 const exportSvgButton = document.getElementById("export-svg");
@@ -93,7 +94,42 @@ function sampleBoundary({ diameter, width, count }) {
   return { points, outerRadius };
 }
 
-function updatePreview(points, outerRadius) {
+/**
+ * The outline with each filament's outer end left open: one open line per gap, from the outer
+ * corner of one filament, round the gap, to the outer corner of the next. Null if the filaments
+ * touch at their ends (no gaps).
+ */
+function openPaths(points, { diameter, width, count }) {
+  const outerRadius = diameter / 2;
+  const halfWidth = width / 2;
+  const tipHalfAngle = Math.atan2(halfWidth, Math.sqrt(outerRadius ** 2 - halfWidth ** 2));
+  const spacing = (2 * Math.PI) / count;
+  if (spacing <= 2 * tipHalfAngle) {
+    return null;
+  }
+
+  const n = points.length;
+  const step = (2 * Math.PI) / n;
+  const corner = (angle) => ({ x: outerRadius * Math.cos(angle), y: outerRadius * Math.sin(angle) });
+  const paths = [];
+  for (let k = 0; k < count; k += 1) {
+    const start = k * spacing + tipHalfAngle; // the outer corner where filament k's end stops
+    const end = (k + 1) * spacing - tipHalfAngle; // and where filament k + 1's end starts
+    const path = [corner(start)];
+    for (let i = Math.floor(start / step) + 1; i * step < end; i += 1) {
+      path.push(points[i % n]);
+    }
+    path.push(corner(end));
+    paths.push(path);
+  }
+  return paths;
+}
+
+function pointList(path) {
+  return path.map((point) => `${point.x.toFixed(5)},${point.y.toFixed(5)}`).join(" ");
+}
+
+function updatePreview(points, outerRadius, paths) {
   const margin = outerRadius * 0.1 + 0.05;
   const extent = outerRadius + margin;
   previewSvg.setAttribute("viewBox", `${-extent} ${-extent} ${2 * extent} ${2 * extent}`);
@@ -115,17 +151,16 @@ function updatePreview(points, outerRadius) {
   axisY.setAttribute("y2", String(extent));
   grid.append(axisX, axisY);
 
-  const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-  polygon.setAttribute("class", "outline");
-  polygon.setAttribute(
-    "points",
-    points.map((point) => `${point.x.toFixed(5)},${point.y.toFixed(5)}`).join(" "),
-  );
-
-  previewSvg.append(grid, polygon);
+  previewSvg.append(grid);
+  for (const path of paths ?? [points]) {
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", paths ? "polyline" : "polygon");
+    shape.setAttribute("class", paths ? "outline open" : "outline");
+    shape.setAttribute("points", pointList(path));
+    previewSvg.append(shape);
+  }
 }
 
-function makeDxf(points, solidNoOutline) {
+function makeDxf(points, solidNoOutline, paths) {
   const lines = [
     "0",
     "SECTION",
@@ -143,7 +178,14 @@ function makeDxf(points, solidNoOutline) {
     "ENTITIES",
   ];
 
-  if (solidNoOutline) {
+  if (paths) {
+    for (const path of paths) {
+      lines.push("0", "LWPOLYLINE", "8", "CUT_OUTLINE", "90", String(path.length), "70", "0"); // 0: open
+      for (const point of path) {
+        lines.push("10", point.x.toFixed(9), "20", point.y.toFixed(9));
+      }
+    }
+  } else if (solidNoOutline) {
     for (let i = 0; i < points.length; i += 1) {
       const first = points[i];
       const second = points[(i + 1) % points.length];
@@ -191,22 +233,22 @@ function makeDxf(points, solidNoOutline) {
   return `${lines.join("\n")}\n`;
 }
 
-function makeSvg(points, params, solidNoOutline) {
+function makeSvg(points, params, solidNoOutline, paths) {
   const outerRadius = params.diameter / 2;
   const margin = outerRadius * 0.1 + 0.05;
   const extent = outerRadius + margin;
   const viewBox = `${-extent} ${-extent} ${2 * extent} ${2 * extent}`;
-  const polygonPoints = points
-    .map((point) => `${point.x.toFixed(5)},${point.y.toFixed(5)}`)
-    .join(" ");
   const polygonStyle = solidNoOutline
     ? 'fill="#111" stroke="none"'
     : 'fill="none" stroke="#111" stroke-width="0.075"';
+  const shapes = paths
+    ? paths.map((path) => `  <polyline points="${pointList(path)}" fill="none" stroke="#111" stroke-width="0.075" vector-effect="non-scaling-stroke" />`)
+    : [`  <polygon points="${pointList(points)}" ${polygonStyle} vector-effect="non-scaling-stroke" />`];
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${2 * extent}mm" height="${2 * extent}mm">`,
-    `  <polygon points="${polygonPoints}" ${polygonStyle} vector-effect="non-scaling-stroke" />`,
+    ...shapes,
     "</svg>",
     "",
   ].join("\n");
@@ -241,13 +283,17 @@ function handleGenerate() {
   try {
     const params = parseInputs();
     const { points, outerRadius } = sampleBoundary(params);
+    const paths = openEndsInput.checked ? openPaths(points, params) : null;
     const runtimeMs = performance.now() - startTime;
-    updatePreview(points, outerRadius);
-    latest = { params, points };
+    updatePreview(points, outerRadius, paths);
+    latest = { params, points, paths };
     exportButton.disabled = false;
     exportSvgButton.disabled = false;
+    // A filled shape has no lines to leave open, so open ends always export an outline.
+    svgSolidInput.disabled = openEndsInput.checked;
+    const note = openEndsInput.checked && !paths ? " The filaments touch at their ends, so there are no ends to leave open." : "";
     setStatus(
-      `Generated in ${formatRuntimeMs(runtimeMs)} ms: D=${params.diameter} mm, W=${params.width} mm, N=${params.count}.`,
+      `Generated in ${formatRuntimeMs(runtimeMs)} ms: D=${params.diameter} mm, W=${params.width} mm, N=${params.count}.${note}`,
     );
   } catch (error) {
     latest = null;
@@ -269,8 +315,8 @@ function handleExport() {
     return;
   }
 
-  const { params, points } = latest;
-  const dxfText = makeDxf(points, svgSolidInput.checked);
+  const { params, points, paths } = latest;
+  const dxfText = makeDxf(points, svgSolidInput.checked, paths);
   const filename = downloadTextFile(
     dxfText,
     `dandelion_D${params.diameter}_W${params.width}_N${params.count}.dxf`,
@@ -285,8 +331,8 @@ function handleExportSvg() {
     return;
   }
 
-  const { params, points } = latest;
-  const svgText = makeSvg(points, params, svgSolidInput.checked);
+  const { params, points, paths } = latest;
+  const svgText = makeSvg(points, params, svgSolidInput.checked, paths);
   const filename = downloadTextFile(
     svgText,
     `dandelion_D${params.diameter}_W${params.width}_N${params.count}.svg`,
@@ -299,7 +345,7 @@ generateButton.addEventListener("click", handleGenerate);
 exportButton.addEventListener("click", handleExport);
 exportSvgButton.addEventListener("click", handleExportSvg);
 
-for (const input of [diameterInput, widthInput, countInput, svgSolidInput]) {
+for (const input of [diameterInput, widthInput, countInput, svgSolidInput, openEndsInput]) {
   input.addEventListener("input", scheduleAutoGenerate);
   input.addEventListener("change", scheduleAutoGenerate);
 }
