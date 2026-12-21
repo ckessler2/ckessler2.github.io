@@ -53,4 +53,4 @@ Newest entry at the bottom. Older entries are in `archive/LOG-2026.md`.
 
 ## 2026-12-21
 
-- Dandidrone generator (owner): "Open filament ends" tick, off by default: no line across each filament's outer end, as one open line per gap in the preview, DXF and SVG (Solid outline disabled while ticked). Checked: 6 open lines ending on the outer circle, exports open, touching filaments noted, 1280/375 px, no errors.
+- Dandidrone generator (owner): "Open filament ends" tick, off by default: no line across each filament's outer end, as one open line per gap in the preview, DXF and SVG (Solid outline disabled while ticked). Checked: 6 open lines ending on the outer circle, exports open, touching filaments noted, 1280/375 px, no errors. Owner saw closed ends on the live site: the deploy was fine, so most likely a cached old `app.js` (Pages caches 10 min); `index.html` now loads `app.js` and `style.css` with `?v=2026-12-21` (change it on each edit).
