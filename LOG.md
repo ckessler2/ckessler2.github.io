@@ -54,3 +54,7 @@ Newest entry at the bottom. Older entries are in `archive/LOG-2026.md`.
 ## 2026-12-21
 
 - Dandidrone generator (owner): "Open filament ends" tick, off by default: no line across each filament's outer end, as one open line per gap in the preview, DXF and SVG (Solid outline disabled while ticked). Checked: 6 open lines ending on the outer circle, exports open, touching filaments noted, 1280/375 px, no errors. Owner saw closed ends on the live site: the deploy was fine, so most likely a cached old `app.js` (Pages caches 10 min); `index.html` now loads `app.js` and `style.css` with `?v=2026-12-21` (change it on each edit). Preview cut to a third (max 290 px); made the owner a 60 mm, 0.8 mm, 60-filament open-ended DXF.
+
+## 2026-12-22
+
+- README.md rewritten from what is on the site (owner): FFPsim and Dandidrone features as they are now, Software projects page, libraries per page, Estimate not linked from the homepage, other files and redirects. Unused: four images in `figures/` (Alsomitra_1_black, CompositeImage1_ab_DISCARDED, ICFEM_Paper, flinkow1) and `.vscode/`; left as they are.
